@@ -57,8 +57,8 @@ it('follows project roles on project folders, and archived projects are read-onl
     expect(levelOf($this->owner, $root))->toBe('manage')
         ->and(levelOf($this->member, $root))->toBe('edit')
         ->and(levelOf($viewer, $root))->toBe('view')
-        // Managers see every project, as viewers.
-        ->and(levelOf($this->manager, $root))->toBe('view')
+        // Managers see only the projects they are in, like everyone else.
+        ->and(levelOf($this->manager, $root))->toBeNull()
         ->and(levelOf($stranger, $root))->toBeNull()
         // Guests only see what is shared with them by name.
         ->and(levelOf($this->guest, $root))->toBeNull();
@@ -101,6 +101,8 @@ it('cuts inheritance at a locked folder: only the people named get in', function
     $this->actingAs($this->admin)
         ->post(route('files.restrict', [$this->company, 'folder', $locked->id]), ['restricted' => true])
         ->assertSessionHasNoErrors();
+
+    $locked->refresh();
 
     // Whoever locked it keeps it; everyone else is out, the Owner included.
     expect(levelOf($this->admin, $locked))->toBe('manage')
@@ -249,7 +251,7 @@ it('checks every role on every kind of folder through the policy', function (Com
 })->with([
     'owner' => [CompanyRole::Owner, ['company' => 'manage', 'department' => 'manage', 'project' => 'manage', 'others_personal' => null]],
     'admin' => [CompanyRole::Admin, ['company' => 'manage', 'department' => 'manage', 'project' => 'manage', 'others_personal' => null]],
-    'manager' => [CompanyRole::Manager, ['company' => 'view', 'department' => null, 'project' => 'view', 'others_personal' => null]],
+    'manager' => [CompanyRole::Manager, ['company' => 'view', 'department' => null, 'project' => null, 'others_personal' => null]],
     'member' => [CompanyRole::Member, ['company' => 'view', 'department' => null, 'project' => null, 'others_personal' => null]],
     'guest' => [CompanyRole::Guest, ['company' => null, 'department' => null, 'project' => null, 'others_personal' => null]],
 ]);

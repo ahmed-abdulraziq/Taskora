@@ -60,7 +60,9 @@ class FileStorage
         $inline = $inline && in_array($version->mime_type, File::INLINE_TYPES, true);
         $disk = $this->disk($version->disk);
 
-        if ($disk->providesTemporaryUrls()) {
+        // Cloud disks (S3, R2) sign their own links. Local disks go through
+        // our signed route, which checks the signature and streams the bytes.
+        if (config('filesystems.disks.'.$version->disk.'.driver') !== 'local' && $disk->providesTemporaryUrls()) {
             return $disk->temporaryUrl($version->path, now()->addMinutes($minutes), [
                 'ResponseContentType' => $version->mime_type ?? 'application/octet-stream',
                 'ResponseContentDisposition' => $this->disposition($fileName, $inline),

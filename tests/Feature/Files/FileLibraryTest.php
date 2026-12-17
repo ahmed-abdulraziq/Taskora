@@ -135,7 +135,7 @@ it('moves deleted things to the trash, restores them and deletes them for good a
 
     $this->actingAs($this->owner)->delete(route('files.folders.destroy', [$this->company, $folder]))->assertRedirect();
 
-    expect(Folder::withoutGlobalScopes()->find($folder->id))->toBeNull()
+    expect(Folder::query()->find($folder->id))->toBeNull()
         ->and(File::withoutGlobalScopes()->whereNull('deleted_at')->find($file->id))->toBeNull();
 
     $this->actingAs($this->owner)->get(route('files.index', [$this->company, 'view' => 'trash']))

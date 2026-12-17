@@ -135,6 +135,11 @@ class FileAccess
      */
     public function rootDefault(User $user, Membership $membership, Folder $root): ?AccessLevel
     {
+        if ($root->kind === FolderKind::Personal) {
+            return $root->owner_id === $user->id ? AccessLevel::Manage : null;
+        }
+
+        // Guests get nothing by default, only what is shared with them.
         if ($membership->role === CompanyRole::Guest) {
             return null;
         }
@@ -145,8 +150,7 @@ class FileAccess
             FolderKind::Company => $admin ? AccessLevel::Manage : AccessLevel::View,
             FolderKind::Department => $admin ? AccessLevel::Manage : $this->departmentDefault($user, $membership, $root),
             FolderKind::Project => $this->projectDefault($user, $root),
-            FolderKind::Personal => $root->owner_id === $user->id ? AccessLevel::Manage : null,
-            FolderKind::Folder => null,
+            FolderKind::Personal, FolderKind::Folder => null,
         };
     }
 
