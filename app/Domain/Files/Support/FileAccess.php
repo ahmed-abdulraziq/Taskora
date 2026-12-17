@@ -150,7 +150,7 @@ class FileAccess
             FolderKind::Company => $admin ? AccessLevel::Manage : AccessLevel::View,
             FolderKind::Department => $admin ? AccessLevel::Manage : $this->departmentDefault($user, $membership, $root),
             FolderKind::Project => $this->projectDefault($user, $root),
-            FolderKind::Personal, FolderKind::Folder => null,
+            FolderKind::Folder => null,
         };
     }
 
