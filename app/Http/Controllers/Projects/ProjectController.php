@@ -52,7 +52,9 @@ class ProjectController extends Controller
         $data = $request->validate(ProjectRules::project($company->id));
         $project = $create->handle($company, $request->user(), $data);
 
-        return redirect()->route('projects.show', $project)->with('success', __('projects.created'));
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('projects.created')]);
+
+        return redirect()->route('projects.show', $project);
     }
 
     /**
@@ -82,7 +84,9 @@ class ProjectController extends Controller
 
         $update->handle($project, $request->validate(ProjectRules::project($company->id, $project->id, partial: true)));
 
-        return back()->with('success', __('projects.saved'));
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('projects.saved')]);
+
+        return back();
     }
 
     public function archive(Company $company, Project $project, ArchiveProject $archive): RedirectResponse
@@ -91,7 +95,9 @@ class ProjectController extends Controller
 
         $archive->handle($project);
 
-        return redirect()->route('projects.index')->with('success', __('projects.archived'));
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('projects.archived')]);
+
+        return redirect()->route('projects.index');
     }
 
     public function restore(Company $company, Project $project, ArchiveProject $archive): RedirectResponse
@@ -100,7 +106,9 @@ class ProjectController extends Controller
 
         $archive->handle($project, false);
 
-        return redirect()->route('projects.show', $project)->with('success', __('projects.restored'));
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('projects.restored')]);
+
+        return redirect()->route('projects.show', $project);
     }
 
     public function destroy(Company $company, Project $project, DeleteProject $delete): RedirectResponse
@@ -109,7 +117,9 @@ class ProjectController extends Controller
 
         $delete->handle($project);
 
-        return redirect()->route('projects.index')->with('success', __('projects.deleted'));
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('projects.deleted')]);
+
+        return redirect()->route('projects.index');
     }
 
     /**

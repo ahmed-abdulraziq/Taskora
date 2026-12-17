@@ -63,7 +63,8 @@
         "company": "Company",
         "members": "Members",
         "departments": "Departments",
-        "companySettings": "Company settings"
+        "companySettings": "Company settings",
+        "allProjects": "All projects"
     },
     "welcome": {
         "title": "Welcome",
@@ -338,5 +339,241 @@
     "security": {
         "setPassword": "Set a password",
         "setPasswordDescription": "You signed up with Google or Microsoft. Add a password to also sign in with your email."
+    },
+    "myTasks": {
+        "title": "My Tasks",
+        "description": "Open tasks assigned to you: {{count}}",
+        "groups": {
+            "overdue": "Overdue",
+            "today": "Due today",
+            "upcoming": "Upcoming",
+            "done": "Recently done"
+        },
+        "empty": {
+            "overdue": "Nothing overdue. Nice work.",
+            "today": "Nothing due today.",
+            "upcoming": "No upcoming tasks assigned to you.",
+            "done": "No finished tasks yet."
+        }
+    },
+    "projects": {
+        "title": "Projects",
+        "description": "Every project you can see, with its tasks.",
+        "new": "New project",
+        "newDescription": "Give the project a name and a short key for its task numbers.",
+        "create": "Create project",
+        "listTitle": "Project list",
+        "search": "Search tasks…",
+        "filter": "Filter",
+        "sort": "Sort",
+        "filters": {
+            "all": "All tasks",
+            "open": "Open",
+            "done": "Done",
+            "overdue": "Overdue"
+        },
+        "sorts": {
+            "manual": "Manual order",
+            "due": "Due date",
+            "priority": "Priority",
+            "title": "Title"
+        },
+        "columns": {
+            "name": "Name",
+            "due": "Due date",
+            "assigned": "Assigned",
+            "status": "Status",
+            "progress": "Priority"
+        },
+        "statuses": {
+            "active": "Active",
+            "on_hold": "On hold",
+            "done": "Done"
+        },
+        "taskCount": "Tasks: {{count}}",
+        "empty": "No projects yet. Create the first one to start adding tasks.",
+        "noTasks": "No tasks in this project yet.",
+        "noMatches": "No tasks match the search or filter.",
+        "progress": "Progress",
+        "tabs": {
+            "active": "Active",
+            "archived": "Archived"
+        },
+        "archiveEmpty": "No archived projects.",
+        "archivedNotice": "This project is archived. Its tasks can be read but not changed.",
+        "views": {
+            "list": "List",
+            "board": "Board"
+        },
+        "settings": "Settings",
+        "settingsTitle": "{{name}} settings",
+        "sections": {
+            "details": "Details",
+            "members": "Members",
+            "statuses": "Statuses",
+            "labels": "Labels",
+            "danger": "Archive or delete"
+        },
+        "membersHelp": "Leads manage the project, members edit tasks, viewers only read.",
+        "statusesHelp": "The board columns, in order. Tasks in a Done status count as finished.",
+        "teamsHelp": "Everyone in these teams joins the project.",
+        "keyHelp": "Used in task numbers, such as {{example}}.",
+        "fields": {
+            "name": "Name",
+            "key": "Key",
+            "description": "Description",
+            "color": "Color",
+            "icon": "Icon",
+            "status": "Status",
+            "startsOn": "Start date",
+            "dueOn": "Due date",
+            "teams": "Teams",
+            "role": "Role",
+            "category": "Category",
+            "statusName": "Status name"
+        },
+        "roles": {
+            "lead": "Lead",
+            "member": "Member",
+            "viewer": "Viewer"
+        },
+        "categories": {
+            "todo": "To do",
+            "in_progress": "In progress",
+            "review": "Review",
+            "done": "Done"
+        },
+        "addMember": "Add member",
+        "pickMember": "Choose a person",
+        "add": "Add",
+        "addStatus": "Add status",
+        "addLabel": "Add label",
+        "noLabels": "No labels yet.",
+        "moveUp": "Move up",
+        "moveDown": "Move down",
+        "archive": "Archive project",
+        "restore": "Restore project",
+        "delete": "Delete project",
+        "confirmArchive": "Archive this project? Its tasks stay readable and it can be restored later.",
+        "confirmDelete": "Delete this project and all its tasks? This cannot be undone.",
+        "confirmDeleteStatus": "Delete the status \"{{name}}\"?",
+        "confirmDeleteStatusMove": "\"{{name}}\" has {{count}} tasks. Delete it and move them to \"{{target}}\"?",
+        "icons": {
+            "folder": "Folder",
+            "rocket": "Rocket",
+            "code": "Code",
+            "smartphone": "Phone",
+            "globe": "Globe",
+            "palette": "Palette",
+            "briefcase": "Briefcase",
+            "database": "Database",
+            "megaphone": "Megaphone",
+            "sparkles": "Sparkles"
+        }
+    },
+    "colors": {
+        "gray": "Gray",
+        "red": "Red",
+        "orange": "Orange",
+        "amber": "Amber",
+        "green": "Green",
+        "teal": "Teal",
+        "blue": "Blue",
+        "indigo": "Indigo",
+        "purple": "Purple",
+        "pink": "Pink"
+    },
+    "tasks": {
+        "new": "New task",
+        "newDescription": "Add a task to one of your projects.",
+        "create": "Create task",
+        "priorities": {
+            "low": "Low",
+            "medium": "Medium",
+            "high": "High",
+            "urgent": "Urgent"
+        },
+        "types": {
+            "feature": "Feature",
+            "bug": "Bug",
+            "chore": "Chore",
+            "spike": "Spike"
+        },
+        "blocked": "Blocked",
+        "fields": {
+            "title": "Title",
+            "status": "Status",
+            "assignees": "Assignees",
+            "priority": "Priority",
+            "type": "Type",
+            "labels": "Labels",
+            "startsOn": "Start date",
+            "dueOn": "Due date",
+            "storyPoints": "Story points",
+            "estimate": "Estimate",
+            "description": "Description",
+            "project": "Project"
+        },
+        "assign": "Assign",
+        "addLabel": "Add label",
+        "noLabels": "This project has no labels yet.",
+        "hours": "hours",
+        "notFound": "Task not found",
+        "notFoundBody": "{{ref}} doesn’t exist or you can’t see it.",
+        "drawerDescription": "Task details",
+        "allSubtasksDone": "All subtasks are done.",
+        "subtasks": "Subtasks",
+        "subtasksProgress": "{{done}} of {{total}} done",
+        "markDone": "Mark {{ref}} as done",
+        "newSubtask": "New subtask…",
+        "addSubtask": "Add subtask",
+        "blockedBy": "Blocked by",
+        "noBlockers": "Nothing blocks this task.",
+        "addBlocker": "Add blocker",
+        "pickBlocker": "Choose a task",
+        "blocking": "Blocking",
+        "commentsSoon": "Comments are coming in a later update.",
+        "timeSoon": "Time tracking is coming in the next phase.",
+        "delete": "Delete task",
+        "confirmDelete": "Delete {{ref}} and its subtasks?",
+        "descriptionPlaceholder": "Add a description…",
+        "dragToReorder": "Drag to reorder",
+        "done": "Done",
+        "addTo": "Add to {{status}}",
+        "filters": {
+            "anyone": "Anyone",
+            "anyLabel": "Any label",
+            "anyType": "Any type"
+        },
+        "dragOffWhileFiltered": "Clear the filters to drag tasks."
+    },
+    "teams": {
+        "title": "Teams",
+        "description": "Who works together, and how much each person has on their plate.",
+        "new": "New team",
+        "edit": "Edit team",
+        "empty": "No teams yet.",
+        "memberCount": "Members: {{count}}",
+        "lead": "Lead",
+        "noLead": "No lead",
+        "workload": "Workload",
+        "workloadHelp": "Open and overdue tasks assigned to each member.",
+        "columns": {
+            "member": "Member",
+            "department": "Department",
+            "open": "Open tasks",
+            "overdue": "Overdue"
+        },
+        "formHelp": "Teams can be added to projects to give all their members access.",
+        "fields": {
+            "name": "Name",
+            "description": "Description",
+            "color": "Color",
+            "members": "Members",
+            "lead": "Lead"
+        },
+        "save": "Save",
+        "delete": "Delete team",
+        "confirmDelete": "Delete the team \"{{name}}\"? Its members stay in the company."
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Companies;
 
+use App\Domain\Companies\Models\Team;
 use App\Domain\Projects\Models\Project;
 use App\Http\Controllers\Controller;
 use App\Http\Presenters\ProjectList;
@@ -37,6 +38,7 @@ class DashboardController extends Controller
         return Inertia::render('dashboard', [
             ...$list->for($request->user()),
             'canCreate' => Gate::allows('create', Project::class),
+            'teams' => fn () => Team::query()->orderBy('name')->get(['id', 'name', 'color']),
             'drawer' => fn () => $drawer->forRequest($request),
         ]);
     }

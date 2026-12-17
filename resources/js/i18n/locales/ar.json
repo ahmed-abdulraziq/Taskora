@@ -63,7 +63,8 @@
         "company": "الشركة",
         "members": "الأعضاء",
         "departments": "الأقسام",
-        "companySettings": "إعدادات الشركة"
+        "companySettings": "إعدادات الشركة",
+        "allProjects": "كل المشاريع"
     },
     "welcome": {
         "title": "مرحبًا",
@@ -338,5 +339,241 @@
     "security": {
         "setPassword": "تعيين كلمة مرور",
         "setPasswordDescription": "سجّلت باستخدام Google أو Microsoft. أضف كلمة مرور لتسجيل الدخول ببريدك أيضًا."
+    },
+    "myTasks": {
+        "title": "مهامي",
+        "description": "المهام المفتوحة المسندة إليك: {{count}}",
+        "groups": {
+            "overdue": "متأخرة",
+            "today": "مستحقة اليوم",
+            "upcoming": "القادمة",
+            "done": "أُنجزت مؤخرًا"
+        },
+        "empty": {
+            "overdue": "لا توجد مهام متأخرة. عمل رائع.",
+            "today": "لا توجد مهام مستحقة اليوم.",
+            "upcoming": "لا توجد مهام قادمة مسندة إليك.",
+            "done": "لا توجد مهام منجزة بعد."
+        }
+    },
+    "projects": {
+        "title": "المشاريع",
+        "description": "كل المشاريع التي يمكنك رؤيتها مع مهامها.",
+        "new": "مشروع جديد",
+        "newDescription": "اختر اسمًا للمشروع ورمزًا قصيرًا لترقيم مهامه.",
+        "create": "إنشاء المشروع",
+        "listTitle": "قائمة المشاريع",
+        "search": "ابحث في المهام…",
+        "filter": "تصفية",
+        "sort": "ترتيب",
+        "filters": {
+            "all": "كل المهام",
+            "open": "المفتوحة",
+            "done": "المنجزة",
+            "overdue": "المتأخرة"
+        },
+        "sorts": {
+            "manual": "الترتيب اليدوي",
+            "due": "تاريخ الاستحقاق",
+            "priority": "الأولوية",
+            "title": "العنوان"
+        },
+        "columns": {
+            "name": "الاسم",
+            "due": "الاستحقاق",
+            "assigned": "المسند إليهم",
+            "status": "الحالة",
+            "progress": "الأولوية"
+        },
+        "statuses": {
+            "active": "نشط",
+            "on_hold": "متوقف مؤقتًا",
+            "done": "مكتمل"
+        },
+        "taskCount": "المهام: {{count}}",
+        "empty": "لا توجد مشاريع بعد. أنشئ أول مشروع لتبدأ بإضافة المهام.",
+        "noTasks": "لا توجد مهام في هذا المشروع بعد.",
+        "noMatches": "لا توجد مهام تطابق البحث أو التصفية.",
+        "progress": "التقدم",
+        "tabs": {
+            "active": "النشطة",
+            "archived": "المؤرشفة"
+        },
+        "archiveEmpty": "لا توجد مشاريع مؤرشفة.",
+        "archivedNotice": "هذا المشروع مؤرشف. يمكن قراءة مهامه دون تعديلها.",
+        "views": {
+            "list": "قائمة",
+            "board": "لوحة"
+        },
+        "settings": "الإعدادات",
+        "settingsTitle": "إعدادات {{name}}",
+        "sections": {
+            "details": "التفاصيل",
+            "members": "الأعضاء",
+            "statuses": "الحالات",
+            "labels": "الوسوم",
+            "danger": "الأرشفة أو الحذف"
+        },
+        "membersHelp": "القائد يدير المشروع، والعضو يعدّل المهام، والمشاهد يقرأ فقط.",
+        "statusesHelp": "أعمدة اللوحة بالترتيب. المهام في حالة من فئة \"منجز\" تُحسب مكتملة.",
+        "teamsHelp": "كل أعضاء هذه الفرق ينضمون إلى المشروع.",
+        "keyHelp": "يُستخدم في ترقيم المهام، مثل {{example}}.",
+        "fields": {
+            "name": "الاسم",
+            "key": "الرمز",
+            "description": "الوصف",
+            "color": "اللون",
+            "icon": "الأيقونة",
+            "status": "الحالة",
+            "startsOn": "تاريخ البدء",
+            "dueOn": "تاريخ الاستحقاق",
+            "teams": "الفرق",
+            "role": "الدور",
+            "category": "الفئة",
+            "statusName": "اسم الحالة"
+        },
+        "roles": {
+            "lead": "قائد",
+            "member": "عضو",
+            "viewer": "مشاهد"
+        },
+        "categories": {
+            "todo": "للتنفيذ",
+            "in_progress": "قيد التنفيذ",
+            "review": "مراجعة",
+            "done": "منجز"
+        },
+        "addMember": "إضافة عضو",
+        "pickMember": "اختر شخصًا",
+        "add": "إضافة",
+        "addStatus": "إضافة حالة",
+        "addLabel": "إضافة وسم",
+        "noLabels": "لا توجد وسوم بعد.",
+        "moveUp": "تحريك لأعلى",
+        "moveDown": "تحريك لأسفل",
+        "archive": "أرشفة المشروع",
+        "restore": "استعادة المشروع",
+        "delete": "حذف المشروع",
+        "confirmArchive": "أرشفة هذا المشروع؟ تبقى مهامه قابلة للقراءة ويمكن استعادته لاحقًا.",
+        "confirmDelete": "حذف هذا المشروع وكل مهامه؟ لا يمكن التراجع عن ذلك.",
+        "confirmDeleteStatus": "حذف الحالة \"{{name}}\"؟",
+        "confirmDeleteStatusMove": "الحالة \"{{name}}\" فيها {{count}} مهام. حذفها ونقل المهام إلى \"{{target}}\"؟",
+        "icons": {
+            "folder": "مجلد",
+            "rocket": "صاروخ",
+            "code": "كود",
+            "smartphone": "هاتف",
+            "globe": "كرة أرضية",
+            "palette": "لوحة ألوان",
+            "briefcase": "حقيبة",
+            "database": "قاعدة بيانات",
+            "megaphone": "مكبر صوت",
+            "sparkles": "لمعة"
+        }
+    },
+    "colors": {
+        "gray": "رمادي",
+        "red": "أحمر",
+        "orange": "برتقالي",
+        "amber": "كهرماني",
+        "green": "أخضر",
+        "teal": "أزرق مخضر",
+        "blue": "أزرق",
+        "indigo": "نيلي",
+        "purple": "بنفسجي",
+        "pink": "وردي"
+    },
+    "tasks": {
+        "new": "مهمة جديدة",
+        "newDescription": "أضف مهمة إلى أحد مشاريعك.",
+        "create": "إنشاء المهمة",
+        "priorities": {
+            "low": "منخفضة",
+            "medium": "متوسطة",
+            "high": "عالية",
+            "urgent": "عاجلة"
+        },
+        "types": {
+            "feature": "ميزة",
+            "bug": "خلل",
+            "chore": "مهمة روتينية",
+            "spike": "بحث تقني"
+        },
+        "blocked": "معطّلة",
+        "fields": {
+            "title": "العنوان",
+            "status": "الحالة",
+            "assignees": "المسند إليهم",
+            "priority": "الأولوية",
+            "type": "النوع",
+            "labels": "الوسوم",
+            "startsOn": "تاريخ البدء",
+            "dueOn": "تاريخ الاستحقاق",
+            "storyPoints": "نقاط القصة",
+            "estimate": "التقدير",
+            "description": "الوصف",
+            "project": "المشروع"
+        },
+        "assign": "إسناد",
+        "addLabel": "إضافة وسم",
+        "noLabels": "لا توجد وسوم في هذا المشروع بعد.",
+        "hours": "ساعات",
+        "notFound": "المهمة غير موجودة",
+        "notFoundBody": "المهمة {{ref}} غير موجودة أو لا يمكنك رؤيتها.",
+        "drawerDescription": "تفاصيل المهمة",
+        "allSubtasksDone": "كل المهام الفرعية منجزة.",
+        "subtasks": "المهام الفرعية",
+        "subtasksProgress": "أُنجز {{done}} من {{total}}",
+        "markDone": "تحديد {{ref}} كمنجزة",
+        "newSubtask": "مهمة فرعية جديدة…",
+        "addSubtask": "إضافة مهمة فرعية",
+        "blockedBy": "معطّلة بسبب",
+        "noBlockers": "لا شيء يعطّل هذه المهمة.",
+        "addBlocker": "إضافة مهمة معطِّلة",
+        "pickBlocker": "اختر مهمة",
+        "blocking": "تعطّل",
+        "commentsSoon": "التعليقات قادمة في تحديث لاحق.",
+        "timeSoon": "تتبع الوقت قادم في المرحلة التالية.",
+        "delete": "حذف المهمة",
+        "confirmDelete": "حذف {{ref}} ومهامها الفرعية؟",
+        "descriptionPlaceholder": "أضف وصفًا…",
+        "dragToReorder": "اسحب لإعادة الترتيب",
+        "done": "منجزة",
+        "addTo": "إضافة إلى {{status}}",
+        "filters": {
+            "anyone": "أي شخص",
+            "anyLabel": "أي وسم",
+            "anyType": "أي نوع"
+        },
+        "dragOffWhileFiltered": "امسح التصفية لتتمكن من سحب المهام."
+    },
+    "teams": {
+        "title": "الفرق",
+        "description": "من يعمل مع من، وحجم العمل على كل شخص.",
+        "new": "فريق جديد",
+        "edit": "تعديل الفريق",
+        "empty": "لا توجد فرق بعد.",
+        "memberCount": "الأعضاء: {{count}}",
+        "lead": "القائد",
+        "noLead": "بدون قائد",
+        "workload": "حجم العمل",
+        "workloadHelp": "المهام المفتوحة والمتأخرة المسندة إلى كل عضو.",
+        "columns": {
+            "member": "العضو",
+            "department": "القسم",
+            "open": "المهام المفتوحة",
+            "overdue": "المتأخرة"
+        },
+        "formHelp": "يمكن إضافة الفرق إلى المشاريع لمنح كل أعضائها الوصول.",
+        "fields": {
+            "name": "الاسم",
+            "description": "الوصف",
+            "color": "اللون",
+            "members": "الأعضاء",
+            "lead": "القائد"
+        },
+        "save": "حفظ",
+        "delete": "حذف الفريق",
+        "confirmDelete": "حذف الفريق \"{{name}}\"؟ يبقى أعضاؤه في الشركة."
     }
 }

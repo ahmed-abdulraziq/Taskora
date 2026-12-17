@@ -209,3 +209,22 @@ it('runs the whole task flow through the API', function () {
 
     $api()->deleteJson(route('api.v1.tasks.destroy', $id))->assertNoContent();
 });
+
+it('renders the project pages with the task drawer', function () {
+    $task = makeTask($this->project, $this->owner, ['title' => 'Drawer task']);
+
+    $this->actingAs($this->owner)->get(route('company.dashboard', $this->company))
+        ->assertInertia(fn ($page) => $page->component('dashboard')->has('projects', 1)->has('tasks', 1)->has('teams'));
+
+    $this->actingAs($this->owner)->get(route('projects.board', [$this->company, $this->project]))
+        ->assertInertia(fn ($page) => $page->component('projects/show')->where('view', 'board')->where('can.edit', true));
+
+    $this->actingAs($this->owner)->get(route('projects.settings', [$this->company, $this->project]))
+        ->assertInertia(fn ($page) => $page->component('projects/settings')->has('statuses', 4));
+
+    $this->actingAs($this->owner)->get(route('projects.show', [$this->company, $this->project]).'?task='.$task->ref)
+        ->assertInertia(fn ($page) => $page->where('drawer.task.title', 'Drawer task')->where('drawer.canEdit', true));
+
+    $this->actingAs($this->owner)->get(route('my-tasks.index', $this->company).'?task=NOPE-1')
+        ->assertInertia(fn ($page) => $page->component('my-tasks')->where('drawer.missing', true));
+});

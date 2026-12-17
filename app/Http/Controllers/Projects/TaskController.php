@@ -16,6 +16,7 @@ use App\Http\Requests\Projects\ProjectRules;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Inertia\Inertia;
 
 /**
  * Task changes from the web app. Each one goes back to the page it came
@@ -29,7 +30,9 @@ class TaskController extends Controller
 
         $task = $create->handle($project, $request->user(), $request->validate(ProjectRules::task()));
 
-        return back()->with('success', __('tasks.created', ['ref' => $task->ref]));
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('tasks.created', ['ref' => $task->ref])]);
+
+        return back();
     }
 
     public function update(Request $request, Company $company, Task $task, UpdateTask $update): RedirectResponse
@@ -76,7 +79,9 @@ class TaskController extends Controller
 
         $delete->handle($task);
 
-        return back()->with('success', __('tasks.deleted'));
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('tasks.deleted')]);
+
+        return back();
     }
 
     public function addDependency(Request $request, Company $company, Task $task, ManageDependency $dependencies): RedirectResponse
