@@ -4,6 +4,7 @@ import type {
     CurrentCompany,
     SocialProviderOption,
 } from '@/types/company';
+import type { ProjectSummary } from '@/types/projects';
 
 declare module 'react' {
     interface InputHTMLAttributes<T> {
@@ -19,6 +20,7 @@ declare module '@inertiajs/core' {
             sidebarOpen: boolean;
             currentCompany: CurrentCompany | null;
             companies: CompanySummary[];
+            projects: ProjectSummary[];
             socialProviders: SocialProviderOption[];
             turnstileSiteKey: string | null;
             [key: string]: unknown;

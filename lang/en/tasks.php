@@ -1,0 +1,14 @@
+<?php
+
+return [
+    'created' => 'Task :ref created.',
+    'deleted' => 'Task deleted.',
+
+    'errors' => [
+        'invalid_parent' => 'A subtask must belong to a task of the same project, and can’t have subtasks of its own.',
+        'unknown_status' => 'This status isn’t part of the project.',
+        'unknown_label' => 'This label isn’t part of the project.',
+        'dependency_self' => 'A task can’t wait for itself or for a task of another company.',
+        'dependency_cycle' => 'This would make a loop: that task already waits for this one.',
+    ],
+];

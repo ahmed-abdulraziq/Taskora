@@ -1,52 +1,73 @@
 import { Head, usePage } from '@inertiajs/react';
-import { Building2, FolderKanban, Timer } from 'lucide-react';
+import { Plus } from 'lucide-react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { NewProjectDialog } from '@/components/projects/new-project-dialog';
+import { ProjectList } from '@/components/projects/project-list';
+import { TaskDrawer } from '@/components/projects/task-drawer';
+import { Button } from '@/components/ui/button';
 import { dashboard } from '@/routes';
+import type { Project, Task, TaskDrawerData, TeamSummary } from '@/types';
 
-export default function Dashboard() {
+type Props = {
+    projects: Project[];
+    tasks: Task[];
+    teams: TeamSummary[];
+    canCreate: boolean;
+    drawer: TaskDrawerData | null;
+};
+
+/**
+ * The company dashboard. For now a greeting and the project list; the
+ * summary cards come with time tracking.
+ */
+export default function Dashboard({
+    projects,
+    tasks,
+    teams,
+    canCreate,
+    drawer,
+}: Props) {
     const { t } = useTranslation();
     const { auth } = usePage().props;
+    const [creating, setCreating] = useState(false);
 
-    const steps = [
-        { icon: Building2, label: t('dashboard.stepCompanies') },
-        { icon: FolderKanban, label: t('dashboard.stepProjects') },
-        { icon: Timer, label: t('dashboard.stepTime') },
-    ];
+    const newButton = canCreate && (
+        <Button onClick={() => setCreating(true)}>
+            <Plus className="size-4" />
+            {t('projects.new')}
+        </Button>
+    );
 
     return (
         <>
             <Head title={t('dashboard.title')} />
             <div className="flex h-full flex-1 flex-col gap-6 p-4 md:p-6">
-                <div className="space-y-1">
-                    <h1 className="text-2xl font-semibold">
-                        {t('dashboard.greeting', { name: auth.user.name })}
-                    </h1>
-                    <p className="text-sm text-muted-foreground">
-                        {t('dashboard.intro')}
-                    </p>
+                <div className="flex flex-wrap items-center gap-3">
+                    <div className="me-auto space-y-1">
+                        <h1 className="text-2xl font-semibold">
+                            {t('dashboard.greeting', { name: auth.user.name })}
+                        </h1>
+                        <p className="text-sm text-muted-foreground">
+                            {t('dashboard.intro')}
+                        </p>
+                    </div>
+                    {newButton}
                 </div>
 
-                <section className="space-y-3">
-                    <h2 className="text-sm font-medium text-muted-foreground">
-                        {t('dashboard.nextSteps')}
-                    </h2>
-                    <div className="grid gap-4 md:grid-cols-3">
-                        {steps.map(({ icon: Icon, label }) => (
-                            <div
-                                key={label}
-                                className="flex items-center gap-3 rounded-2xl border bg-card p-4"
-                            >
-                                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground">
-                                    <Icon className="size-5" />
-                                </span>
-                                <span className="text-sm font-medium">
-                                    {label}
-                                </span>
-                            </div>
-                        ))}
-                    </div>
-                </section>
+                <ProjectList
+                    projects={projects}
+                    tasks={tasks}
+                    emptyAction={newButton}
+                />
             </div>
+
+            <NewProjectDialog
+                open={creating}
+                onOpenChange={setCreating}
+                teams={teams}
+            />
+            <TaskDrawer data={drawer} />
         </>
     );
 }

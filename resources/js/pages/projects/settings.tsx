@@ -1,0 +1,659 @@
+import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { ArrowDown, ArrowUp, Archive, Trash2, Undo2 } from 'lucide-react';
+import { useState } from 'react';
+import type { FormEvent, ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import Heading from '@/components/heading';
+import InputError from '@/components/input-error';
+import { NativeSelect } from '@/components/native-select';
+import { ColorDot, LabelChip, PersonAvatar } from '@/components/projects/bits';
+import {
+    ColorPicker,
+    ProjectFields,
+    toPayload,
+} from '@/components/projects/project-fields';
+import type { ProjectFormData } from '@/components/projects/project-fields';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Spinner } from '@/components/ui/spinner';
+import { dashboard } from '@/routes';
+import { archive, destroy, index, restore, update } from '@/routes/projects';
+import labelRoutes from '@/routes/projects/labels';
+import memberRoutes from '@/routes/projects/members';
+import statusRoutes from '@/routes/projects/statuses';
+import type {
+    ColorName,
+    CompanyRole,
+    Project,
+    ProjectRole,
+    StatusCategory,
+    TaskStatus,
+    TeamSummary,
+} from '@/types';
+import { COLOR_NAMES } from '@/lib/colors';
+
+type Props = {
+    project: Project & Required<Pick<Project, 'members' | 'teams' | 'labels'>>;
+    statuses: TaskStatus[];
+    companyMembers: {
+        id: number;
+        name: string;
+        avatar_url: string | null;
+        company_role: CompanyRole;
+    }[];
+    teams: TeamSummary[];
+    canDelete: boolean;
+};
+
+const ROLES: ProjectRole[] = ['lead', 'member', 'viewer'];
+const CATEGORIES: StatusCategory[] = ['todo', 'in_progress', 'review', 'done'];
+
+function Section({
+    title,
+    description,
+    children,
+}: {
+    title: string;
+    description?: string;
+    children: ReactNode;
+}) {
+    return (
+        <section className="grid gap-4 rounded-2xl border p-5">
+            <Heading variant="small" title={title} description={description} />
+            {children}
+        </section>
+    );
+}
+
+export default function ProjectSettings({
+    project,
+    statuses,
+    companyMembers,
+    teams,
+    canDelete,
+}: Props) {
+    const { t } = useTranslation();
+    const { errors } = usePage<{ errors: Record<string, string> }>().props;
+    const key = { project: project.key };
+    const options = { preserveScroll: true };
+
+    const details = useForm<ProjectFormData>({
+        name: project.name,
+        key: project.key,
+        description: project.description ?? '',
+        icon: project.icon,
+        color: project.color,
+        status: project.status,
+        starts_on: project.starts_on ?? '',
+        due_on: project.due_on ?? '',
+        team_ids: project.teams.map((team) => team.id),
+    });
+
+    const saveDetails = (event: FormEvent) => {
+        event.preventDefault();
+        details.transform(toPayload);
+        details.patch(update.url(key), {
+            ...options,
+            // The key may have changed, and with it the URL.
+            onSuccess: () =>
+                details.data.key !== project.key &&
+                router.visit(
+                    window.location.pathname.replace(
+                        `/projects/${project.key}/`,
+                        `/projects/${details.data.key}/`,
+                    ),
+                ),
+        });
+    };
+
+    const [newMember, setNewMember] = useState({ user_id: '', role: 'member' });
+    const outsiders = companyMembers.filter(
+        (m) => !project.members.some((pm) => pm.id === m.id),
+    );
+
+    const [newStatus, setNewStatus] = useState<{
+        name: string;
+        color: ColorName;
+        category: StatusCategory;
+    }>({ name: '', color: 'gray', category: 'in_progress' });
+    const [newLabel, setNewLabel] = useState<{
+        name: string;
+        color: ColorName;
+    }>({ name: '', color: 'blue' });
+
+    const moveStatus = (index: number, by: number) => {
+        const ids = statuses.map((s) => s.id);
+        const [moved] = ids.splice(index, 1);
+        ids.splice(index + by, 0, moved);
+        router.post(statusRoutes.reorder.url(key), { ids }, options);
+    };
+
+    const deleteStatus = (status: TaskStatus) => {
+        let moveTo: number | null = null;
+
+        if ((status.tasks_count ?? 0) > 0) {
+            const target =
+                statuses.find(
+                    (s) => s.id !== status.id && s.category === status.category,
+                ) ?? statuses.find((s) => s.id !== status.id);
+
+            if (
+                !target ||
+                !window.confirm(
+                    t('projects.confirmDeleteStatusMove', {
+                        name: status.name,
+                        count: status.tasks_count,
+                        target: target.name,
+                    }),
+                )
+            ) {
+                return;
+            }
+
+            moveTo = target.id;
+        } else if (
+            !window.confirm(
+                t('projects.confirmDeleteStatus', { name: status.name }),
+            )
+        ) {
+            return;
+        }
+
+        router.delete(statusRoutes.destroy.url({ ...key, status: status.id }), {
+            ...options,
+            data: { move_to: moveTo },
+        });
+    };
+
+    return (
+        <>
+            <Head title={t('projects.settingsTitle', { name: project.name })} />
+            <div className="mx-auto grid w-full max-w-3xl gap-6 p-4 md:p-6">
+                <h1 className="text-2xl font-semibold">
+                    {t('projects.settingsTitle', { name: project.name })}
+                </h1>
+
+                <Section title={t('projects.sections.details')}>
+                    <form onSubmit={saveDetails} className="grid gap-4">
+                        <ProjectFields
+                            idPrefix="project"
+                            data={details.data}
+                            setData={details.setData}
+                            errors={details.errors}
+                            teams={teams}
+                            keyTouched
+                        />
+                        <div>
+                            <Button type="submit" disabled={details.processing}>
+                                {details.processing && <Spinner />}
+                                {t('common.save')}
+                            </Button>
+                        </div>
+                    </form>
+                </Section>
+
+                <Section
+                    title={t('projects.sections.members')}
+                    description={t('projects.membersHelp')}
+                >
+                    <ul className="divide-y rounded-xl border">
+                        {project.members.map((member) => (
+                            <li
+                                key={member.id}
+                                className="flex items-center gap-3 px-3 py-2 text-sm"
+                            >
+                                <PersonAvatar
+                                    person={member}
+                                    className="size-7"
+                                />
+                                <span className="flex-1">{member.name}</span>
+                                <NativeSelect
+                                    value={member.role}
+                                    aria-label={t('projects.fields.role')}
+                                    className="w-32"
+                                    onChange={(e) =>
+                                        router.patch(
+                                            memberRoutes.update.url({
+                                                ...key,
+                                                user: member.id,
+                                            }),
+                                            { role: e.target.value },
+                                            options,
+                                        )
+                                    }
+                                >
+                                    {ROLES.map((role) => (
+                                        <option key={role} value={role}>
+                                            {t(`projects.roles.${role}`)}
+                                        </option>
+                                    ))}
+                                </NativeSelect>
+                                <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="text-destructive"
+                                    onClick={() =>
+                                        router.delete(
+                                            memberRoutes.destroy.url({
+                                                ...key,
+                                                user: member.id,
+                                            }),
+                                            options,
+                                        )
+                                    }
+                                >
+                                    <Trash2 className="size-4" />
+                                    <span className="sr-only">
+                                        {t('common.remove')}
+                                    </span>
+                                </Button>
+                            </li>
+                        ))}
+                    </ul>
+                    <InputError message={errors.role ?? errors.user_id} />
+                    {outsiders.length > 0 && (
+                        <div className="flex flex-wrap items-end gap-2">
+                            <div className="grid flex-1 gap-1">
+                                <Label htmlFor="add-member">
+                                    {t('projects.addMember')}
+                                </Label>
+                                <NativeSelect
+                                    id="add-member"
+                                    value={newMember.user_id}
+                                    onChange={(e) =>
+                                        setNewMember({
+                                            ...newMember,
+                                            user_id: e.target.value,
+                                        })
+                                    }
+                                >
+                                    <option value="">
+                                        {t('projects.pickMember')}
+                                    </option>
+                                    {outsiders.map((m) => (
+                                        <option key={m.id} value={m.id}>
+                                            {m.name} ·{' '}
+                                            {t(`roles.${m.company_role}`)}
+                                        </option>
+                                    ))}
+                                </NativeSelect>
+                            </div>
+                            <NativeSelect
+                                value={newMember.role}
+                                aria-label={t('projects.fields.role')}
+                                className="w-32"
+                                onChange={(e) =>
+                                    setNewMember({
+                                        ...newMember,
+                                        role: e.target.value,
+                                    })
+                                }
+                            >
+                                {ROLES.map((role) => (
+                                    <option key={role} value={role}>
+                                        {t(`projects.roles.${role}`)}
+                                    </option>
+                                ))}
+                            </NativeSelect>
+                            <Button
+                                disabled={!newMember.user_id}
+                                onClick={() =>
+                                    router.post(
+                                        memberRoutes.store.url(key),
+                                        newMember,
+                                        {
+                                            ...options,
+                                            onSuccess: () =>
+                                                setNewMember({
+                                                    user_id: '',
+                                                    role: 'member',
+                                                }),
+                                        },
+                                    )
+                                }
+                            >
+                                {t('projects.add')}
+                            </Button>
+                        </div>
+                    )}
+                </Section>
+
+                <Section
+                    title={t('projects.sections.statuses')}
+                    description={t('projects.statusesHelp')}
+                >
+                    <ul className="divide-y rounded-xl border">
+                        {statuses.map((status, i) => (
+                            <StatusRow
+                                key={status.id}
+                                status={status}
+                                projectKey={project.key}
+                                first={i === 0}
+                                last={i === statuses.length - 1}
+                                onMove={(by) => moveStatus(i, by)}
+                                onDelete={() => deleteStatus(status)}
+                            />
+                        ))}
+                    </ul>
+                    <InputError
+                        message={
+                            errors.category ?? errors.status ?? errors.move_to
+                        }
+                    />
+                    <form
+                        className="flex flex-wrap items-end gap-2"
+                        onSubmit={(e) => {
+                            e.preventDefault();
+                            router.post(
+                                statusRoutes.store.url(key),
+                                newStatus,
+                                {
+                                    ...options,
+                                    onSuccess: () =>
+                                        setNewStatus({
+                                            ...newStatus,
+                                            name: '',
+                                        }),
+                                },
+                            );
+                        }}
+                    >
+                        <div className="grid flex-1 gap-1">
+                            <Label htmlFor="new-status">
+                                {t('projects.addStatus')}
+                            </Label>
+                            <Input
+                                id="new-status"
+                                required
+                                maxLength={50}
+                                value={newStatus.name}
+                                onChange={(e) =>
+                                    setNewStatus({
+                                        ...newStatus,
+                                        name: e.target.value,
+                                    })
+                                }
+                            />
+                        </div>
+                        <NativeSelect
+                            value={newStatus.category}
+                            aria-label={t('projects.fields.category')}
+                            className="w-40"
+                            onChange={(e) =>
+                                setNewStatus({
+                                    ...newStatus,
+                                    category: e.target.value as StatusCategory,
+                                })
+                            }
+                        >
+                            {CATEGORIES.map((c) => (
+                                <option key={c} value={c}>
+                                    {t(`projects.categories.${c}`)}
+                                </option>
+                            ))}
+                        </NativeSelect>
+                        <NativeSelect
+                            value={newStatus.color}
+                            aria-label={t('projects.fields.color')}
+                            className="w-32"
+                            onChange={(e) =>
+                                setNewStatus({
+                                    ...newStatus,
+                                    color: e.target.value as ColorName,
+                                })
+                            }
+                        >
+                            <ColorOptions />
+                        </NativeSelect>
+                        <Button type="submit">{t('projects.add')}</Button>
+                    </form>
+                </Section>
+
+                <Section title={t('projects.sections.labels')}>
+                    {project.labels.length === 0 ? (
+                        <p className="text-sm text-muted-foreground">
+                            {t('projects.noLabels')}
+                        </p>
+                    ) : (
+                        <ul className="flex flex-wrap gap-2">
+                            {project.labels.map((label) => (
+                                <li
+                                    key={label.id}
+                                    className="flex items-center gap-1"
+                                >
+                                    <LabelChip label={label} />
+                                    <Button
+                                        variant="ghost"
+                                        size="icon"
+                                        className="size-6"
+                                        onClick={() =>
+                                            router.delete(
+                                                labelRoutes.destroy.url({
+                                                    ...key,
+                                                    label: label.id,
+                                                }),
+                                                options,
+                                            )
+                                        }
+                                    >
+                                        <Trash2 className="size-3.5" />
+                                        <span className="sr-only">
+                                            {t('common.remove')}
+                                        </span>
+                                    </Button>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                    <form
+                        className="grid gap-3"
+                        onSubmit={(e) => {
+                            e.preventDefault();
+                            router.post(labelRoutes.store.url(key), newLabel, {
+                                ...options,
+                                onSuccess: () =>
+                                    setNewLabel({ ...newLabel, name: '' }),
+                            });
+                        }}
+                    >
+                        <div className="flex flex-wrap items-end gap-2">
+                            <div className="grid flex-1 gap-1">
+                                <Label htmlFor="new-label">
+                                    {t('projects.addLabel')}
+                                </Label>
+                                <Input
+                                    id="new-label"
+                                    required
+                                    maxLength={40}
+                                    value={newLabel.name}
+                                    onChange={(e) =>
+                                        setNewLabel({
+                                            ...newLabel,
+                                            name: e.target.value,
+                                        })
+                                    }
+                                />
+                            </div>
+                            <Button type="submit">{t('projects.add')}</Button>
+                        </div>
+                        <ColorPicker
+                            name="label-color"
+                            value={newLabel.color}
+                            onChange={(color) =>
+                                setNewLabel({ ...newLabel, color })
+                            }
+                        />
+                        <InputError message={errors.name} />
+                    </form>
+                </Section>
+
+                <Section title={t('projects.sections.danger')}>
+                    <div className="flex flex-wrap gap-2">
+                        {project.archived ? (
+                            <Button
+                                variant="outline"
+                                onClick={() => router.delete(restore.url(key))}
+                            >
+                                <Undo2 className="size-4" />
+                                {t('projects.restore')}
+                            </Button>
+                        ) : (
+                            <Button
+                                variant="outline"
+                                onClick={() =>
+                                    window.confirm(
+                                        t('projects.confirmArchive', {
+                                            name: project.name,
+                                        }),
+                                    ) && router.post(archive.url(key))
+                                }
+                            >
+                                <Archive className="size-4" />
+                                {t('projects.archive')}
+                            </Button>
+                        )}
+                        {canDelete && (
+                            <Button
+                                variant="destructive"
+                                onClick={() =>
+                                    window.confirm(
+                                        t('projects.confirmDelete', {
+                                            name: project.name,
+                                        }),
+                                    ) && router.delete(destroy.url(key))
+                                }
+                            >
+                                <Trash2 className="size-4" />
+                                {t('projects.delete')}
+                            </Button>
+                        )}
+                    </div>
+                    <InputError message={errors.name} />
+                </Section>
+            </div>
+        </>
+    );
+}
+
+function ColorOptions() {
+    const { t } = useTranslation();
+
+    return (
+        <>
+            {COLOR_NAMES.map((color) => (
+                <option key={color} value={color}>
+                    {t(`colors.${color}`)}
+                </option>
+            ))}
+        </>
+    );
+}
+
+function StatusRow({
+    status,
+    projectKey,
+    first,
+    last,
+    onMove,
+    onDelete,
+}: {
+    status: TaskStatus;
+    projectKey: string;
+    first: boolean;
+    last: boolean;
+    onMove: (by: number) => void;
+    onDelete: () => void;
+}) {
+    const { t } = useTranslation();
+    const [name, setName] = useState(status.name);
+
+    const save = (changes: Partial<TaskStatus>) =>
+        router.patch(
+            statusRoutes.update.url({ project: projectKey, status: status.id }),
+            {
+                name: status.name,
+                color: status.color,
+                category: status.category,
+                ...changes,
+            },
+            { preserveScroll: true },
+        );
+
+    return (
+        <li className="flex flex-wrap items-center gap-2 px-3 py-2 text-sm">
+            <ColorDot color={status.color} className="size-3" />
+            <Input
+                value={name}
+                aria-label={t('projects.fields.statusName')}
+                maxLength={50}
+                className="h-8 min-w-32 flex-1"
+                onChange={(e) => setName(e.target.value)}
+                onBlur={() =>
+                    name.trim() && name !== status.name && save({ name })
+                }
+            />
+            <NativeSelect
+                value={status.category}
+                aria-label={t('projects.fields.category')}
+                className="h-8 w-36"
+                onChange={(e) =>
+                    save({ category: e.target.value as StatusCategory })
+                }
+            >
+                {CATEGORIES.map((c) => (
+                    <option key={c} value={c}>
+                        {t(`projects.categories.${c}`)}
+                    </option>
+                ))}
+            </NativeSelect>
+            <NativeSelect
+                value={status.color}
+                aria-label={t('projects.fields.color')}
+                className="h-8 w-28"
+                onChange={(e) => save({ color: e.target.value as ColorName })}
+            >
+                <ColorOptions />
+            </NativeSelect>
+            <span className="w-16 text-xs text-muted-foreground">
+                {t('projects.taskCount', { count: status.tasks_count ?? 0 })}
+            </span>
+            <Button
+                variant="ghost"
+                size="icon"
+                className="size-7"
+                disabled={first}
+                onClick={() => onMove(-1)}
+            >
+                <ArrowUp className="size-4" />
+                <span className="sr-only">{t('projects.moveUp')}</span>
+            </Button>
+            <Button
+                variant="ghost"
+                size="icon"
+                className="size-7"
+                disabled={last}
+                onClick={() => onMove(1)}
+            >
+                <ArrowDown className="size-4" />
+                <span className="sr-only">{t('projects.moveDown')}</span>
+            </Button>
+            <Button
+                variant="ghost"
+                size="icon"
+                className="size-7 text-destructive"
+                onClick={onDelete}
+            >
+                <Trash2 className="size-4" />
+                <span className="sr-only">{t('common.remove')}</span>
+            </Button>
+        </li>
+    );
+}
+
+ProjectSettings.layout = {
+    breadcrumbs: [
+        { title: 'nav.dashboard', href: dashboard() },
+        { title: 'nav.projects', href: index() },
+    ],
+};

@@ -1,0 +1,43 @@
+<?php
+
+namespace App\Domain\Tasks\Actions;
+
+use App\Domain\Tasks\Models\Task;
+
+/**
+ * Changes one or more fields of a task. The drawer saves each field on its
+ * own, so every key is optional.
+ */
+class UpdateTask
+{
+    public const FIELDS = [
+        'title', 'description', 'type', 'priority', 'story_points', 'estimate_minutes',
+        'starts_on', 'due_on',
+    ];
+
+    public function __construct(private TaskRelations $relations) {}
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    public function handle(Task $task, array $data): Task
+    {
+        $task->fill(array_intersect_key($data, array_flip(self::FIELDS)));
+
+        if (array_key_exists('status_id', $data) && $data['status_id'] !== null) {
+            $task->status_id = $this->relations->statusId($task->project, (int) $data['status_id']);
+        }
+
+        $task->save();
+
+        if (array_key_exists('assignee_ids', $data)) {
+            $this->relations->syncAssignees($task, array_map('intval', (array) $data['assignee_ids']));
+        }
+
+        if (array_key_exists('label_ids', $data)) {
+            $this->relations->syncLabels($task, array_map('intval', (array) $data['label_ids']));
+        }
+
+        return $task;
+    }
+}

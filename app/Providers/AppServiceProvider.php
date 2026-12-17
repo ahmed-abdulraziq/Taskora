@@ -6,11 +6,18 @@ use App\Domain\Companies\Models\Company;
 use App\Domain\Companies\Policies\CompanyPolicy;
 use App\Domain\Companies\Support\CurrentCompany;
 use App\Domain\Identity\Socialite\MicrosoftProvider;
+use App\Domain\Projects\Models\Project;
+use App\Domain\Projects\Policies\ProjectPolicy;
+use App\Domain\Tasks\Events\TaskChanged;
+use App\Domain\Tasks\Listeners\UpdateProjectProgress;
+use App\Domain\Tasks\Models\Task;
+use App\Domain\Tasks\Policies\TaskPolicy;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
@@ -43,6 +50,10 @@ class AppServiceProvider extends ServiceProvider
     protected function configureCompanies(): void
     {
         Gate::policy(Company::class, CompanyPolicy::class);
+        Gate::policy(Project::class, ProjectPolicy::class);
+        Gate::policy(Task::class, TaskPolicy::class);
+
+        Event::listen(TaskChanged::class, UpdateProjectProgress::class);
     }
 
     /**

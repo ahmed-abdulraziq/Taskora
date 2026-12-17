@@ -10,6 +10,9 @@ export type CompanyPermission =
     | 'departments.manage'
     | 'projects.create'
     | 'projects.view-all'
+    | 'projects.manage-all'
+    | 'projects.delete'
+    | 'teams.manage'
     | 'reports.view'
     | 'usage.view';
 

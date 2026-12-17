@@ -4,6 +4,10 @@ use App\Http\Controllers\Api\V1\AuthTokenController;
 use App\Http\Controllers\Api\V1\CompanyController;
 use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\MemberController;
+use App\Http\Controllers\Api\V1\ProjectController;
+use App\Http\Controllers\Api\V1\ProjectSetupController;
+use App\Http\Controllers\Api\V1\TaskController;
+use App\Http\Controllers\Api\V1\TeamController;
 use App\Http\Middleware\SetCurrentCompany;
 use Illuminate\Support\Facades\Route;
 
@@ -44,6 +48,45 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
                 ->middleware('throttle:invitations')
                 ->name('invitations.store');
             Route::get('departments', [MemberController::class, 'departments'])->name('departments.index');
+
+            Route::get('teams', [TeamController::class, 'index'])->name('teams.index');
+            Route::post('teams', [TeamController::class, 'store'])->name('teams.store');
+            Route::patch('teams/{team}', [TeamController::class, 'update'])->name('teams.update');
+            Route::delete('teams/{team}', [TeamController::class, 'destroy'])->name('teams.destroy');
+
+            // Projects are addressed by key: /api/v1/projects/VTX.
+            Route::get('projects', [ProjectController::class, 'index'])->name('projects.index');
+            Route::post('projects', [ProjectController::class, 'store'])->name('projects.store');
+            Route::get('projects/{project}', [ProjectController::class, 'show'])->name('projects.show');
+            Route::patch('projects/{project}', [ProjectController::class, 'update'])->name('projects.update');
+            Route::delete('projects/{project}', [ProjectController::class, 'destroy'])->name('projects.destroy');
+            Route::post('projects/{project}/archive', [ProjectController::class, 'archive'])->name('projects.archive');
+            Route::delete('projects/{project}/archive', [ProjectController::class, 'restore'])->name('projects.restore');
+            Route::put('projects/{project}/members/{user}', [ProjectController::class, 'setMember'])->name('projects.members.update');
+            Route::delete('projects/{project}/members/{user}', [ProjectController::class, 'removeMember'])->name('projects.members.destroy');
+
+            Route::scopeBindings()->group(function () {
+                Route::get('projects/{project}/statuses', [ProjectSetupController::class, 'statuses'])->name('projects.statuses.index');
+                Route::post('projects/{project}/statuses', [ProjectSetupController::class, 'storeStatus'])->name('projects.statuses.store');
+                Route::patch('projects/{project}/statuses/{status}', [ProjectSetupController::class, 'updateStatus'])->name('projects.statuses.update');
+                Route::delete('projects/{project}/statuses/{status}', [ProjectSetupController::class, 'destroyStatus'])->name('projects.statuses.destroy');
+                Route::get('projects/{project}/labels', [ProjectSetupController::class, 'labels'])->name('projects.labels.index');
+                Route::post('projects/{project}/labels', [ProjectSetupController::class, 'storeLabel'])->name('projects.labels.store');
+                Route::patch('projects/{project}/labels/{label}', [ProjectSetupController::class, 'updateLabel'])->name('projects.labels.update');
+                Route::delete('projects/{project}/labels/{label}', [ProjectSetupController::class, 'destroyLabel'])->name('projects.labels.destroy');
+
+                Route::get('projects/{project}/tasks', [TaskController::class, 'index'])->name('projects.tasks.index');
+                Route::post('projects/{project}/tasks', [TaskController::class, 'store'])->name('projects.tasks.store');
+                Route::delete('tasks/{task}/dependencies/{blocker}', [TaskController::class, 'removeDependency'])->name('tasks.dependencies.destroy');
+            });
+
+            Route::get('my-tasks', [TaskController::class, 'mine'])->name('my-tasks.index');
+            Route::get('tasks/{task}', [TaskController::class, 'show'])->name('tasks.show');
+            Route::patch('tasks/{task}', [TaskController::class, 'update'])->name('tasks.update');
+            Route::delete('tasks/{task}', [TaskController::class, 'destroy'])->name('tasks.destroy');
+            Route::post('tasks/{task}/move', [TaskController::class, 'move'])->name('tasks.move');
+            Route::post('tasks/{task}/complete', [TaskController::class, 'complete'])->name('tasks.complete');
+            Route::post('tasks/{task}/dependencies', [TaskController::class, 'addDependency'])->name('tasks.dependencies.store');
         });
     });
 });

@@ -62,8 +62,8 @@ app/
 │   ├── Shared/             Cross-cutting pieces (Locale enum, UpdateUserLocale action)
 │   ├── Companies/          Companies, members, roles, invitations, departments, limits
 │   ├── Identity/           Sign in with Google / Microsoft, linked accounts
-│   ├── Projects/           Projects                           (Phase 2)
-│   ├── Tasks/              Tasks, statuses, assignees         (Phase 2)
+│   ├── Projects/           Projects, statuses, labels, access (Phase 2)
+│   ├── Tasks/              Tasks, subtasks, dependencies      (Phase 2)
 │   ├── TimeTracking/       Timers and time entries            (Phase 3)
 │   ├── Collaboration/      Comments, files, chat
 │   ├── Calendar/           Calendar and events
@@ -116,7 +116,7 @@ onboarding (create a company or accept an invitation) when there is none.
 - **Roles.** Owner, Admin, Manager, Member, Guest per company
   (`CompanyRole`), each with a list of `CompanyPermission`s that the
   `CompanyPolicy` checks. Project roles (Lead, Member, Viewer) are in
-  `ProjectRole`, for Phase 2. Rules about a specific person (an Admin can't
+  `ProjectRole` (see Projects and tasks below). Rules about a specific person (an Admin can't
   touch the Owner, a company keeps at least one Owner, no loops in the
   reporting line) live in the Actions.
 - **Invitations** are emailed, valid for 7 days, and stored as a hash.
@@ -129,6 +129,31 @@ onboarding (create a company or accept an invitation) when there is none.
   social sign-in and the API (numbers in `config/taskora.php`). Cloudflare
   Turnstile on sign-up once `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY`
   are set.
+
+## Projects and tasks
+
+Pages: `/acme/projects` (the project list, with an Archived tab),
+`/acme/projects/VTX` (list) and `/acme/projects/VTX/board`,
+`/acme/projects/VTX/settings`, `/acme/my-tasks` and `/acme/teams`. Any of
+them takes `?task=VTX-12` to open that task in the side drawer.
+
+- **Projects** have a key (2 to 10 letters, unique in the company) that
+  numbers their tasks: `VTX-1`, `VTX-2`... Each new project gets four
+  statuses (To do, In progress, Review, Done) that its leads can rename,
+  recolor, reorder or replace. A status's category decides whether its tasks
+  count as done.
+- **Access.** Owners and Admins lead every project. Managers see every
+  project. Members and Guests see only the projects they or their teams were
+  added to. A project Lead manages it, a Member edits tasks, a Viewer reads.
+  Guests are always viewers. Archived projects are read-only.
+- **Tasks** have one level of subtasks, assignees, labels, type, priority,
+  story points, an estimate, dates and dependencies ("blocked by", no
+  loops). Progress is the done share of top-level tasks, weighted by story
+  points once any task has them. It updates on every change.
+- **Teams** group members. Adding a team to a project adds its people.
+  The Teams page shows each member's open and overdue tasks.
+- File attachments (T-115) wait for file storage; comments and time
+  tracking come with the next phase.
 
 ## Sign in with Google and Microsoft
 
@@ -203,6 +228,22 @@ place, with no reload, and saves the choice (`POST /locale`).
 | GET    | `/api/v1/members`     | token + `X-Company` | Members (cursor pagination)                     |
 | POST   | `/api/v1/invitations` | token + `X-Company` | Invite by email                                 |
 | GET    | `/api/v1/departments` | token + `X-Company` | Departments                                     |
+
+Projects and tasks (all need a token and `X-Company`):
+
+| Method                | Path                                            | What it does                                |
+| --------------------- | ----------------------------------------------- | ------------------------------------------- |
+| GET/POST              | `/api/v1/projects`                              | Projects you can see / create one           |
+| GET/PATCH/DELETE      | `/api/v1/projects/{key}`                        | One project                                 |
+| POST/DELETE           | `/api/v1/projects/{key}/archive`                | Archive / restore                           |
+| PUT/DELETE            | `/api/v1/projects/{key}/members/{user}`         | Add or change a member / remove one         |
+| GET/POST/PATCH/DELETE | `/api/v1/projects/{key}/statuses`, `.../labels` | Statuses and labels                         |
+| GET/POST              | `/api/v1/projects/{key}/tasks`                  | Tasks (filters: status, assignee, label, q) |
+| GET/PATCH/DELETE      | `/api/v1/tasks/{id or VTX-12}`                  | One task                                    |
+| POST                  | `/api/v1/tasks/{task}/move`, `.../complete`     | Move on the board / mark done               |
+| POST/DELETE           | `/api/v1/tasks/{task}/dependencies`             | Add or remove a blocker                     |
+| GET                   | `/api/v1/my-tasks`                              | Your tasks: overdue, today, upcoming, done  |
+| GET/POST/PATCH/DELETE | `/api/v1/teams`                                 | Teams                                       |
 
 Send `Authorization: Bearer <token>` and `Accept-Language: ar` or `en`.
 Company endpoints take the company's slug in `X-Company`.

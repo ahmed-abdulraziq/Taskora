@@ -1,0 +1,75 @@
+<?php
+
+namespace App\Http\Presenters;
+
+use App\Domain\Projects\Support\ProjectAccess;
+use App\Domain\Tasks\Models\Task;
+use App\Http\Resources\V1\LabelResource;
+use App\Http\Resources\V1\TaskResource;
+use App\Http\Resources\V1\TaskStatusResource;
+use Illuminate\Http\Request;
+
+/**
+ * The task drawer opens on any task page when the URL has ?task=VTX-123,
+ * so a link to a task can be shared. This builds what it shows: the task
+ * with its subtasks and dependencies, plus the project's statuses, labels
+ * and members for the pickers.
+ */
+class TaskDrawer
+{
+    public function __construct(private ProjectAccess $access) {}
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    public function forRequest(Request $request): ?array
+    {
+        $ref = $request->query('task');
+
+        if (! is_string($ref) || $ref === '') {
+            return null;
+        }
+
+        $task = Task::query()->whereRef($ref)->withListData()->first();
+        $user = $request->user();
+
+        if (! $task || ! $user || ! $this->access->canView($user, $task->project)) {
+            return ['missing' => true, 'ref' => $ref];
+        }
+
+        $project = $task->project;
+        $project->load(['statuses', 'labels', 'members']);
+
+        $subtasks = $task->subtasks()->withListData()->get();
+        $blockers = $task->blockers()->with('project', 'status')->get();
+        $blocking = $task->blocking()->with('project', 'status')->get();
+
+        return [
+            'task' => (new TaskResource($task))->resolve(),
+            'parent' => ($parent = $task->parent)
+                ? ['id' => $parent->id, 'title' => $parent->title, 'ref' => $project->key.'-'.$parent->number]
+                : null,
+            'subtasks' => TaskResource::collection($subtasks)->resolve(),
+            'blockers' => TaskResource::collection($blockers)->resolve(),
+            'blocking' => TaskResource::collection($blocking)->resolve(),
+            'project' => [
+                'id' => $project->id,
+                'key' => $project->key,
+                'name' => $project->name,
+                'color' => $project->color,
+                'statuses' => TaskStatusResource::collection($project->statuses)->resolve(),
+                'labels' => LabelResource::collection($project->labels)->resolve(),
+                'members' => $project->members->map(fn ($u) => ['id' => $u->id, 'name' => $u->name, 'avatar_url' => $u->avatar_url])->values(),
+            ],
+            // Other tasks of the project, for the "blocked by" picker.
+            'candidates' => Task::query()
+                ->where('project_id', $project->id)
+                ->whereKeyNot($task->id)
+                ->orderByDesc('number')
+                ->limit(300)
+                ->get(['id', 'number', 'title'])
+                ->map(fn (Task $t) => ['id' => $t->id, 'ref' => $project->key.'-'.$t->number, 'title' => $t->title]),
+            'canEdit' => $this->access->canEdit($user, $project),
+        ];
+    }
+}

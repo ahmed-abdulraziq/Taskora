@@ -1,0 +1,107 @@
+<?php
+
+namespace App\Domain\Projects\Support;
+
+use App\Domain\Companies\Enums\CompanyPermission;
+use App\Domain\Companies\Enums\CompanyRole;
+use App\Domain\Companies\Enums\ProjectRole;
+use App\Domain\Companies\Models\Membership;
+use App\Domain\Companies\Support\CurrentCompany;
+use App\Domain\Projects\Models\Project;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
+
+/**
+ * What a user may do in a project: their project role, raised or capped by
+ * their company role.
+ *
+ * - Owners and Admins (projects.manage-all) act as Lead everywhere.
+ * - Anyone with projects.view-all sees every project, as Viewer where they
+ *   aren't a member.
+ * - Everyone else sees only the projects they were added to.
+ * - Guests are always Viewers, whatever their project role says.
+ */
+class ProjectAccess
+{
+    public function __construct(private CurrentCompany $current) {}
+
+    public function roleFor(User $user, Project $project): ?ProjectRole
+    {
+        $membership = $this->membership($user, $project->company_id);
+
+        if (! $membership) {
+            return null;
+        }
+
+        if ($membership->can(CompanyPermission::ManageAllProjects)) {
+            return ProjectRole::Lead;
+        }
+
+        $role = $project->relationLoaded('members')
+            ? $project->members->firstWhere('id', $user->id)?->getRelationValue('membership')?->role
+            : $project->roleOf($user);
+
+        if ($role && $membership->role === CompanyRole::Guest) {
+            return ProjectRole::Viewer;
+        }
+
+        if (! $role && $membership->can(CompanyPermission::ViewAllProjects)) {
+            return ProjectRole::Viewer;
+        }
+
+        return $role;
+    }
+
+    public function canView(User $user, Project $project): bool
+    {
+        return $this->roleFor($user, $project) !== null;
+    }
+
+    /**
+     * Add, edit and move tasks.
+     */
+    public function canEdit(User $user, Project $project): bool
+    {
+        return (bool) $this->roleFor($user, $project)?->canEdit() && ! $project->isArchived();
+    }
+
+    /**
+     * Project settings, members, statuses and labels.
+     */
+    public function canManage(User $user, Project $project): bool
+    {
+        return (bool) $this->roleFor($user, $project)?->canManage();
+    }
+
+    /**
+     * The projects of the current company that the user can see.
+     *
+     * @return Builder<Project>
+     */
+    public function visibleProjects(User $user): Builder
+    {
+        $query = Project::query();
+        $membership = $this->current->membership();
+
+        if (! $membership?->can(CompanyPermission::ViewAllProjects)) {
+            $query->withMember($user);
+        }
+
+        return $query;
+    }
+
+    private function membership(User $user, int $companyId): ?Membership
+    {
+        $membership = $this->current->membership();
+
+        if ($this->current->id() === $companyId && $membership?->user_id === $user->id) {
+            return $membership->isActive() ? $membership : null;
+        }
+
+        return Membership::query()
+            ->where('company_id', $companyId)
+            ->where('user_id', $user->id)
+            ->where('status', 'active')
+            ->first();
+    }
+}

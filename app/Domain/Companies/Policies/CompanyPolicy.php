@@ -55,6 +55,11 @@ class CompanyPolicy
         return $this->allows($user, $company, CompanyPermission::ManageDepartments);
     }
 
+    public function manageTeams(User $user, Company $company): bool
+    {
+        return $this->allows($user, $company, CompanyPermission::ManageTeams);
+    }
+
     public function viewUsage(User $user, Company $company): bool
     {
         return $this->allows($user, $company, CompanyPermission::ViewUsage);

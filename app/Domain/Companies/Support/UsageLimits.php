@@ -6,6 +6,7 @@ use App\Domain\Companies\Enums\MemberStatus;
 use App\Domain\Companies\Models\Company;
 use App\Domain\Companies\Models\Invitation;
 use App\Domain\Companies\Models\PlanLimit;
+use App\Domain\Projects\Models\Project;
 use App\Models\User;
 use Illuminate\Validation\ValidationException;
 
@@ -34,8 +35,8 @@ class UsageLimits
     }
 
     /**
-     * Current use against each limit that can be counted today. Projects
-     * and storage are counted from Phase 2 on.
+     * Current use against each limit that can be counted today. Storage is
+     * counted once files arrive.
      *
      * @return array<string, array{used: int, limit: int}>
      */
@@ -46,7 +47,7 @@ class UsageLimits
         return [
             'members' => ['used' => $this->seatsUsed($company), 'limit' => $limits['max_members']],
             'departments' => ['used' => $company->departments()->count(), 'limit' => $limits['max_departments']],
-            'projects' => ['used' => 0, 'limit' => $limits['max_projects']],
+            'projects' => ['used' => $this->projectsUsed($company), 'limit' => $limits['max_projects']],
             'storage_mb' => ['used' => 0, 'limit' => $limits['max_storage_mb']],
         ];
     }
@@ -84,6 +85,28 @@ class UsageLimits
         if ($company->departments()->count() >= $limit) {
             throw ValidationException::withMessages([
                 'name' => __('companies.limits.departments', ['limit' => $limit]),
+            ]);
+        }
+    }
+
+    /**
+     * Projects that aren't archived. Archiving one frees its place.
+     */
+    public function projectsUsed(Company $company): int
+    {
+        return Project::withoutGlobalScopes()
+            ->where('company_id', $company->id)
+            ->whereNull('archived_at')
+            ->count();
+    }
+
+    public function ensureCanAddProject(Company $company): void
+    {
+        $limit = $this->limitsFor($company)['max_projects'];
+
+        if ($this->projectsUsed($company) >= $limit) {
+            throw ValidationException::withMessages([
+                'name' => __('companies.limits.projects', ['limit' => $limit]),
             ]);
         }
     }

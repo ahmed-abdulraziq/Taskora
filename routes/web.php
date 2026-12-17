@@ -7,7 +7,12 @@ use App\Http\Controllers\Companies\DashboardController;
 use App\Http\Controllers\Companies\DepartmentController;
 use App\Http\Controllers\Companies\InvitationController;
 use App\Http\Controllers\Companies\MemberController;
+use App\Http\Controllers\Companies\TeamController;
 use App\Http\Controllers\LocaleController;
+use App\Http\Controllers\Projects\MyTasksController;
+use App\Http\Controllers\Projects\ProjectController;
+use App\Http\Controllers\Projects\ProjectSettingsController;
+use App\Http\Controllers\Projects\TaskController;
 use App\Http\Middleware\SetCurrentCompany;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Features;
@@ -87,9 +92,49 @@ Route::prefix('{company}')
         Route::get('company', [CompanyController::class, 'edit'])->name('company.edit');
         Route::post('company', [CompanyController::class, 'update'])->name('company.update');
 
+        // Teams and workload.
+        Route::get('teams', [TeamController::class, 'index'])->name('teams.index');
+        Route::post('teams', [TeamController::class, 'store'])->name('teams.store');
+        Route::patch('teams/{team}', [TeamController::class, 'update'])->name('teams.update');
+        Route::delete('teams/{team}', [TeamController::class, 'destroy'])->name('teams.destroy');
+
+        // Projects: /acme/projects/VTX (list) and /acme/projects/VTX/board.
+        Route::get('projects', [ProjectController::class, 'index'])->name('projects.index');
+        Route::post('projects', [ProjectController::class, 'store'])->name('projects.store');
+        Route::get('projects/{project}', [ProjectController::class, 'show'])->name('projects.show');
+        Route::get('projects/{project}/board', [ProjectController::class, 'show'])->name('projects.board');
+        Route::patch('projects/{project}', [ProjectController::class, 'update'])->name('projects.update');
+        Route::delete('projects/{project}', [ProjectController::class, 'destroy'])->name('projects.destroy');
+        Route::post('projects/{project}/archive', [ProjectController::class, 'archive'])->name('projects.archive');
+        Route::delete('projects/{project}/archive', [ProjectController::class, 'restore'])->name('projects.restore');
+
+        Route::get('projects/{project}/settings', [ProjectSettingsController::class, 'edit'])->name('projects.settings');
+        Route::post('projects/{project}/members', [ProjectSettingsController::class, 'addMember'])->name('projects.members.store');
+        Route::patch('projects/{project}/members/{user}', [ProjectSettingsController::class, 'updateMember'])
+            ->withoutScopedBindings()->name('projects.members.update');
+        Route::delete('projects/{project}/members/{user}', [ProjectSettingsController::class, 'removeMember'])
+            ->withoutScopedBindings()->name('projects.members.destroy');
+        Route::post('projects/{project}/statuses', [ProjectSettingsController::class, 'storeStatus'])->name('projects.statuses.store');
+        Route::post('projects/{project}/statuses/reorder', [ProjectSettingsController::class, 'reorderStatuses'])->name('projects.statuses.reorder');
+        Route::patch('projects/{project}/statuses/{status}', [ProjectSettingsController::class, 'updateStatus'])->name('projects.statuses.update');
+        Route::delete('projects/{project}/statuses/{status}', [ProjectSettingsController::class, 'destroyStatus'])->name('projects.statuses.destroy');
+        Route::post('projects/{project}/labels', [ProjectSettingsController::class, 'storeLabel'])->name('projects.labels.store');
+        Route::patch('projects/{project}/labels/{label}', [ProjectSettingsController::class, 'updateLabel'])->name('projects.labels.update');
+        Route::delete('projects/{project}/labels/{label}', [ProjectSettingsController::class, 'destroyLabel'])->name('projects.labels.destroy');
+
+        // Tasks.
+        Route::post('projects/{project}/tasks', [TaskController::class, 'store'])->name('tasks.store');
+        Route::post('projects/{project}/tasks/reorder', [TaskController::class, 'reorder'])->name('tasks.reorder');
+        Route::patch('tasks/{task}', [TaskController::class, 'update'])->name('tasks.update');
+        Route::delete('tasks/{task}', [TaskController::class, 'destroy'])->name('tasks.destroy');
+        Route::post('tasks/{task}/move', [TaskController::class, 'move'])->name('tasks.move');
+        Route::post('tasks/{task}/complete', [TaskController::class, 'complete'])->name('tasks.complete');
+        Route::post('tasks/{task}/dependencies', [TaskController::class, 'addDependency'])->name('tasks.dependencies.store');
+        Route::delete('tasks/{task}/dependencies/{blocker}', [TaskController::class, 'removeDependency'])->name('tasks.dependencies.destroy');
+
+        Route::get('my-tasks', MyTasksController::class)->name('my-tasks.index');
+
         // Placeholders for the main menu; each one is built in a later phase.
-        Route::inertia('teams', 'coming-soon', ['section' => 'teams'])->name('teams.index');
         Route::inertia('calendar', 'coming-soon', ['section' => 'calendar'])->name('calendar.index');
         Route::inertia('time-tracker', 'coming-soon', ['section' => 'time'])->name('time.index');
-        Route::inertia('my-tasks', 'coming-soon', ['section' => 'myTasks'])->name('my-tasks.index');
     });

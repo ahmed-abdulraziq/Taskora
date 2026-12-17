@@ -25,9 +25,10 @@ enum CompanyRole: string
             self::Owner => P::cases(),
             self::Admin => [
                 P::UpdateCompany, P::ViewMembers, P::InviteMembers, P::ManageMembers,
-                P::ManageDepartments, P::CreateProjects, P::ViewAllProjects, P::ViewReports, P::ViewUsage,
+                P::ManageDepartments, P::CreateProjects, P::ViewAllProjects, P::ManageAllProjects,
+                P::DeleteProjects, P::ManageTeams, P::ViewReports, P::ViewUsage,
             ],
-            self::Manager => [P::ViewMembers, P::InviteMembers, P::CreateProjects, P::ViewReports],
+            self::Manager => [P::ViewMembers, P::InviteMembers, P::CreateProjects, P::ManageTeams, P::ViewReports],
             self::Member => [P::ViewMembers],
             // Guests (clients, contractors) see only the projects they are added to.
             self::Guest => [],
