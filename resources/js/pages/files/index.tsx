@@ -96,7 +96,7 @@ function go(query: Query, options: { keepState?: boolean } = {}) {
     );
 
     router.get(
-        index.url({ query: clean }),
+        index.url(undefined, { query: clean }),
         {},
         {
             preserveScroll: true,
