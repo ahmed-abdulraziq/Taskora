@@ -3,27 +3,36 @@ import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { NewProjectDialog } from '@/components/projects/new-project-dialog';
+import { StatsCards } from '@/components/dashboard/stats-cards';
 import { ProjectList } from '@/components/projects/project-list';
 import { TaskDrawer } from '@/components/projects/task-drawer';
 import { Button } from '@/components/ui/button';
 import { dashboard } from '@/routes';
-import type { Project, Task, TaskDrawerData, TeamSummary } from '@/types';
+import type {
+    DashboardStats,
+    Project,
+    Task,
+    TaskDrawerData,
+    TeamSummary,
+} from '@/types';
 
 type Props = {
     projects: Project[];
     tasks: Task[];
+    stats: DashboardStats;
     teams: TeamSummary[];
     canCreate: boolean;
     drawer: TaskDrawerData | null;
 };
 
 /**
- * The company dashboard. For now a greeting and the project list; the
- * summary cards come with time tracking.
+ * The company dashboard: the Overall tasks, Project track and Project
+ * progress cards, then the project list.
  */
 export default function Dashboard({
     projects,
     tasks,
+    stats,
     teams,
     canCreate,
     drawer,
@@ -54,6 +63,8 @@ export default function Dashboard({
                     </div>
                     {newButton}
                 </div>
+
+                <StatsCards stats={stats} projects={projects} />
 
                 <ProjectList
                     projects={projects}

@@ -28,4 +28,13 @@ class TaskPolicy
     {
         return $this->access->canEdit($user, $task->project);
     }
+
+    /**
+     * Track time on the task: whoever works on the project (Leads and
+     * Members). Viewers and Guests don't track time.
+     */
+    public function logTime(User $user, Task $task): bool
+    {
+        return $this->access->canEdit($user, $task->project);
+    }
 }

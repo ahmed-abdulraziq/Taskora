@@ -14,6 +14,7 @@ export type CompanyPermission =
     | 'projects.delete'
     | 'teams.manage'
     | 'reports.view'
+    | 'timesheets.manage'
     | 'usage.view';
 
 export type CurrentCompany = {

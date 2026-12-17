@@ -53,6 +53,7 @@ This repository is the web app and the API for the future mobile app.
 
 - رابط تأكيد الإيميل بعد التسجيل بيتكتب في `storage/logs/laravel.log` لأن `MAIL_MAILER=log`. افتحه من هناك، أو غيّر إعدادات الإيميل في `.env`.
 - الاختبارات: `php artisan test` للـ backend و `npm test` للواجهة. وكل الفحوصات مرة واحدة: `composer ci:check`.
+- تذكيرات الـ Timesheet وتنبيه التايمر اللي شغال أكتر من 12 ساعة بيشتغلوا من الـ scheduler. وانت بتطوّر شغّل `php artisan schedule:work` في Terminal لوحده. على السيرفر اعمل Task في Windows Task Scheduler (أو cron على Linux) يشغّل `php artisan schedule:run` كل دقيقة.
 
 ## Project layout
 
@@ -152,8 +153,37 @@ them takes `?task=VTX-12` to open that task in the side drawer.
   points once any task has them. It updates on every change.
 - **Teams** group members. Adding a team to a project adds its people.
   The Teams page shows each member's open and overdue tasks.
-- File attachments (T-115) wait for file storage; comments and time
-  tracking come with the next phase.
+- File attachments (T-115) wait for file storage; comments come later.
+
+## Time tracking and approvals
+
+Pages: `/acme/time-tracker` (the timer, your week and its entries;
+`?tab=report` for the report), `/acme/approvals` (for managers) and the
+dashboard cards on `/acme/dashboard`.
+
+- **Timer.** Start it from a task row, the task drawer or the Time Tracker.
+  It runs on the server, so it survives a closed browser, and each person
+  has one running timer at most (the database enforces it): starting a new
+  one stops the old one. The running timer shows at the top of every page.
+  A timer left running for 12 hours sends an email
+  (`TASKORA_LONG_TIMER_HOURS`).
+- **Timesheet.** A row per task and a column per day. Type `1:30`, `1.5h`
+  or `90m` in a cell, or add time by hand with a note and a billable flag.
+  The week starts on the day set in Company settings (Saturday, Sunday or
+  Monday). Submitting a week locks it.
+- **Approval.** A person's manager, or the head of their department, sees
+  their submitted weeks under Approvals (Owners and Admins see everyone's).
+  Approve, or send the week back with a note that is emailed to its owner.
+  Owners and Admins can reopen an approved week; that goes to the audit
+  log. On the company's last work day, from 14:00, people who haven't
+  submitted get one reminder email.
+- **Reports.** Hours by project, member and task (estimate vs actual) for
+  any period up to a year, with CSV export (Excel opens it, Arabic
+  included). Members see their own time; managers see their reports' time.
+- **Dashboard.** Overall tasks, Project track (completed vs created per
+  month, 3, 6 or 12 months, per project) and Project progress. The numbers
+  are cached for 10 minutes and refresh whenever a task, project or time
+  entry changes.
 
 ## Sign in with Google and Microsoft
 
@@ -245,18 +275,35 @@ Projects and tasks (all need a token and `X-Company`):
 | GET                   | `/api/v1/my-tasks`                              | Your tasks: overdue, today, upcoming, done  |
 | GET/POST/PATCH/DELETE | `/api/v1/teams`                                 | Teams                                       |
 
+Time tracking (all need a token and `X-Company`):
+
+| Method          | Path                                            | What it does                                   |
+| --------------- | ----------------------------------------------- | ---------------------------------------------- |
+| GET/POST/DELETE | `/api/v1/timer`                                 | Your running timer / start one / stop it       |
+| GET/POST        | `/api/v1/time-entries`                          | Your entries (cursor pagination) / add time    |
+| PATCH/DELETE    | `/api/v1/time-entries/{id}`                     | Change or delete an entry                      |
+| GET             | `/api/v1/timesheet?week=2026-12-17`             | The weekly grid with totals and status         |
+| PUT             | `/api/v1/timesheet/cells`                       | Set one task's minutes on one day              |
+| POST            | `/api/v1/timesheet/submit`                      | Submit a week for approval                     |
+| GET             | `/api/v1/time-reports`                          | Hours by project, member and task              |
+| GET             | `/api/v1/approvals`                             | Weeks waiting for you, and recently reviewed   |
+| POST            | `/api/v1/timesheets/{id}/approve`, `.../reject` | Approve / send back with a `note`              |
+| POST            | `/api/v1/timesheets/{id}/reopen`                | Reopen a reviewed week (Owners and Admins)     |
+| GET             | `/api/v1/dashboard`                             | The dashboard numbers (`project_id`, `months`) |
+
 Send `Authorization: Bearer <token>` and `Accept-Language: ar` or `en`.
 Company endpoints take the company's slug in `X-Company`.
 
 ## Scripts
 
-| Command             | What it does                                                    |
-| ------------------- | --------------------------------------------------------------- |
-| `composer dev`      | Laravel server, queue, logs and Vite together (outside Laragon) |
-| `npm run dev`       | Vite dev server                                                 |
-| `npm run build`     | Production build of the frontend                                |
-| `php artisan test`  | Pest + PHPUnit tests                                            |
-| `npm test`          | Vitest tests                                                    |
-| `npm run check`     | Format, lint (incl. the translation rule)                       |
-| `npm run check:rtl` | Physical left/right utility check                               |
-| `composer ci:check` | Everything CI runs                                              |
+| Command                     | What it does                                                    |
+| --------------------------- | --------------------------------------------------------------- |
+| `composer dev`              | Laravel server, queue, logs and Vite together (outside Laragon) |
+| `npm run dev`               | Vite dev server                                                 |
+| `php artisan schedule:work` | Runs the scheduler (timesheet reminders, long timer alerts)     |
+| `npm run build`             | Production build of the frontend                                |
+| `php artisan test`          | Pest + PHPUnit tests                                            |
+| `npm test`                  | Vitest tests                                                    |
+| `npm run check`             | Format, lint (incl. the translation rule)                       |
+| `npm run check:rtl`         | Physical left/right utility check                               |
+| `composer ci:check`         | Everything CI runs                                              |

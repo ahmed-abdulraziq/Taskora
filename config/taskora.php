@@ -38,4 +38,17 @@ return [
         'valid_days' => 7,
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Time tracking
+    |--------------------------------------------------------------------------
+    |
+    | A timer running longer than this many hours sends its owner an email.
+    |
+    */
+
+    'time' => [
+        'long_timer_hours' => (int) env('TASKORA_LONG_TIMER_HOURS', 12),
+    ],
+
 ];

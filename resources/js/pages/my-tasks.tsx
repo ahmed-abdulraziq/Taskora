@@ -71,6 +71,7 @@ export default function MyTasks({ groups, drawer }: Props) {
                                     <table className="w-full table-fixed">
                                         <TaskTableHead
                                             first={t('projects.columns.name')}
+                                            timer
                                         />
                                         <tbody>
                                             {tasks.map((task) => (
@@ -79,6 +80,7 @@ export default function MyTasks({ groups, drawer }: Props) {
                                                     task={task}
                                                     canEdit
                                                     showProject
+                                                    showTimer
                                                 />
                                             ))}
                                         </tbody>

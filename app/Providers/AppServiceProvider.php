@@ -8,10 +8,16 @@ use App\Domain\Companies\Support\CurrentCompany;
 use App\Domain\Identity\Socialite\MicrosoftProvider;
 use App\Domain\Projects\Models\Project;
 use App\Domain\Projects\Policies\ProjectPolicy;
+use App\Domain\Reports\Support\DashboardCache;
 use App\Domain\Tasks\Events\TaskChanged;
 use App\Domain\Tasks\Listeners\UpdateProjectProgress;
 use App\Domain\Tasks\Models\Task;
 use App\Domain\Tasks\Policies\TaskPolicy;
+use App\Domain\TimeTracking\Events\TimeEntryChanged;
+use App\Domain\TimeTracking\Models\TimeEntry;
+use App\Domain\TimeTracking\Models\Timesheet;
+use App\Domain\TimeTracking\Policies\TimeEntryPolicy;
+use App\Domain\TimeTracking\Policies\TimesheetPolicy;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -52,8 +58,17 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Company::class, CompanyPolicy::class);
         Gate::policy(Project::class, ProjectPolicy::class);
         Gate::policy(Task::class, TaskPolicy::class);
+        Gate::policy(TimeEntry::class, TimeEntryPolicy::class);
+        Gate::policy(Timesheet::class, TimesheetPolicy::class);
 
         Event::listen(TaskChanged::class, UpdateProjectProgress::class);
+
+        // Any change to a task, a project or a time entry makes the
+        // company's cached dashboard numbers stale.
+        Event::listen(TaskChanged::class, fn (TaskChanged $e) => app(DashboardCache::class)->flush($e->task->company_id));
+        Event::listen(TimeEntryChanged::class, fn (TimeEntryChanged $e) => app(DashboardCache::class)->flush($e->entry->company_id));
+        Project::saved(fn (Project $p) => app(DashboardCache::class)->flush($p->company_id));
+        Project::deleted(fn (Project $p) => app(DashboardCache::class)->flush($p->company_id));
     }
 
     /**
