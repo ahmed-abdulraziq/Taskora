@@ -83,7 +83,7 @@ class ShareItem
                 'company_id' => $item->company_id,
                 'subject_type' => $item->getMorphClass(),
                 'subject_id' => $item->id,
-                'email' => Str::lower((string) ($data['email'] ?? '')),
+                'email' => Str::lower((string) $data['email']),
                 'token_hash' => hash('sha256', $token),
             ]);
         }
@@ -142,6 +142,6 @@ class ShareItem
             throw ValidationException::withMessages(['email' => __('files.errors.who')]);
         }
 
-        return $query->whereHas('user', fn ($q) => $q->where('email', Str::lower((string) ($data['email'] ?? ''))))->first();
+        return $query->whereHas('user', fn ($q) => $q->where('email', Str::lower((string) $data['email'])))->first();
     }
 }

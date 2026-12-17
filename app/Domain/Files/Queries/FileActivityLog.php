@@ -45,7 +45,10 @@ class FileActivityLog
             (string) $a->ip,
         ]);
 
-        return $header->concat($rows);
+        /** @var LazyCollection<int, array<int, mixed>> $all */
+        $all = $header->concat($rows);
+
+        return $all;
     }
 
     /**
