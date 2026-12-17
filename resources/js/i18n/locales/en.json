@@ -1,0 +1,204 @@
+{
+    "app": {
+        "name": "Taskora",
+        "tagline": "Projects, tasks, time and teamwork for your company, in one place."
+    },
+    "language": {
+        "switchTo": "العربية",
+        "label": "Language"
+    },
+    "common": {
+        "save": "Save",
+        "cancel": "Cancel",
+        "continue": "Continue",
+        "back": "Back",
+        "confirm": "Confirm",
+        "close": "Close",
+        "remove": "Remove",
+        "hide": "Hide",
+        "view": "View",
+        "name": "Name",
+        "fullName": "Full name",
+        "email": "Email",
+        "emailAddress": "Email address",
+        "emailPlaceholder": "name@company.com",
+        "password": "Password",
+        "newPassword": "New password",
+        "currentPassword": "Current password",
+        "confirmPassword": "Confirm password",
+        "showPassword": "Show password",
+        "hidePassword": "Hide password",
+        "logIn": "Log in",
+        "logOut": "Log out",
+        "signUp": "Sign up",
+        "register": "Register",
+        "settings": "Settings",
+        "warning": "Warning",
+        "somethingWentWrong": "Something went wrong.",
+        "comingSoon": "Coming soon",
+        "navigationMenu": "Navigation menu",
+        "toggleSidebar": "Toggle sidebar",
+        "more": "More"
+    },
+    "nav": {
+        "mainMenu": "Main menu",
+        "dashboard": "Dashboard",
+        "teams": "Teams",
+        "calendar": "Calendar",
+        "time": "Time Tracker",
+        "myTasks": "My Tasks",
+        "settings": "Settings",
+        "projects": "Projects",
+        "noProjects": "No projects yet",
+        "search": "Search",
+        "searchPlaceholder": "Search projects, tasks and people…",
+        "searchEmpty": "Search will be ready once projects and tasks exist.",
+        "workspace": "Company",
+        "workspaceSoon": "Coming soon",
+        "shortcut": "Ctrl K"
+    },
+    "welcome": {
+        "title": "Welcome",
+        "headline": "Run your company's work in one place",
+        "body": "Projects, tasks, time tracking, meetings and chat, in Arabic and English.",
+        "goToDashboard": "Go to dashboard"
+    },
+    "dashboard": {
+        "title": "Dashboard",
+        "greeting": "Hello, {{name}}",
+        "intro": "This is where your company's projects, tasks and time will show up.",
+        "nextSteps": "Coming next",
+        "stepCompanies": "Create your company and invite your team",
+        "stepProjects": "Add projects and tasks",
+        "stepTime": "Track time on each task"
+    },
+    "comingSoon": {
+        "body": "This section is being built and will arrive in a later phase."
+    },
+    "auth": {
+        "login": {
+            "headTitle": "Log in",
+            "title": "Log in to your account",
+            "description": "Enter your email and password below to log in",
+            "forgot": "Forgot your password?",
+            "remember": "Remember me",
+            "noAccount": "Don't have an account?"
+        },
+        "register": {
+            "headTitle": "Register",
+            "title": "Create an account",
+            "description": "Enter your details below to create your account",
+            "submit": "Create account",
+            "haveAccount": "Already have an account?"
+        },
+        "forgot": {
+            "title": "Forgot password",
+            "description": "Enter your email to receive a password reset link",
+            "submit": "Email password reset link",
+            "returnTo": "Or, return to"
+        },
+        "reset": {
+            "title": "Reset password",
+            "description": "Please enter your new password below"
+        },
+        "verify": {
+            "title": "Email verification",
+            "description": "Please verify your email address by clicking on the link we just emailed to you.",
+            "sent": "A new verification link has been sent to the email address you provided during registration.",
+            "resend": "Resend verification email"
+        },
+        "confirm": {
+            "title": "Confirm password",
+            "description": "This is a secure area of the application. Please confirm your password before continuing.",
+            "withPasskey": "Confirm with passkey",
+            "confirming": "Confirming...",
+            "orPassword": "Or confirm with password"
+        },
+        "twoFactor": {
+            "headTitle": "Two-factor authentication",
+            "recoveryTitle": "Recovery code",
+            "recoveryDescription": "Please confirm access to your account by entering one of your emergency recovery codes.",
+            "useCode": "log in using an authentication code",
+            "codeTitle": "Authentication code",
+            "codeDescription": "Enter the authentication code provided by your authenticator application.",
+            "useRecovery": "log in using a recovery code",
+            "recoveryPlaceholder": "Enter recovery code",
+            "orYouCan": "or you can"
+        },
+        "passkey": {
+            "signIn": "Sign in with a passkey",
+            "authenticating": "Authenticating...",
+            "orEmail": "Or continue with email"
+        }
+    },
+    "settings": {
+        "title": "Settings",
+        "description": "Manage your profile and account settings",
+        "profile": "Profile",
+        "security": "Security",
+        "appearance": "Appearance",
+        "profileSettings": "Profile settings",
+        "securitySettings": "Security settings",
+        "appearanceSettings": "Appearance settings",
+        "profileDescription": "Update your name and email address",
+        "unverified": "Your email address is unverified.",
+        "resendVerification": "Click here to re-send the verification email.",
+        "verificationSent": "A new verification link has been sent to your email address.",
+        "appearanceDescription": "Update the appearance settings for your account",
+        "light": "Light",
+        "dark": "Dark",
+        "system": "System",
+        "languageDescription": "Choose the language of the interface",
+        "updatePassword": "Update password",
+        "updatePasswordDescription": "Ensure your account is using a long, random password to stay secure"
+    },
+    "deleteAccount": {
+        "title": "Delete account",
+        "description": "Delete your account and all of its resources",
+        "caution": "Please proceed with caution, this cannot be undone.",
+        "confirmTitle": "Are you sure you want to delete your account?",
+        "confirmBody": "Once your account is deleted, all of its resources and data will also be permanently deleted. Please enter your password to confirm you would like to permanently delete your account."
+    },
+    "passkeys": {
+        "title": "Passkeys",
+        "description": "Manage your passkeys for passwordless sign-in",
+        "empty": "No passkeys yet",
+        "emptyHint": "Add a passkey to sign in without a password",
+        "added": "Added {{when}}",
+        "lastUsed": "Last used {{when}}",
+        "removeTitle": "Remove passkey",
+        "removeBody": "Are you sure you want to remove the \"{{name}}\" passkey? You will no longer be able to use it to sign in.",
+        "removing": "Removing...",
+        "unsupported": "Passkeys are not supported in this browser.",
+        "add": "Add passkey",
+        "name": "Passkey name",
+        "namePlaceholder": "e.g., MacBook Pro, iPhone",
+        "nameHint": "A name helps you identify this passkey later.",
+        "registering": "Registering...",
+        "register": "Register passkey"
+    },
+    "twoFactor": {
+        "title": "Two-factor authentication",
+        "description": "Manage your two-factor authentication settings",
+        "enabledHint": "You will be prompted for a secure, random pin during login, which you can retrieve from the TOTP-supported application on your phone.",
+        "disable": "Disable 2FA",
+        "disabledHint": "When you enable two-factor authentication, you will be prompted for a secure pin during login. This pin can be retrieved from a TOTP-supported application on your phone.",
+        "continueSetup": "Continue setup",
+        "enable": "Enable 2FA",
+        "enabledTitle": "Two-factor authentication enabled",
+        "enabledDescription": "Two-factor authentication is now enabled. Scan the QR code or enter the setup key in your authenticator app.",
+        "verifyTitle": "Verify authentication code",
+        "verifyDescription": "Enter the 6-digit code from your authenticator app",
+        "enableTitle": "Enable two-factor authentication",
+        "enableDescription": "To finish enabling two-factor authentication, scan the QR code or enter the setup key in your authenticator app",
+        "manualEntry": "or, enter the code manually",
+        "recoveryTitle": "2FA recovery codes",
+        "recoveryDescription": "Recovery codes let you regain access if you lose your 2FA device. Store them in a secure password manager.",
+        "viewCodes": "View recovery codes",
+        "hideCodes": "Hide recovery codes",
+        "regenerate": "Regenerate codes",
+        "codesLabel": "Recovery codes",
+        "loadingCodes": "Loading recovery codes",
+        "recoveryHint": "Each recovery code can be used once to access your account and will be removed after use. If you need more, click"
+    }
+}

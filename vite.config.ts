@@ -3,7 +3,6 @@ import { wayfinder } from '@laravel/vite-plugin-wayfinder';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import laravel from 'laravel-vite-plugin';
-import { bunny } from 'laravel-vite-plugin/fonts';
 import { defineConfig, lazyPlugins } from 'vite-plus';
 
 export default defineConfig({
@@ -11,11 +10,6 @@ export default defineConfig({
         laravel({
             input: ['resources/css/app.css', 'resources/js/app.tsx'],
             refresh: true,
-            fonts: [
-                bunny('Instrument Sans', {
-                    weights: [400, 500, 600],
-                }),
-            ],
         }),
         inertia(),
         react({ compiler: true }),
@@ -50,6 +44,27 @@ export default defineConfig({
         options: {
             denyWarnings: true,
             typeAware: true,
+        },
+        // Every piece of UI text goes through i18next (resources/js/i18n).
+        jsPlugins: ['eslint-plugin-i18next'],
+        rules: {
+            'i18next/no-literal-string': [
+                'error',
+                {
+                    mode: 'jsx-only',
+                    'jsx-attributes': {
+                        include: [
+                            'title',
+                            'description',
+                            'placeholder',
+                            'label',
+                            'aria-label',
+                            'alt',
+                            'separator',
+                        ],
+                    },
+                },
+            ],
         },
     },
     fmt: {

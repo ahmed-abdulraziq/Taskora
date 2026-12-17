@@ -78,11 +78,21 @@ return [
     |
     */
 
-    'locale' => env('APP_LOCALE', 'en'),
+    'locale' => env('APP_LOCALE', 'ar'),
 
     'fallback_locale' => env('APP_FALLBACK_LOCALE', 'en'),
 
     'faker_locale' => env('APP_FAKER_LOCALE', 'en_US'),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Supported Locales
+    |--------------------------------------------------------------------------
+    |
+    | Taskora ships in Arabic (RTL) and English (LTR). The list of locales a
+    | user may pick lives in the App\Domain\Shared\Enums\Locale enum.
+    |
+    */
 
     /*
     |--------------------------------------------------------------------------
