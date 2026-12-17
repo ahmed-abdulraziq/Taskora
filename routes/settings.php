@@ -1,8 +1,9 @@
 <?php
 
+use App\Http\Controllers\Settings\ConnectedAccountsController;
 use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\SecurityController;
-use Illuminate\Auth\Middleware\RequirePassword;
+use App\Http\Middleware\RequirePasswordIfSet;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth'])->group(function () {
@@ -16,12 +17,15 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::delete('settings/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
     Route::get('settings/security', [SecurityController::class, 'edit'])
-        ->middleware(RequirePassword::class)
+        ->middleware(RequirePasswordIfSet::class)
         ->name('security.edit');
 
     Route::put('settings/password', [SecurityController::class, 'update'])
         ->middleware('throttle:6,1')
         ->name('user-password.update');
+
+    Route::get('settings/connected-accounts', [ConnectedAccountsController::class, 'edit'])->name('connected-accounts.edit');
+    Route::delete('settings/connected-accounts/{provider}', [ConnectedAccountsController::class, 'destroy'])->name('connected-accounts.destroy');
 
     Route::inertia('settings/appearance', 'settings/appearance')->name('appearance.edit');
 });

@@ -1,6 +1,5 @@
 <?php
 
-use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -8,12 +7,15 @@ use Tests\TestCase;
 uses(TestCase::class, RefreshDatabase::class);
 
 it('shows a placeholder for each main-menu section that is not built yet', function (string $route, string $section) {
-    $this->actingAs(User::factory()->create())
-        ->get(route($route))
+    [$user, $company] = memberOf();
+
+    $this->actingAs($user)
+        ->get(route($route, $company))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('coming-soon')
-            ->where('section', $section));
+            ->where('section', $section)
+            ->where('currentCompany.slug', $company->slug));
 })->with([
     ['teams.index', 'teams'],
     ['calendar.index', 'calendar'],
@@ -22,5 +24,7 @@ it('shows a placeholder for each main-menu section that is not built yet', funct
 ]);
 
 it('keeps the main-menu sections behind sign-in', function () {
-    $this->get(route('teams.index'))->assertRedirect(route('login'));
+    [, $company] = memberOf();
+
+    $this->get(route('teams.index', $company))->assertRedirect(route('login'));
 });

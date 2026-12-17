@@ -38,7 +38,8 @@
         "comingSoon": "Coming soon",
         "navigationMenu": "Navigation menu",
         "toggleSidebar": "Toggle sidebar",
-        "more": "More"
+        "more": "More",
+        "none": "—"
     },
     "nav": {
         "mainMenu": "Main menu",
@@ -55,7 +56,14 @@
         "searchEmpty": "Search will be ready once projects and tasks exist.",
         "workspace": "Company",
         "workspaceSoon": "Coming soon",
-        "shortcut": "Ctrl K"
+        "shortcut": "Ctrl K",
+        "switchCompany": "Switch company",
+        "newCompany": "Create a company",
+        "noCompany": "No company yet",
+        "company": "Company",
+        "members": "Members",
+        "departments": "Departments",
+        "companySettings": "Company settings"
     },
     "welcome": {
         "title": "Welcome",
@@ -200,5 +208,135 @@
         "codesLabel": "Recovery codes",
         "loadingCodes": "Loading recovery codes",
         "recoveryHint": "Each recovery code can be used once to access your account and will be removed after use. If you need more, click"
+    },
+    "roles": {
+        "owner": "Owner",
+        "admin": "Admin",
+        "manager": "Manager",
+        "member": "Member",
+        "guest": "Guest"
+    },
+    "social": {
+        "continueWith": "Continue with {{provider}}",
+        "or": "or",
+        "connectedAccounts": "Connected accounts"
+    },
+    "captcha": {
+        "label": "Security check"
+    },
+    "onboarding": {
+        "headTitle": "Set up your company",
+        "title": "Set up your company",
+        "description": "Register your company, or join one that invited you.",
+        "invitationsTitle": "Invitations waiting for you",
+        "join": "Join",
+        "invitedAs": "as {{role}}",
+        "createTitle": "Register a new company",
+        "companyName": "Company name",
+        "companyNamePlaceholder": "e.g. Acme Software",
+        "slug": "Company address",
+        "slugHint": "Your company's link: {{host}}/{{slug}}. Leave it empty to make one from the name.",
+        "timezone": "Time zone",
+        "logo": "Logo (optional)",
+        "create": "Create company",
+        "domain": "Company domain (optional)",
+        "domainHint": "e.g. acme.com",
+        "slugPlaceholder": "acme"
+    },
+    "company": {
+        "settingsTitle": "Company settings",
+        "settingsDescription": "Your company's profile, working week and usage.",
+        "profile": "Profile",
+        "workWeek": "Work week",
+        "usage": "Usage",
+        "usageDescription": "Taskora is free, with limits so it stays that way.",
+        "usageOf": "{{used}} of {{limit}}",
+        "usageMembers": "Members and pending invitations",
+        "usageDepartments": "Departments",
+        "usageProjects": "Projects",
+        "usageStorage": "Storage (MB)",
+        "removeLogo": "Remove logo",
+        "language": "Default language",
+        "days": {
+            "1": "Mon",
+            "2": "Tue",
+            "3": "Wed",
+            "4": "Thu",
+            "5": "Fri",
+            "6": "Sat",
+            "7": "Sun"
+        },
+        "size": "Company size",
+        "langAr": "العربية",
+        "langEn": "English"
+    },
+    "members": {
+        "title": "Members",
+        "description": "People in {{company}} and their roles.",
+        "seats": "{{used}} of {{limit}} seats used",
+        "invite": "Invite",
+        "inviteTitle": "Invite someone",
+        "inviteDescription": "They get an email with a link that works for 7 days.",
+        "email": "Email",
+        "role": "Role",
+        "department": "Department",
+        "noDepartment": "No department",
+        "jobTitle": "Job title",
+        "sendInvite": "Send invitation",
+        "you": "You",
+        "pending": "Pending invitations",
+        "expires": "Expires {{date}}",
+        "revoke": "Revoke",
+        "remove": "Remove",
+        "leave": "Leave company",
+        "confirmRemove": "Remove {{name}} from the company?",
+        "confirmLeave": "Leave this company? You'll need a new invitation to come back.",
+        "makeOwner": "Make owner",
+        "confirmTransfer": "Make {{name}} the owner? You will become an admin.",
+        "name": "Name",
+        "actions": "Actions"
+    },
+    "departments": {
+        "title": "Departments",
+        "description": "How your company is organised.",
+        "add": "Add department",
+        "name": "Department name",
+        "parent": "Inside",
+        "noParent": "Top level",
+        "head": "Head",
+        "noHead": "No head",
+        "members": "{{count}} members",
+        "edit": "Edit",
+        "delete": "Delete",
+        "confirmDelete": "Delete {{name}}? Its sub-departments move up one level.",
+        "empty": "No departments yet."
+    },
+    "invitation": {
+        "headTitle": "Invitation",
+        "title": "You're invited",
+        "body": "{{inviter}} invited you to join {{company}} as {{role}}.",
+        "bodyNoInviter": "You're invited to join {{company}} as {{role}}.",
+        "accept": "Accept and join",
+        "signInToAccept": "Sign in as {{email}} to accept.",
+        "signUpToAccept": "New to Taskora? Create an account with {{email}}.",
+        "wrongEmail": "This invitation is for {{email}}. Sign in with that email to accept it.",
+        "expired": "This invitation has expired. Ask the person who invited you for a new one.",
+        "accepted": "This invitation has already been used.",
+        "notFound": "This invitation link isn't valid.",
+        "goToDashboard": "Go to dashboard"
+    },
+    "connected": {
+        "title": "Connected accounts",
+        "description": "Sign in with Google or Microsoft as well as your password.",
+        "connect": "Connect",
+        "disconnect": "Disconnect",
+        "notConfigured": "Not available yet",
+        "connectedAs": "Connected as {{email}}",
+        "notConnected": "Not connected",
+        "noPassword": "You sign in only with a connected account. Set a password in Security to keep another way in."
+    },
+    "security": {
+        "setPassword": "Set a password",
+        "setPasswordDescription": "You signed up with Google or Microsoft. Add a password to also sign in with your email."
     }
 }

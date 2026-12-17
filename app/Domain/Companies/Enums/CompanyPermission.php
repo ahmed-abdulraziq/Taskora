@@ -1,0 +1,25 @@
+<?php
+
+namespace App\Domain\Companies\Enums;
+
+/**
+ * Things a member can be allowed to do inside a company.
+ *
+ * Roles map to these in CompanyRole::permissions(). Policies check
+ * permissions, never role names, so custom roles (Phase 5) can plug in
+ * later without touching the policies.
+ */
+enum CompanyPermission: string
+{
+    case UpdateCompany = 'company.update';
+    case DeleteCompany = 'company.delete';
+    case TransferOwnership = 'company.transfer';
+    case ViewMembers = 'members.view';
+    case InviteMembers = 'members.invite';
+    case ManageMembers = 'members.manage';
+    case ManageDepartments = 'departments.manage';
+    case CreateProjects = 'projects.create';
+    case ViewAllProjects = 'projects.view-all';
+    case ViewReports = 'reports.view';
+    case ViewUsage = 'usage.view';
+}

@@ -2,7 +2,10 @@
 
 namespace App\Http\Middleware;
 
+use App\Domain\Companies\Support\CurrentCompany;
+use App\Domain\Identity\Enums\SocialProvider;
 use App\Domain\Shared\Enums\Locale;
+use App\Rules\Turnstile;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -45,7 +48,53 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $request->user(),
             ],
+            'currentCompany' => fn () => $this->currentCompany($request),
+            'companies' => fn () => $request->user()
+                ?->companies()
+                ->orderBy('name')
+                ->get(['companies.id', 'companies.name', 'companies.slug', 'companies.logo_path'])
+                ->map(fn ($c) => ['name' => $c->name, 'slug' => $c->slug, 'logo_url' => $c->logo_url, 'role' => $c->membership->role->value])
+                ->all() ?? [],
+            'socialProviders' => fn () => array_map(
+                fn (SocialProvider $p) => ['key' => $p->value, 'label' => $p->label()],
+                SocialProvider::enabled(),
+            ),
+            'turnstileSiteKey' => fn () => Turnstile::enabled() ? config('services.turnstile.site_key') : null,
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
+        ];
+    }
+
+    /**
+     * The company of this page (or the user's default one), with the user's role and permissions, so
+     * the UI can hide what the user can't do. The server checks again on
+     * every action.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function currentCompany(Request $request): ?array
+    {
+        $current = app(CurrentCompany::class);
+        $company = $current->get();
+        $membership = $current->membership();
+
+        // Pages outside a company (settings, onboarding) show the company
+        // the user last worked in, so the menu still leads somewhere.
+        if (! $company && ($user = $request->user())) {
+            $company = $user->defaultCompany();
+            $membership = $company?->getRelationValue('membership');
+        }
+
+        if (! $company || ! $membership) {
+            return null;
+        }
+
+        return [
+            'id' => $company->id,
+            'name' => $company->name,
+            'slug' => $company->slug,
+            'logo_url' => $company->logo_url,
+            'role' => $membership->role->value,
+            'permissions' => array_map(fn ($p) => $p->value, $membership->role->permissions()),
         ];
     }
 }

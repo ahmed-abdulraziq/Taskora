@@ -6,6 +6,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
+import { SocialSignIn } from '@/components/social-sign-in';
+import { Turnstile } from '@/components/turnstile';
 import { login } from '@/routes';
 import { store } from '@/routes/register';
 import { useTranslation } from 'react-i18next';
@@ -19,6 +21,7 @@ export default function Register({ passwordRules }: Props) {
     return (
         <>
             <Head title={t('auth.register.headTitle')} />
+            <SocialSignIn />
             <Form
                 {...store.form()}
                 resetOnSuccess={['password', 'password_confirmation']}
@@ -96,6 +99,10 @@ export default function Register({ passwordRules }: Props) {
                                     message={errors.password_confirmation}
                                 />
                             </div>
+
+                            <Turnstile
+                                error={errors['cf-turnstile-response']}
+                            />
 
                             <Button
                                 type="submit"

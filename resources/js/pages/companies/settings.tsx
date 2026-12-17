@@ -1,0 +1,283 @@
+import { Form, Head } from '@inertiajs/react';
+import { useTranslation } from 'react-i18next';
+import CompanyController from '@/actions/App/Http/Controllers/Companies/CompanyController';
+import Heading from '@/components/heading';
+import InputError from '@/components/input-error';
+import { NativeSelect } from '@/components/native-select';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Spinner } from '@/components/ui/spinner';
+import { dashboard } from '@/routes';
+import type { Usage } from '@/types';
+
+type Props = {
+    company: {
+        name: string;
+        slug: string;
+        logo_url: string | null;
+        domain: string | null;
+        industry: string | null;
+        size: string | null;
+        country: string | null;
+        timezone: string;
+        locale: string;
+        work_week: number[] | null;
+    };
+    usage: Record<
+        'members' | 'departments' | 'projects' | 'storage_mb',
+        Usage
+    > | null;
+    timezones: string[];
+};
+
+// Saturday first: the usual week start in Egypt and the Gulf.
+const DAYS = [6, 7, 1, 2, 3, 4, 5];
+const SIZES = ['1-10', '11-50', '51-200', '201-500', '500+'];
+
+const USAGE_LABELS = {
+    members: 'company.usageMembers',
+    departments: 'company.usageDepartments',
+    projects: 'company.usageProjects',
+    storage_mb: 'company.usageStorage',
+} as const;
+
+export default function CompanySettings({ company, usage, timezones }: Props) {
+    const { t } = useTranslation();
+
+    return (
+        <>
+            <Head title={t('company.settingsTitle')} />
+
+            <div className="flex max-w-2xl flex-col gap-10 p-4 md:p-6">
+                <Heading
+                    title={t('company.settingsTitle')}
+                    description={t('company.settingsDescription')}
+                />
+
+                <Form
+                    {...CompanyController.update.form()}
+                    options={{ preserveScroll: true }}
+                    className="grid gap-6"
+                >
+                    {({ processing, errors }) => (
+                        <>
+                            <Heading
+                                variant="small"
+                                title={t('company.profile')}
+                            />
+
+                            <div className="flex items-center gap-4">
+                                {company.logo_url && (
+                                    <img
+                                        src={company.logo_url}
+                                        alt=""
+                                        className="size-16 rounded-xl border object-contain"
+                                    />
+                                )}
+                                <div className="grid flex-1 gap-2">
+                                    <Label htmlFor="logo">
+                                        {t('onboarding.logo')}
+                                    </Label>
+                                    <Input
+                                        id="logo"
+                                        name="logo"
+                                        type="file"
+                                        accept="image/png,image/jpeg,image/webp"
+                                    />
+                                    <InputError message={errors.logo} />
+                                    {company.logo_url && (
+                                        <label className="flex items-center gap-2 text-sm">
+                                            <Checkbox
+                                                name="remove_logo"
+                                                value="1"
+                                            />
+                                            {t('company.removeLogo')}
+                                        </label>
+                                    )}
+                                </div>
+                            </div>
+
+                            <div className="grid gap-2">
+                                <Label htmlFor="name">
+                                    {t('onboarding.companyName')}
+                                </Label>
+                                <Input
+                                    id="name"
+                                    name="name"
+                                    required
+                                    defaultValue={company.name}
+                                />
+                                <InputError message={errors.name} />
+                            </div>
+
+                            <div className="grid gap-2">
+                                <Label htmlFor="domain">
+                                    {t('onboarding.domain')}
+                                </Label>
+                                <Input
+                                    id="domain"
+                                    name="domain"
+                                    dir="ltr"
+                                    defaultValue={company.domain ?? ''}
+                                    placeholder={t('onboarding.domainHint')}
+                                />
+                                <InputError message={errors.domain} />
+                            </div>
+
+                            <div className="grid gap-4 md:grid-cols-2">
+                                <div className="grid gap-2">
+                                    <Label htmlFor="timezone">
+                                        {t('onboarding.timezone')}
+                                    </Label>
+                                    <NativeSelect
+                                        id="timezone"
+                                        name="timezone"
+                                        dir="ltr"
+                                        defaultValue={company.timezone}
+                                    >
+                                        {timezones.map((zone) => (
+                                            <option key={zone} value={zone}>
+                                                {zone}
+                                            </option>
+                                        ))}
+                                    </NativeSelect>
+                                    <InputError message={errors.timezone} />
+                                </div>
+                                <div className="grid gap-2">
+                                    <Label htmlFor="locale">
+                                        {t('company.language')}
+                                    </Label>
+                                    <NativeSelect
+                                        id="locale"
+                                        name="locale"
+                                        defaultValue={company.locale}
+                                    >
+                                        <option value="ar">
+                                            {t('company.langAr')}
+                                        </option>
+                                        <option value="en">
+                                            {t('company.langEn')}
+                                        </option>
+                                    </NativeSelect>
+                                </div>
+                                <div className="grid gap-2">
+                                    <Label htmlFor="size">
+                                        {t('company.size')}
+                                    </Label>
+                                    <NativeSelect
+                                        id="size"
+                                        name="size"
+                                        defaultValue={company.size ?? ''}
+                                    >
+                                        <option value="">
+                                            {t('common.none')}
+                                        </option>
+                                        {SIZES.map((size) => (
+                                            <option key={size} value={size}>
+                                                {size}
+                                            </option>
+                                        ))}
+                                    </NativeSelect>
+                                </div>
+                            </div>
+
+                            <fieldset className="grid gap-2">
+                                <legend className="mb-2 text-sm font-medium">
+                                    {t('company.workWeek')}
+                                </legend>
+                                <div className="flex flex-wrap gap-3">
+                                    {DAYS.map((day) => (
+                                        <label
+                                            key={day}
+                                            className="flex items-center gap-2 rounded-lg border px-3 py-2 text-sm"
+                                        >
+                                            <Checkbox
+                                                name="work_week[]"
+                                                value={String(day)}
+                                                defaultChecked={company.work_week?.includes(
+                                                    day,
+                                                )}
+                                            />
+                                            {t(`company.days.${day}`)}
+                                        </label>
+                                    ))}
+                                </div>
+                                <InputError message={errors.work_week} />
+                            </fieldset>
+
+                            <Button
+                                type="submit"
+                                className="justify-self-start"
+                                disabled={processing}
+                            >
+                                {processing && <Spinner />}
+                                {t('common.save')}
+                            </Button>
+                        </>
+                    )}
+                </Form>
+
+                {usage && (
+                    <section className="grid gap-4">
+                        <Heading
+                            variant="small"
+                            title={t('company.usage')}
+                            description={t('company.usageDescription')}
+                        />
+                        {(
+                            Object.keys(
+                                USAGE_LABELS,
+                            ) as (keyof typeof USAGE_LABELS)[]
+                        ).map((key) => {
+                            const { used, limit } = usage[key];
+                            const percent =
+                                limit > 0
+                                    ? Math.min(
+                                          100,
+                                          Math.round((used / limit) * 100),
+                                      )
+                                    : 0;
+
+                            return (
+                                <div key={key} className="grid gap-1">
+                                    <div className="flex justify-between text-sm">
+                                        <span>{t(USAGE_LABELS[key])}</span>
+                                        <span className="text-muted-foreground">
+                                            {t('company.usageOf', {
+                                                used,
+                                                limit,
+                                            })}
+                                        </span>
+                                    </div>
+                                    <div
+                                        className="h-2 overflow-hidden rounded-full bg-muted"
+                                        role="progressbar"
+                                        aria-valuenow={used}
+                                        aria-valuemin={0}
+                                        aria-valuemax={limit}
+                                        aria-label={t(USAGE_LABELS[key])}
+                                    >
+                                        <div
+                                            className={
+                                                percent >= 90
+                                                    ? 'h-full bg-destructive'
+                                                    : 'h-full bg-primary'
+                                            }
+                                            style={{ width: `${percent}%` }}
+                                        />
+                                    </div>
+                                </div>
+                            );
+                        })}
+                    </section>
+                )}
+            </div>
+        </>
+    );
+}
+
+CompanySettings.layout = {
+    breadcrumbs: [{ title: 'nav.companySettings', href: dashboard() }],
+};

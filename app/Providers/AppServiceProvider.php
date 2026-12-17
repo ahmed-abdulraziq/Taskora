@@ -2,11 +2,21 @@
 
 namespace App\Providers;
 
+use App\Domain\Companies\Models\Company;
+use App\Domain\Companies\Policies\CompanyPolicy;
+use App\Domain\Companies\Support\CurrentCompany;
+use App\Domain\Identity\Socialite\MicrosoftProvider;
 use Carbon\CarbonImmutable;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use Laravel\Socialite\Contracts\Factory as SocialiteFactory;
+use Laravel\Socialite\SocialiteManager;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -15,7 +25,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // One per request or queued job (scoped), never shared between them.
+        $this->app->scoped(CurrentCompany::class);
     }
 
     /**
@@ -24,6 +35,44 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+        $this->configureCompanies();
+        $this->configureRateLimiting();
+        $this->configureSocialite();
+    }
+
+    protected function configureCompanies(): void
+    {
+        Gate::policy(Company::class, CompanyPolicy::class);
+    }
+
+    /**
+     * Abuse protection. The numbers are in config/taskora.php.
+     */
+    protected function configureRateLimiting(): void
+    {
+        RateLimiter::for('api', fn (Request $request) => Limit::perMinute((int) config('taskora.rate_limits.api_per_minute'))
+            ->by($request->user()?->id ?: $request->ip()));
+
+        RateLimiter::for('invitations', fn (Request $request) => Limit::perHour((int) config('taskora.rate_limits.invitations_per_hour'))
+            ->by('invitations:'.($request->user()?->id ?: $request->ip())));
+
+        RateLimiter::for('companies', fn (Request $request) => Limit::perHour((int) config('taskora.rate_limits.companies_per_hour'))
+            ->by('companies:'.($request->user()?->id ?: $request->ip())));
+
+        RateLimiter::for('social', fn (Request $request) => Limit::perMinute(20)->by('social:'.$request->ip()));
+    }
+
+    /**
+     * Socialite ships Google; Microsoft is our own small provider.
+     */
+    protected function configureSocialite(): void
+    {
+        $this->app->afterResolving(SocialiteFactory::class, function (SocialiteManager $socialite) {
+            $socialite->extend('microsoft', fn () => $socialite->buildProvider(
+                MicrosoftProvider::class,
+                config('services.microsoft'),
+            ));
+        });
     }
 
     /**

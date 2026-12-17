@@ -38,7 +38,8 @@
         "comingSoon": "قريبًا",
         "navigationMenu": "قائمة التنقل",
         "toggleSidebar": "إظهار/إخفاء القائمة الجانبية",
-        "more": "المزيد"
+        "more": "المزيد",
+        "none": "—"
     },
     "nav": {
         "mainMenu": "القائمة الرئيسية",
@@ -55,7 +56,14 @@
         "searchEmpty": "سيعمل البحث بعد إضافة المشاريع والمهام.",
         "workspace": "الشركة",
         "workspaceSoon": "قريبًا",
-        "shortcut": "Ctrl K"
+        "shortcut": "Ctrl K",
+        "switchCompany": "تبديل الشركة",
+        "newCompany": "إنشاء شركة",
+        "noCompany": "لا توجد شركة بعد",
+        "company": "الشركة",
+        "members": "الأعضاء",
+        "departments": "الأقسام",
+        "companySettings": "إعدادات الشركة"
     },
     "welcome": {
         "title": "مرحبًا",
@@ -200,5 +208,135 @@
         "codesLabel": "أكواد الاسترداد",
         "loadingCodes": "جاري تحميل أكواد الاسترداد",
         "recoveryHint": "يُستخدم كل كود مرة واحدة فقط ثم يُحذف. إذا احتجت المزيد، اضغط"
+    },
+    "roles": {
+        "owner": "المالك",
+        "admin": "مسؤول",
+        "manager": "مدير",
+        "member": "عضو",
+        "guest": "ضيف"
+    },
+    "social": {
+        "continueWith": "المتابعة باستخدام {{provider}}",
+        "or": "أو",
+        "connectedAccounts": "الحسابات المرتبطة"
+    },
+    "captcha": {
+        "label": "التحقق الأمني"
+    },
+    "onboarding": {
+        "headTitle": "إعداد شركتك",
+        "title": "إعداد شركتك",
+        "description": "سجّل شركتك، أو انضم لشركة دعتك.",
+        "invitationsTitle": "دعوات في انتظارك",
+        "join": "انضمام",
+        "invitedAs": "بدور {{role}}",
+        "createTitle": "تسجيل شركة جديدة",
+        "companyName": "اسم الشركة",
+        "companyNamePlaceholder": "مثلًا: شركة النيل للبرمجيات",
+        "slug": "عنوان الشركة",
+        "slugHint": "رابط شركتك: {{host}}/{{slug}}. اتركه فارغًا ليُنشأ من الاسم.",
+        "timezone": "المنطقة الزمنية",
+        "logo": "الشعار (اختياري)",
+        "create": "إنشاء الشركة",
+        "domain": "دومين الشركة (اختياري)",
+        "domainHint": "مثلًا acme.com",
+        "slugPlaceholder": "acme"
+    },
+    "company": {
+        "settingsTitle": "إعدادات الشركة",
+        "settingsDescription": "ملف شركتك وأيام العمل والاستخدام.",
+        "profile": "الملف",
+        "workWeek": "أيام العمل",
+        "usage": "الاستخدام",
+        "usageDescription": "Taskora مجاني، مع حدود تحافظ على ذلك.",
+        "usageOf": "{{used}} من {{limit}}",
+        "usageMembers": "الأعضاء والدعوات المعلّقة",
+        "usageDepartments": "الأقسام",
+        "usageProjects": "المشاريع",
+        "usageStorage": "المساحة (ميجابايت)",
+        "removeLogo": "إزالة الشعار",
+        "language": "اللغة الافتراضية",
+        "days": {
+            "1": "الإثنين",
+            "2": "الثلاثاء",
+            "3": "الأربعاء",
+            "4": "الخميس",
+            "5": "الجمعة",
+            "6": "السبت",
+            "7": "الأحد"
+        },
+        "size": "حجم الشركة",
+        "langAr": "العربية",
+        "langEn": "English"
+    },
+    "members": {
+        "title": "الأعضاء",
+        "description": "الأشخاص في {{company}} وأدوارهم.",
+        "seats": "{{used}} من {{limit}} مقعد مستخدم",
+        "invite": "دعوة",
+        "inviteTitle": "دعوة شخص",
+        "inviteDescription": "يصله بريد فيه رابط صالح لمدة 7 أيام.",
+        "email": "البريد الإلكتروني",
+        "role": "الدور",
+        "department": "القسم",
+        "noDepartment": "بدون قسم",
+        "jobTitle": "المسمى الوظيفي",
+        "sendInvite": "إرسال الدعوة",
+        "you": "أنت",
+        "pending": "دعوات معلّقة",
+        "expires": "تنتهي {{date}}",
+        "revoke": "إلغاء",
+        "remove": "إزالة",
+        "leave": "مغادرة الشركة",
+        "confirmRemove": "إزالة {{name}} من الشركة؟",
+        "confirmLeave": "مغادرة هذه الشركة؟ ستحتاج دعوة جديدة للعودة.",
+        "makeOwner": "جعله المالك",
+        "confirmTransfer": "جعل {{name}} مالك الشركة؟ ستصبح أنت مسؤولًا.",
+        "name": "الاسم",
+        "actions": "إجراءات"
+    },
+    "departments": {
+        "title": "الأقسام",
+        "description": "الهيكل التنظيمي لشركتك.",
+        "add": "إضافة قسم",
+        "name": "اسم القسم",
+        "parent": "داخل",
+        "noParent": "المستوى الأعلى",
+        "head": "رئيس القسم",
+        "noHead": "بدون رئيس",
+        "members": "{{count}} عضو",
+        "edit": "تعديل",
+        "delete": "حذف",
+        "confirmDelete": "حذف {{name}}؟ أقسامه الفرعية ستنتقل مستوى للأعلى.",
+        "empty": "لا توجد أقسام بعد."
+    },
+    "invitation": {
+        "headTitle": "دعوة",
+        "title": "أنت مدعو",
+        "body": "{{inviter}} دعاك للانضمام إلى {{company}} بدور {{role}}.",
+        "bodyNoInviter": "أنت مدعو للانضمام إلى {{company}} بدور {{role}}.",
+        "accept": "قبول والانضمام",
+        "signInToAccept": "سجّل الدخول بـ {{email}} لقبول الدعوة.",
+        "signUpToAccept": "جديد على Taskora؟ أنشئ حسابًا بـ {{email}}.",
+        "wrongEmail": "هذه الدعوة لـ {{email}}. سجّل الدخول بهذا البريد لقبولها.",
+        "expired": "انتهت صلاحية هذه الدعوة. اطلب دعوة جديدة ممن دعاك.",
+        "accepted": "تم استخدام هذه الدعوة من قبل.",
+        "notFound": "رابط الدعوة غير صالح.",
+        "goToDashboard": "الذهاب للوحة التحكم"
+    },
+    "connected": {
+        "title": "الحسابات المرتبطة",
+        "description": "سجّل الدخول بحساب Google أو Microsoft بجانب كلمة المرور.",
+        "connect": "ربط",
+        "disconnect": "فصل",
+        "notConfigured": "غير متاح حاليًا",
+        "connectedAs": "مرتبط بـ {{email}}",
+        "notConnected": "غير مرتبط",
+        "noPassword": "تسجّل الدخول بحساب مرتبط فقط. عيّن كلمة مرور من الأمان لتكون عندك طريقة أخرى."
+    },
+    "security": {
+        "setPassword": "تعيين كلمة مرور",
+        "setPasswordDescription": "سجّلت باستخدام Google أو Microsoft. أضف كلمة مرور لتسجيل الدخول ببريدك أيضًا."
     }
 }

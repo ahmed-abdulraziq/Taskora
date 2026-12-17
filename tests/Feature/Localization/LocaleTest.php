@@ -47,7 +47,7 @@ it('saves the language on the signed-in user', function () {
     expect($user->fresh()->locale)->toBe('en');
 
     $this->actingAs($user->fresh())
-        ->get(route('dashboard'))
+        ->get(route('profile.edit'))
         ->assertInertia(fn (Assert $page) => $page->where('locale', 'en'));
 });
 
@@ -56,7 +56,7 @@ it('prefers the saved language over the browser language', function () {
 
     $this->actingAs($user)
         ->withHeader('Accept-Language', 'en')
-        ->get(route('dashboard'))
+        ->get(route('profile.edit'))
         ->assertInertia(fn (Assert $page) => $page->where('locale', 'ar'));
 });
 

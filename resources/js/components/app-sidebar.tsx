@@ -15,12 +15,18 @@ import {
 } from '@/components/ui/sidebar';
 import { WorkspaceSwitcher } from '@/components/workspace-switcher';
 import { useLocale } from '@/hooks/use-locale';
-import { mainNavItems } from '@/lib/navigation';
+import { useCompany } from '@/hooks/use-company';
+import { companyNavItems, mainNavItems } from '@/lib/navigation';
 import { dashboard } from '@/routes';
+
+/** Translation key of the company administration menu's title. */
+const COMPANY_MENU = 'nav.company';
 
 export function AppSidebar() {
     const { direction } = useLocale();
-    const items = mainNavItems();
+    const { company } = useCompany();
+    const items = mainNavItems(company);
+    const adminItems = companyNavItems(company);
 
     return (
         // The sidebar sits on the reading-start side: right in Arabic,
@@ -41,12 +47,15 @@ export function AppSidebar() {
                     </SidebarMenuItem>
                 </SidebarMenu>
                 <WorkspaceSwitcher />
-                <SearchDialog items={items} />
+                <SearchDialog items={[...items, ...adminItems]} />
             </SidebarHeader>
 
             <SidebarContent>
                 <NavMain items={items} />
-                <NavProjects />
+                {adminItems.length > 0 && (
+                    <NavMain items={adminItems} label={COMPANY_MENU} />
+                )}
+                {company && <NavProjects />}
             </SidebarContent>
 
             <SidebarFooter>

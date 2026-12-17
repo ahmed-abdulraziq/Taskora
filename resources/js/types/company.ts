@@ -1,0 +1,40 @@
+export type CompanyRole = 'owner' | 'admin' | 'manager' | 'member' | 'guest';
+
+export type CompanyPermission =
+    | 'company.update'
+    | 'company.delete'
+    | 'company.transfer'
+    | 'members.view'
+    | 'members.invite'
+    | 'members.manage'
+    | 'departments.manage'
+    | 'projects.create'
+    | 'projects.view-all'
+    | 'reports.view'
+    | 'usage.view';
+
+export type CurrentCompany = {
+    id: number;
+    name: string;
+    slug: string;
+    logo_url: string | null;
+    role: CompanyRole;
+    permissions: CompanyPermission[];
+};
+
+export type CompanySummary = {
+    name: string;
+    slug: string;
+    logo_url: string | null;
+    role: CompanyRole;
+};
+
+export type SocialProviderOption = {
+    key: 'google' | 'microsoft';
+    label: string;
+};
+
+export type Usage = {
+    used: number;
+    limit: number;
+};
