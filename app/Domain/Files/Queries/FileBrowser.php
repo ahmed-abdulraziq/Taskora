@@ -36,7 +36,7 @@ class FileBrowser
      * The tree's roots the user can open, then what was shared with them
      * from places they can't otherwise reach.
      *
-     * @return array{roots: list<array<string, mixed>>, shared: list<array<string, mixed>>}
+     * @return array{roots: array<int, array<string, mixed>>, shared: array<int, array<string, mixed>>}
      */
     public function tree(Company $company, User $user, Membership $membership): array
     {
@@ -56,7 +56,7 @@ class FileBrowser
     /**
      * A folder's subfolders and files that the user can see.
      *
-     * @return array{folders: list<array<string, mixed>>, files: list<array<string, mixed>>}
+     * @return array{folders: array<int, array<string, mixed>>, files: array<int, array<string, mixed>>}
      */
     public function contents(Folder $folder, User $user, ?string $type = null): array
     {
@@ -83,7 +83,7 @@ class FileBrowser
     /**
      * Files whose name matches, anywhere the user can reach.
      *
-     * @return list<array<string, mixed>>
+     * @return array<int, array<string, mixed>>
      */
     public function search(User $user, string $text, ?string $type = null): array
     {
@@ -100,7 +100,7 @@ class FileBrowser
     /**
      * The folders from the top of what the user can see down to this one.
      *
-     * @return list<array{id: int, name: string}>
+     * @return array<int, array{id: int, name: string}>
      */
     public function breadcrumbs(Folder $folder, User $user): array
     {
@@ -126,7 +126,7 @@ class FileBrowser
     /**
      * Deleted files and folders the user manages, newest first.
      *
-     * @return list<array<string, mixed>>
+     * @return array<int, array<string, mixed>>
      */
     public function trash(User $user): array
     {
@@ -314,7 +314,7 @@ class FileBrowser
     }
 
     /**
-     * @return list<array<string, mixed>>
+     * @return array<int, array<string, mixed>>
      */
     private function activity(Folder|File $item): array
     {
@@ -340,7 +340,7 @@ class FileBrowser
      * What was shared with this user by name, where they can't otherwise
      * reach: the top of each share.
      *
-     * @return list<array<string, mixed>>
+     * @return array<int, array<string, mixed>>
      */
     private function sharedWithMe(User $user): array
     {
@@ -353,7 +353,7 @@ class FileBrowser
         foreach ($folders as $folder) {
             $parent = $folder->parent;
 
-            if ($parent && ! $parent->trashed() && $this->access->levelFor($user, $parent) === null && $this->access->levelFor($user, $folder) !== null) {
+            if (! $parent->trashed() && $this->access->levelFor($user, $parent) === null && $this->access->levelFor($user, $folder) !== null) {
                 $items->push($this->folder($folder, $user));
             }
         }
@@ -361,7 +361,7 @@ class FileBrowser
         foreach ($files as $file) {
             $parent = $file->folder;
 
-            if ($parent && ! $parent->trashed() && $this->access->levelFor($user, $parent) === null && $this->access->levelFor($user, $file) !== null) {
+            if (! $parent->trashed() && $this->access->levelFor($user, $parent) === null && $this->access->levelFor($user, $file) !== null) {
                 $items->push($this->file($file, $user));
             }
         }
@@ -371,7 +371,7 @@ class FileBrowser
 
     /**
      * @param  Collection<int, Folder>  $folders
-     * @return list<array<string, mixed>>
+     * @return array<int, array<string, mixed>>
      */
     private function visibleFolders(Collection $folders, User $user, bool $ownerSees = false): array
     {
@@ -388,7 +388,7 @@ class FileBrowser
 
     /**
      * @param  Collection<int, File>  $files
-     * @return list<array<string, mixed>>
+     * @return array<int, array<string, mixed>>
      */
     private function visibleFiles(Collection $files, User $user, bool $withLocation = false, bool $ownerSees = false): array
     {

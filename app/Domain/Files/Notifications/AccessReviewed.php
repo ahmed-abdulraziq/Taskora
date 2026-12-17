@@ -31,7 +31,7 @@ class AccessReviewed extends Notification
     {
         $approved = $this->request->status === RequestStatus::Approved;
         $key = $approved ? 'approved' : 'rejected';
-        $params = ['item' => $this->item->name, 'reviewer' => $this->request->reviewer?->name ?? ''];
+        $params = ['item' => $this->item->name, 'reviewer' => $this->request->reviewer->name ?? ''];
 
         $mail = (new MailMessage)
             ->subject(__("files.mail.{$key}.subject", $params))

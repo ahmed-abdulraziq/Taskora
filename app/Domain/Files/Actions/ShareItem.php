@@ -83,7 +83,7 @@ class ShareItem
                 'company_id' => $item->company_id,
                 'subject_type' => $item->getMorphClass(),
                 'subject_id' => $item->id,
-                'email' => Str::lower((string) $data['email']),
+                'email' => Str::lower((string) ($data['email'] ?? '')),
                 'token_hash' => hash('sha256', $token),
             ]);
         }
@@ -122,7 +122,7 @@ class ShareItem
         $this->access->flush();
 
         if ($item instanceof Folder || $item instanceof File) {
-            $this->log->record($actor, FileAction::Unshared, $item, ['with' => $grant->user?->name ?? $grant->email]);
+            $this->log->record($actor, FileAction::Unshared, $item, ['with' => $grant->user->name ?? $grant->email]);
         }
     }
 
@@ -142,6 +142,6 @@ class ShareItem
             throw ValidationException::withMessages(['email' => __('files.errors.who')]);
         }
 
-        return $query->whereHas('user', fn ($q) => $q->where('email', Str::lower((string) $data['email'])))->first();
+        return $query->whereHas('user', fn ($q) => $q->where('email', Str::lower((string) ($data['email'] ?? ''))))->first();
     }
 }

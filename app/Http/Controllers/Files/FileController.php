@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Files;
 use App\Domain\Companies\Enums\CompanyPermission;
 use App\Domain\Companies\Enums\CompanyRole;
 use App\Domain\Companies\Models\Company;
+use App\Domain\Companies\Models\Membership;
 use App\Domain\Companies\Support\CurrentCompany;
 use App\Domain\Companies\Support\UsageLimits;
 use App\Domain\Files\Actions\CreateFolder;
@@ -23,6 +24,7 @@ use App\Domain\Files\Support\FileSettings;
 use App\Domain\Files\Support\FileStorage;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Files\FileRules;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -236,7 +238,7 @@ class FileController extends Controller
 
     /**
      * @param  array<string, mixed>  $filters
-     * @param  array{roots: list<array<string, mixed>>, shared: list<array<string, mixed>>}  $tree
+     * @param  array{roots: array<int, array<string, mixed>>, shared: array<int, array<string, mixed>>}  $tree
      */
     private function openFolder(array $filters, array $tree): ?Folder
     {
@@ -252,13 +254,13 @@ class FileController extends Controller
 
         $first = $tree['roots'][0]['id'] ?? null;
 
-        return $first ? Folder::query()->find($first) : null;
+        return $first ? Folder::query()->find((int) $first) : null;
     }
 
     /**
      * Members and Guests to share with.
      *
-     * @return list<array{id: int, name: string, email: string, avatar_url: string|null, role: string}>
+     * @return array<int, array{id: int, name: string, email: string, avatar_url: string|null, role: string}>
      */
     private function shareCandidates(Company $company): array
     {
@@ -266,13 +268,18 @@ class FileController extends Controller
             ->wherePivot('status', 'active')
             ->orderBy('name')
             ->get(['users.id', 'users.name', 'users.email', 'users.avatar_url'])
-            ->map(fn ($u) => [
-                'id' => $u->id,
-                'name' => $u->name,
-                'email' => $u->email,
-                'avatar_url' => $u->avatar_url,
-                'role' => $u->membership->role->value,
-            ])
+            ->map(function (User $u) {
+                /** @var Membership $membership */
+                $membership = $u->getRelation('membership');
+
+                return [
+                    'id' => $u->id,
+                    'name' => $u->name,
+                    'email' => $u->email,
+                    'avatar_url' => $u->avatar_url,
+                    'role' => $membership->role->value,
+                ];
+            })
             ->values()
             ->all();
     }

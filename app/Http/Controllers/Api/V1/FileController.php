@@ -228,7 +228,9 @@ class FileController extends Controller
         $item = FileRules::find($type, $id);
         Gate::authorize('manage', $item);
 
-        $result = $share->handle($item, $request->user(), $request->validate(FileRules::share()));
+        /** @var array{user_id?: int|null, email?: string|null, level: string, expires_at?: string|null, allow_download?: bool|null, notify?: bool|null} $data */
+        $data = $request->validate(FileRules::share());
+        $result = $share->handle($item, $request->user(), $data);
         $grant = $result['grant'];
 
         return response()->json(['data' => [

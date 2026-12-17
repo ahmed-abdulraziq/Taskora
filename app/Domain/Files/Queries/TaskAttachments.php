@@ -15,7 +15,7 @@ class TaskAttachments
     public function __construct(private FileBrowser $browser) {}
 
     /**
-     * @return list<array<string, mixed>>
+     * @return array<int, array<string, mixed>>
      */
     public function for(Task $task, User $user): array
     {

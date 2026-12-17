@@ -29,7 +29,7 @@ class FileLog
             'folder_id' => $item instanceof File ? $item->folder_id : $item->id,
             'subject_name' => $item->name,
             'data' => $data ?: null,
-            'ip' => request()?->ip(),
+            'ip' => request()->ip(),
         ]);
     }
 }

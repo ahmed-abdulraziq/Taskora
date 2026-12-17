@@ -251,7 +251,7 @@ class FileLifecycle
 
         foreach ($candidates as $userId) {
             if ($userId !== $leaving->user_id && $this->isActiveMember($leaving->company_id, (int) $userId)) {
-                return User::query()->find($userId);
+                return User::query()->find((int) $userId);
             }
         }
 

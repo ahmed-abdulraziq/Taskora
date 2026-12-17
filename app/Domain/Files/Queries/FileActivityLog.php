@@ -26,7 +26,7 @@ class FileActivityLog
 
     /**
      * @param  array{user_id?: int|null, folder_id?: int|null, action?: string|null, from?: string|null, to?: string|null}  $filters
-     * @return LazyCollection<int, list<string>>
+     * @return LazyCollection<int, array<int, mixed>>
      */
     public function csvRows(array $filters): LazyCollection
     {
