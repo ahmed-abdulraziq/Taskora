@@ -1,0 +1,48 @@
+<?php
+
+return [
+    'roles' => [
+        'owner' => 'Owner',
+        'admin' => 'Admin',
+        'manager' => 'Manager',
+        'member' => 'Member',
+        'guest' => 'Guest',
+    ],
+
+    'verify_email_first' => 'Please verify your email address first.',
+    'saved' => 'Company settings saved.',
+    'member_updated' => 'Member updated.',
+    'member_removed' => 'Member removed from the company.',
+    'ownership_transferred' => 'Ownership transferred.',
+    'invitation_sent' => 'Invitation sent to :email.',
+
+    'limits' => [
+        'members' => 'This company has reached its limit of :limit members (pending invitations included).',
+        'departments' => 'This company has reached its limit of :limit departments.',
+        'companies' => 'You can own up to :limit companies.',
+    ],
+
+    'errors' => [
+        'role_not_allowed' => 'You can’t give this role.',
+        'already_member' => 'This person is already a member of the company.',
+        'cannot_edit_member' => 'You can only change members whose role is below yours.',
+        'last_owner' => 'A company needs at least one owner. Transfer ownership first.',
+        'cannot_transfer' => 'Ownership can only go from the owner to another active member.',
+        'unknown_department' => 'This department doesn’t exist in the company.',
+        'unknown_member' => 'This person isn’t a member of the company.',
+        'manager_self' => 'Someone can’t be their own manager.',
+        'manager_cycle' => 'This would make a loop in the reporting line.',
+        'department_cycle' => 'A department can’t be inside itself or one of its sub-departments.',
+        'invitation_expired' => 'This invitation has expired. Ask for a new one.',
+        'invitation_used' => 'This invitation has already been used.',
+        'invitation_other_email' => 'This invitation was sent to a different email address.',
+    ],
+
+    'invitation_mail' => [
+        'subject' => ':inviter invited you to :company on Taskora',
+        'greeting' => 'Hello!',
+        'body' => ':inviter invited you to join :company on Taskora as :role.',
+        'action' => 'Accept invitation',
+        'expiry' => 'This invitation expires in :days days. If you weren’t expecting it, you can ignore this email.',
+    ],
+];

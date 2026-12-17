@@ -1,30 +1,81 @@
 import {
+    Building2,
     CalendarDays,
     LayoutGrid,
     ListChecks,
+    Network,
     Settings,
     Timer,
+    UserCog,
     Users,
 } from 'lucide-react';
 import { dashboard } from '@/routes';
 import { index as calendar } from '@/routes/calendar';
+import {
+    dashboard as companyDashboard,
+    edit as companySettings,
+} from '@/routes/company';
+import { index as departments } from '@/routes/departments';
+import { index as members } from '@/routes/members';
 import { index as myTasks } from '@/routes/my-tasks';
 import { edit as settings } from '@/routes/profile';
 import { index as teams } from '@/routes/teams';
 import { index as time } from '@/routes/time';
-import type { NavItem } from '@/types';
+import type { CompanyPermission, CurrentCompany, NavItem } from '@/types';
 
 /**
  * The sidebar's main menu, in the order of the UI prototype.
- * Titles are translation keys.
+ * Titles are translation keys. Without a company, only the dashboard
+ * (which leads to onboarding) and settings make sense.
  */
-export function mainNavItems(): NavItem[] {
+export function mainNavItems(company: CurrentCompany | null): NavItem[] {
+    if (!company) {
+        return [
+            { title: 'nav.dashboard', href: dashboard(), icon: LayoutGrid },
+            { title: 'nav.settings', href: settings(), icon: Settings },
+        ];
+    }
+
     return [
-        { title: 'nav.dashboard', href: dashboard(), icon: LayoutGrid },
+        { title: 'nav.dashboard', href: companyDashboard(), icon: LayoutGrid },
         { title: 'nav.teams', href: teams(), icon: Users },
         { title: 'nav.calendar', href: calendar(), icon: CalendarDays },
         { title: 'nav.time', href: time(), icon: Timer },
         { title: 'nav.myTasks', href: myTasks(), icon: ListChecks },
         { title: 'nav.settings', href: settings(), icon: Settings },
     ];
+}
+
+/**
+ * Company administration links, each shown only with the permission for it.
+ */
+export function companyNavItems(company: CurrentCompany | null): NavItem[] {
+    if (!company) {
+        return [];
+    }
+
+    const items: (NavItem & { permission: CompanyPermission })[] = [
+        {
+            title: 'nav.members',
+            href: members(),
+            icon: UserCog,
+            permission: 'members.view',
+        },
+        {
+            title: 'nav.departments',
+            href: departments(),
+            icon: Network,
+            permission: 'members.view',
+        },
+        {
+            title: 'nav.companySettings',
+            href: companySettings(),
+            icon: Building2,
+            permission: 'company.update',
+        },
+    ];
+
+    return items
+        .filter((item) => company.permissions.includes(item.permission))
+        .map(({ permission: _permission, ...item }) => item);
 }

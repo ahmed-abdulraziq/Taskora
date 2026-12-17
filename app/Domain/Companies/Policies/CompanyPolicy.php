@@ -1,0 +1,78 @@
+<?php
+
+namespace App\Domain\Companies\Policies;
+
+use App\Domain\Companies\Enums\CompanyPermission;
+use App\Domain\Companies\Models\Company;
+use App\Domain\Companies\Models\Membership;
+use App\Domain\Companies\Support\CurrentCompany;
+use App\Models\User;
+
+/**
+ * Who may do what inside a company, by the permissions of their role
+ * (CompanyRole::permissions). Rules about a specific member, such as "an
+ * Admin can't remove the Owner", live in the Actions themselves.
+ */
+class CompanyPolicy
+{
+    public function view(User $user, Company $company): bool
+    {
+        return $this->membership($user, $company) !== null;
+    }
+
+    public function update(User $user, Company $company): bool
+    {
+        return $this->allows($user, $company, CompanyPermission::UpdateCompany);
+    }
+
+    public function delete(User $user, Company $company): bool
+    {
+        return $this->allows($user, $company, CompanyPermission::DeleteCompany);
+    }
+
+    public function transferOwnership(User $user, Company $company): bool
+    {
+        return $this->allows($user, $company, CompanyPermission::TransferOwnership);
+    }
+
+    public function viewMembers(User $user, Company $company): bool
+    {
+        return $this->allows($user, $company, CompanyPermission::ViewMembers);
+    }
+
+    public function inviteMembers(User $user, Company $company): bool
+    {
+        return $this->allows($user, $company, CompanyPermission::InviteMembers);
+    }
+
+    public function manageMembers(User $user, Company $company): bool
+    {
+        return $this->allows($user, $company, CompanyPermission::ManageMembers);
+    }
+
+    public function manageDepartments(User $user, Company $company): bool
+    {
+        return $this->allows($user, $company, CompanyPermission::ManageDepartments);
+    }
+
+    public function viewUsage(User $user, Company $company): bool
+    {
+        return $this->allows($user, $company, CompanyPermission::ViewUsage);
+    }
+
+    private function allows(User $user, Company $company, CompanyPermission $permission): bool
+    {
+        return $this->membership($user, $company)?->can($permission) ?? false;
+    }
+
+    private function membership(User $user, Company $company): ?Membership
+    {
+        $current = app(CurrentCompany::class);
+
+        if ($current->id() === $company->id && $current->membership()?->user_id === $user->id) {
+            return $current->membership()->isActive() ? $current->membership() : null;
+        }
+
+        return $company->activeMembershipFor($user);
+    }
+}

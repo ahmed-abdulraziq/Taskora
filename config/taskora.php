@@ -1,0 +1,41 @@
+<?php
+
+return [
+
+    /*
+    |--------------------------------------------------------------------------
+    | Usage limits that are per person, not per company
+    |--------------------------------------------------------------------------
+    |
+    | Company limits (members, projects, storage...) live in the plan_limits
+    | table. This one caps how many companies a single person can own.
+    |
+    */
+
+    'limits' => [
+        'companies_per_user' => (int) env('TASKORA_MAX_COMPANIES_PER_USER', 3),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Abuse protection
+    |--------------------------------------------------------------------------
+    |
+    | Requests allowed per minute (or per hour for invitations). Login and
+    | two-factor limits are in FortifyServiceProvider.
+    |
+    */
+
+    'rate_limits' => [
+        'register_per_minute' => (int) env('TASKORA_REGISTER_PER_MINUTE', 5),
+        'register_per_hour' => (int) env('TASKORA_REGISTER_PER_HOUR', 20),
+        'invitations_per_hour' => (int) env('TASKORA_INVITATIONS_PER_HOUR', 50),
+        'api_per_minute' => (int) env('TASKORA_API_PER_MINUTE', 120),
+        'companies_per_hour' => (int) env('TASKORA_COMPANIES_PER_HOUR', 5),
+    ],
+
+    'invitations' => [
+        'valid_days' => 7,
+    ],
+
+];

@@ -1,0 +1,168 @@
+<?php
+
+namespace App\Domain\Companies\Models;
+
+use App\Domain\Companies\Enums\CompanyRole;
+use App\Domain\Companies\Enums\MemberStatus;
+use App\Models\User;
+use Database\Factories\CompanyFactory;
+use Illuminate\Database\Eloquent\Attributes\UseFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * A company is a workspace: its own members, departments, projects and data,
+ * fully separated from every other company.
+ *
+ * @property int $id
+ * @property string $name
+ * @property string $slug
+ * @property string|null $logo_path
+ * @property string|null $domain
+ * @property Carbon|null $domain_verified_at
+ * @property string|null $industry
+ * @property string|null $size
+ * @property string|null $country
+ * @property string $timezone
+ * @property string $locale
+ * @property list<int>|null $work_week
+ * @property array<string, mixed>|null $settings
+ * @property int|null $plan_limit_id
+ * @property array<string, int>|null $limit_overrides
+ * @property int|null $created_by
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property Carbon|null $deleted_at
+ * @property-read string|null $logo_url
+ * @property-read Membership|null $membership The pivot, when loaded through User::companies()
+ */
+#[UseFactory(CompanyFactory::class)]
+class Company extends Model
+{
+    /** @use HasFactory<CompanyFactory> */
+    use HasFactory, SoftDeletes;
+
+    protected $fillable = [
+        'name', 'slug', 'logo_path', 'domain', 'industry', 'size', 'country',
+        'timezone', 'locale', 'work_week', 'settings', 'created_by',
+    ];
+
+    protected $appends = ['logo_url'];
+
+    protected function casts(): array
+    {
+        return [
+            'domain_verified_at' => 'datetime',
+            'work_week' => 'array',
+            'settings' => 'array',
+            'limit_overrides' => 'array',
+        ];
+    }
+
+    public function getRouteKeyName(): string
+    {
+        return 'slug';
+    }
+
+    public function getLogoUrlAttribute(): ?string
+    {
+        return $this->logo_path ? Storage::disk('public')->url($this->logo_path) : null;
+    }
+
+    /**
+     * Saves an uploaded logo to the public disk and returns its path.
+     */
+    public function storeLogo(UploadedFile $logo): string
+    {
+        $path = $logo->store("companies/{$this->id}", 'public');
+
+        if ($path === false) {
+            throw ValidationException::withMessages(['logo' => __('validation.uploaded', ['attribute' => 'logo'])]);
+        }
+
+        return $path;
+    }
+
+    /**
+     * @return HasMany<Membership, $this>
+     */
+    public function memberships(): HasMany
+    {
+        return $this->hasMany(Membership::class);
+    }
+
+    /**
+     * Same as memberships(); named for the {member} route parameter.
+     *
+     * @return HasMany<Membership, $this>
+     */
+    public function members(): HasMany
+    {
+        return $this->memberships();
+    }
+
+    /**
+     * @return BelongsToMany<User, $this, Membership, 'membership'>
+     */
+    public function users(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'company_user')
+            ->using(Membership::class)
+            ->as('membership')
+            ->withPivot(['id', 'role', 'status', 'job_title', 'department_id', 'manager_id', 'joined_at'])
+            ->withTimestamps();
+    }
+
+    /**
+     * @return HasMany<Department, $this>
+     */
+    public function departments(): HasMany
+    {
+        return $this->hasMany(Department::class);
+    }
+
+    /**
+     * @return HasMany<Invitation, $this>
+     */
+    public function invitations(): HasMany
+    {
+        return $this->hasMany(Invitation::class);
+    }
+
+    /**
+     * @return BelongsTo<PlanLimit, $this>
+     */
+    public function plan(): BelongsTo
+    {
+        return $this->belongsTo(PlanLimit::class, 'plan_limit_id');
+    }
+
+    public function membershipFor(User $user): ?Membership
+    {
+        return $this->memberships()->where('user_id', $user->id)->first();
+    }
+
+    public function activeMembershipFor(User $user): ?Membership
+    {
+        return $this->memberships()
+            ->where('user_id', $user->id)
+            ->where('status', MemberStatus::Active)
+            ->first();
+    }
+
+    public function ownerCount(): int
+    {
+        return $this->memberships()
+            ->where('role', CompanyRole::Owner)
+            ->where('status', MemberStatus::Active)
+            ->count();
+    }
+}

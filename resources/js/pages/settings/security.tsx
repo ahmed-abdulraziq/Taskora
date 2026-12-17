@@ -16,6 +16,7 @@ import { useTranslation } from 'react-i18next';
 // oxfmt-ignore
 type Props = {
     passwordRules: string;
+    hasPassword: boolean;
 } & ManagePasskeysProps &
     ManageTwoFactorProps;
 
@@ -33,8 +34,16 @@ export default function Security(props: Props) {
             <div className="space-y-6">
                 <Heading
                     variant="small"
-                    title={t('settings.updatePassword')}
-                    description={t('settings.updatePasswordDescription')}
+                    title={
+                        props.hasPassword
+                            ? t('settings.updatePassword')
+                            : t('security.setPassword')
+                    }
+                    description={
+                        props.hasPassword
+                            ? t('settings.updatePasswordDescription')
+                            : t('security.setPasswordDescription')
+                    }
                 />
 
                 <Form
@@ -61,22 +70,28 @@ export default function Security(props: Props) {
                 >
                     {({ errors, processing }) => (
                         <>
-                            <div className="grid gap-2">
-                                <Label htmlFor="current_password">
-                                    {t('common.currentPassword')}
-                                </Label>
+                            {props.hasPassword && (
+                                <div className="grid gap-2">
+                                    <Label htmlFor="current_password">
+                                        {t('common.currentPassword')}
+                                    </Label>
 
-                                <PasswordInput
-                                    id="current_password"
-                                    ref={currentPasswordInput}
-                                    name="current_password"
-                                    className="mt-1 block w-full"
-                                    autoComplete="current-password"
-                                    placeholder={t('common.currentPassword')}
-                                />
+                                    <PasswordInput
+                                        id="current_password"
+                                        ref={currentPasswordInput}
+                                        name="current_password"
+                                        className="mt-1 block w-full"
+                                        autoComplete="current-password"
+                                        placeholder={t(
+                                            'common.currentPassword',
+                                        )}
+                                    />
 
-                                <InputError message={errors.current_password} />
-                            </div>
+                                    <InputError
+                                        message={errors.current_password}
+                                    />
+                                </div>
+                            )}
 
                             <div className="grid gap-2">
                                 <Label htmlFor="password">

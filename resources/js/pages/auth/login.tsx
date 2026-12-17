@@ -11,6 +11,7 @@ import { register } from '@/routes';
 import { store } from '@/routes/login';
 import { request } from '@/routes/password';
 import PasskeyVerify from '@/components/passkey-verify';
+import { SocialSignIn } from '@/components/social-sign-in';
 import { useTranslation } from 'react-i18next';
 
 type Props = {
@@ -25,6 +26,8 @@ export default function Login({ status, canResetPassword }: Props) {
             <Head title={t('auth.login.headTitle')} />
 
             <PasskeyVerify />
+
+            <SocialSignIn />
 
             <Form
                 {...store.form()}

@@ -35,4 +35,43 @@ return [
         ],
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Sign in with Google and Microsoft
+    |--------------------------------------------------------------------------
+    |
+    | Each button appears on the sign-in page only once its client ID and
+    | secret are set. The redirect URL to register with Google / Microsoft
+    | is APP_URL + /auth/{google|microsoft}/callback.
+    |
+    */
+
+    'google' => [
+        'client_id' => env('GOOGLE_CLIENT_ID'),
+        'client_secret' => env('GOOGLE_CLIENT_SECRET'),
+        'redirect' => env('GOOGLE_REDIRECT_URI', '/auth/google/callback'),
+    ],
+
+    'microsoft' => [
+        'client_id' => env('MICROSOFT_CLIENT_ID'),
+        'client_secret' => env('MICROSOFT_CLIENT_SECRET'),
+        'redirect' => env('MICROSOFT_REDIRECT_URI', '/auth/microsoft/callback'),
+        // "common" = work, school and personal accounts.
+        'tenant' => env('MICROSOFT_TENANT', 'common'),
+        // Microsoft doesn't always verify emails, so by default a Microsoft
+        // sign-in never takes over an existing account with the same email.
+        'trust_email' => (bool) env('MICROSOFT_TRUST_EMAIL', false),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Cloudflare Turnstile (CAPTCHA on the sign-up page)
+    |--------------------------------------------------------------------------
+    */
+
+    'turnstile' => [
+        'site_key' => env('TURNSTILE_SITE_KEY'),
+        'secret_key' => env('TURNSTILE_SECRET_KEY'),
+    ],
+
 ];

@@ -24,6 +24,8 @@ class UserResource extends JsonResource
             'name' => $this->name,
             'email' => $this->email,
             'email_verified' => $this->email_verified_at !== null,
+            'avatar_url' => $this->avatar_url,
+            'has_password' => $this->password !== null,
             'locale' => $locale->value,
             'direction' => $locale->direction(),
             'created_at' => $this->created_at?->toIso8601String(),

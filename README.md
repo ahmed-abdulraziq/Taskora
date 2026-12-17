@@ -60,7 +60,8 @@ This repository is the web app and the API for the future mobile app.
 app/
 ├── Domain/                 Business logic, one module per area
 │   ├── Shared/             Cross-cutting pieces (Locale enum, UpdateUserLocale action)
-│   ├── Workspaces/         Companies, members, roles          (Phase 1)
+│   ├── Companies/          Companies, members, roles, invitations, departments, limits
+│   ├── Identity/           Sign in with Google / Microsoft, linked accounts
 │   ├── Projects/           Projects                           (Phase 2)
 │   ├── Tasks/              Tasks, statuses, assignees         (Phase 2)
 │   ├── TimeTracking/       Timers and time entries            (Phase 3)
@@ -72,7 +73,7 @@ app/
 ├── Http/
 │   ├── Controllers/        Web (Inertia) controllers
 │   │   └── Api/V1/         API controllers for the mobile app
-│   ├── Middleware/SetLocale.php
+│   ├── Middleware/         SetLocale, SetCurrentCompany
 │   └── Resources/V1/       API JSON shapes
 resources/js/
 ├── i18n/                   i18next setup and the ar/en translation files
@@ -98,6 +99,85 @@ routes/web.php  routes/api.php  routes/settings.php
   text-start text-end border-s border-e rounded-s rounded-e`, never
   `ml/mr/pl/pr/left/right`. `npm run check:rtl` enforces it.
 
+## Companies (workspaces)
+
+Every workspace is a company, all in one database. Company pages live under
+the company's slug: `/acme/dashboard`, `/acme/members`, `/acme/departments`,
+`/acme/company` (settings). `/dashboard` opens the company used last, or
+onboarding (create a company or accept an invitation) when there is none.
+
+- **Isolation.** `SetCurrentCompany` checks the user is an active member (a
+  404 otherwise) and sets `CurrentCompany`. Models that `use BelongsToCompany`
+  (departments, invitations, and later projects, tasks...) get a global scope
+  on `company_id`, are filled with the current company on create, and refuse
+  to be saved into another one. Nested routes use `scopeBindings()`, so an id
+  from another company is a 404. Queued jobs take the company id and run
+  through the `ScopedToCompany` job middleware.
+- **Roles.** Owner, Admin, Manager, Member, Guest per company
+  (`CompanyRole`), each with a list of `CompanyPermission`s that the
+  `CompanyPolicy` checks. Project roles (Lead, Member, Viewer) are in
+  `ProjectRole`, for Phase 2. Rules about a specific person (an Admin can't
+  touch the Owner, a company keeps at least one Owner, no loops in the
+  reporting line) live in the Actions.
+- **Invitations** are emailed, valid for 7 days, and stored as a hash.
+- **Usage limits** are in the `plan_limits` table (one "free" plan: members,
+  projects, departments, storage, file size). A company can get higher
+  limits through `companies.limit_overrides`. The number of companies one
+  person can own is `TASKORA_MAX_COMPANIES_PER_USER` (3).
+- **Abuse protection.** Email must be verified before creating or joining a
+  company. Rate limits on sign-up, login, invitations, company creation,
+  social sign-in and the API (numbers in `config/taskora.php`). Cloudflare
+  Turnstile on sign-up once `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY`
+  are set.
+
+## Sign in with Google and Microsoft
+
+Each button appears only when its keys are in `.env`, so nothing breaks
+before the apps exist. A first Google sign-in creates the account (name,
+email, photo, already verified). Google with the email of an existing
+account links to it. Microsoft never takes over an existing account by
+email (Microsoft doesn't always verify emails); those users sign in with
+their password and connect Microsoft from **Settings > Connected accounts**,
+where any account can be connected or disconnected, as long as one way to
+sign in is left. People who signed up with Google or Microsoft can set a
+password from **Settings > Security**.
+
+### إعداد Google
+
+1. من [Google Cloud Console](https://console.cloud.google.com/) اعمل مشروع.
+2. **APIs & Services > OAuth consent screen**: نوع External، اسم Taskora، الإيميل، واللوجو. الصلاحيات: `openid` و `email` و `profile` بس.
+3. **Credentials > Create credentials > OAuth client ID**: النوع Web application.
+    - Authorized JavaScript origins: `http://taskora.test` (ولما ترفع: الدومين الحقيقي)
+    - Authorized redirect URIs: `http://taskora.test/auth/google/callback`
+4. انسخ القيم في `.env`:
+
+    ```
+    GOOGLE_CLIENT_ID=...
+    GOOGLE_CLIENT_SECRET=...
+    ```
+
+5. وهو في وضع Testing بيدخل بس الـ test users اللي ضفتهم. قبل الإطلاق اعمل **Publish app**.
+
+### إعداد Microsoft
+
+1. من [Microsoft Entra admin center](https://entra.microsoft.com/) > **App registrations > New registration**.
+2. Supported account types: **Accounts in any organizational directory and personal Microsoft accounts**.
+3. Redirect URI: النوع Web، والقيمة `http://taskora.test/auth/microsoft/callback`.
+4. **Certificates & secrets > New client secret**، وانسخ الـ Value (مش الـ Secret ID).
+5. في `.env`:
+
+    ```
+    MICROSOFT_CLIENT_ID=...      # Application (client) ID
+    MICROSOFT_CLIENT_SECRET=...
+    MICROSOFT_TENANT=common
+    ```
+
+    الـ secret بينتهي (أقصاه سنتين)، فحط تذكير تجدده.
+
+### Cloudflare Turnstile (اختياري)
+
+من لوحة Cloudflare > Turnstile اعمل widget للدومين، وحط `TURNSTILE_SITE_KEY` و `TURNSTILE_SECRET_KEY` في `.env`. من غيرهم صفحة التسجيل بتشتغل من غير CAPTCHA.
+
 ## Languages and direction
 
 The server picks the language for each request (`app/Http/Middleware/SetLocale.php`):
@@ -110,15 +190,22 @@ place, with no reload, and saves the choice (`POST /locale`).
 
 ## API v1
 
-| Method | Path                 | Auth  | Purpose                                  |
-| ------ | -------------------- | ----- | ---------------------------------------- |
-| GET    | `/api/v1/ping`       | none  | Health check                             |
-| POST   | `/api/v1/auth/token` | none  | Email + password + `device_name` → token |
-| DELETE | `/api/v1/auth/token` | token | Revoke the current token                 |
-| GET    | `/api/v1/me`         | token | The signed-in user                       |
-| PATCH  | `/api/v1/me/locale`  | token | Save the interface language              |
+| Method | Path                  | Auth                | Purpose                                         |
+| ------ | --------------------- | ------------------- | ----------------------------------------------- |
+| GET    | `/api/v1/ping`        | none                | Health check                                    |
+| POST   | `/api/v1/auth/token`  | none                | Email + password + `device_name` → token        |
+| DELETE | `/api/v1/auth/token`  | token               | Revoke the current token                        |
+| GET    | `/api/v1/me`          | token               | The signed-in user                              |
+| PATCH  | `/api/v1/me/locale`   | token               | Save the interface language                     |
+| GET    | `/api/v1/companies`   | token               | The user's companies, with role and permissions |
+| POST   | `/api/v1/companies`   | token               | Register a company (verified email)             |
+| GET    | `/api/v1/company`     | token + `X-Company` | The current company                             |
+| GET    | `/api/v1/members`     | token + `X-Company` | Members (cursor pagination)                     |
+| POST   | `/api/v1/invitations` | token + `X-Company` | Invite by email                                 |
+| GET    | `/api/v1/departments` | token + `X-Company` | Departments                                     |
 
 Send `Authorization: Bearer <token>` and `Accept-Language: ar` or `en`.
+Company endpoints take the company's slug in `X-Company`.
 
 ## Scripts
 
