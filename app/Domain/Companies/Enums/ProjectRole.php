@@ -4,8 +4,8 @@ namespace App\Domain\Companies\Enums;
 
 /**
  * A member's role inside one project, on top of their company role.
- * Projects arrive in Phase 2; the roles are fixed here so the policies
- * there can rely on them.
+ * Lead manages the project (settings, members, statuses), Member edits
+ * tasks, Viewer only reads. Guests are always Viewers.
  */
 enum ProjectRole: string
 {

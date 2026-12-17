@@ -2,6 +2,11 @@
 
 use App\Domain\Companies\Enums\CompanyRole;
 use App\Domain\Companies\Models\Company;
+use App\Domain\Companies\Support\CurrentCompany;
+use App\Domain\Projects\Actions\CreateProject;
+use App\Domain\Projects\Models\Project;
+use App\Domain\Tasks\Actions\CreateTask;
+use App\Domain\Tasks\Models\Task;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -19,7 +24,7 @@ use Tests\TestCase;
 
 pest()->extend(TestCase::class)
     ->use(RefreshDatabase::class)
-    ->in('Feature/Api', 'Feature/Localization', 'Feature/Domain', 'Feature/Companies', 'Feature/Identity');
+    ->in('Feature/Api', 'Feature/Localization', 'Feature/Domain', 'Feature/Companies', 'Feature/Identity', 'Feature/Projects');
 
 /*
 |--------------------------------------------------------------------------
@@ -45,4 +50,47 @@ function memberOf(?Company $company = null, CompanyRole $role = CompanyRole::Own
     ]);
 
     return [$user, $company];
+}
+
+/**
+ * Adds an existing user to a company with the given role.
+ */
+function joinCompany(User $user, Company $company, CompanyRole $role = CompanyRole::Member): User
+{
+    $company->memberships()->create([
+        'user_id' => $user->id,
+        'role' => $role,
+        'status' => 'active',
+        'joined_at' => now(),
+    ]);
+
+    return $user;
+}
+
+/**
+ * A project made the way the app makes it (default statuses, creator as
+ * Lead), inside its company.
+ *
+ * @param  array<string, mixed>  $data
+ */
+function makeProject(Company $company, User $creator, array $data = []): Project
+{
+    return app(CurrentCompany::class)->runAs($company, fn () => app(CreateProject::class)->handle($company, $creator, [
+        'name' => 'Vortex',
+        'key' => 'VTX',
+        ...$data,
+    ]));
+}
+
+/**
+ * @param  array<string, mixed>  $data
+ */
+function makeTask(Project $project, User $creator, array $data = []): Task
+{
+    $company = $project->company;
+
+    return app(CurrentCompany::class)->runAs($company, fn () => app(CreateTask::class)->handle($project, $creator, [
+        'title' => 'Build the thing',
+        ...$data,
+    ]));
 }

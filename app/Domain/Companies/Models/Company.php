@@ -4,6 +4,8 @@ namespace App\Domain\Companies\Models;
 
 use App\Domain\Companies\Enums\CompanyRole;
 use App\Domain\Companies\Enums\MemberStatus;
+use App\Domain\Projects\Models\Project;
+use App\Domain\Tasks\Models\Task;
 use App\Models\User;
 use Database\Factories\CompanyFactory;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
@@ -127,6 +129,30 @@ class Company extends Model
     public function departments(): HasMany
     {
         return $this->hasMany(Department::class);
+    }
+
+    /**
+     * @return HasMany<Team, $this>
+     */
+    public function teams(): HasMany
+    {
+        return $this->hasMany(Team::class);
+    }
+
+    /**
+     * @return HasMany<Project, $this>
+     */
+    public function projects(): HasMany
+    {
+        return $this->hasMany(Project::class);
+    }
+
+    /**
+     * @return HasMany<Task, $this>
+     */
+    public function tasks(): HasMany
+    {
+        return $this->hasMany(Task::class);
     }
 
     /**

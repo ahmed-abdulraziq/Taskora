@@ -1,0 +1,162 @@
+<?php
+
+namespace App\Domain\Projects\Models;
+
+use App\Domain\Companies\Enums\ProjectRole;
+use App\Domain\Companies\Models\Team;
+use App\Domain\Companies\Support\BelongsToCompany;
+use App\Domain\Projects\Enums\ProjectStatus;
+use App\Domain\Tasks\Models\Task;
+use App\Models\User;
+use Carbon\CarbonImmutable;
+use Database\Factories\ProjectFactory;
+use Illuminate\Database\Eloquent\Attributes\UseFactory;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+/**
+ * @property int $id
+ * @property int $company_id
+ * @property string $name
+ * @property string $key
+ * @property string|null $description
+ * @property string $icon
+ * @property string $color
+ * @property ProjectStatus $status
+ * @property CarbonImmutable|null $starts_on
+ * @property CarbonImmutable|null $due_on
+ * @property int $progress
+ * @property int $task_counter
+ * @property int $position
+ * @property int|null $created_by
+ * @property CarbonImmutable|null $archived_at
+ * @property CarbonImmutable|null $created_at
+ * @property CarbonImmutable|null $updated_at
+ * @property-read Collection<int, User> $members
+ * @property-read Collection<int, Team> $teams
+ * @property-read Collection<int, TaskStatus> $statuses
+ * @property-read Collection<int, Label> $labels
+ * @property-read Collection<int, Task> $tasks
+ */
+#[UseFactory(ProjectFactory::class)]
+class Project extends Model
+{
+    /** @use HasFactory<ProjectFactory> */
+    use BelongsToCompany, HasFactory;
+
+    protected $fillable = [
+        'company_id', 'name', 'key', 'description', 'icon', 'color', 'status',
+        'starts_on', 'due_on', 'position', 'created_by',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'company_id' => 'integer',
+            'status' => ProjectStatus::class,
+            'starts_on' => 'date',
+            'due_on' => 'date',
+            'progress' => 'integer',
+            'task_counter' => 'integer',
+            'position' => 'integer',
+            'archived_at' => 'datetime',
+        ];
+    }
+
+    /**
+     * URLs use the key: /acme/projects/VTX/board.
+     */
+    public function getRouteKeyName(): string
+    {
+        return 'key';
+    }
+
+    /**
+     * Project members and their project role (lead / member / viewer).
+     *
+     * @return BelongsToMany<User, $this, ProjectMember, 'membership'>
+     */
+    public function members(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class)
+            ->using(ProjectMember::class)
+            ->as('membership')
+            ->withPivot('role')
+            ->withTimestamps();
+    }
+
+    /**
+     * @return BelongsToMany<Team, $this>
+     */
+    public function teams(): BelongsToMany
+    {
+        return $this->belongsToMany(Team::class)->withTimestamps();
+    }
+
+    /**
+     * @return HasMany<TaskStatus, $this>
+     */
+    public function statuses(): HasMany
+    {
+        return $this->hasMany(TaskStatus::class)->orderBy('position')->orderBy('id');
+    }
+
+    /**
+     * @return HasMany<Label, $this>
+     */
+    public function labels(): HasMany
+    {
+        return $this->hasMany(Label::class)->orderBy('name');
+    }
+
+    /**
+     * @return HasMany<Task, $this>
+     */
+    public function tasks(): HasMany
+    {
+        return $this->hasMany(Task::class);
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function roleOf(User $user): ?ProjectRole
+    {
+        $role = $this->members()->where('users.id', $user->id)->value('project_user.role');
+
+        return is_string($role) ? ProjectRole::from($role) : null;
+    }
+
+    public function isArchived(): bool
+    {
+        return $this->archived_at !== null;
+    }
+
+    /**
+     * @param  Builder<Project>  $query
+     */
+    public function scopeActive(Builder $query): void
+    {
+        $query->whereNull('archived_at');
+    }
+
+    /**
+     * Projects the user belongs to.
+     *
+     * @param  Builder<Project>  $query
+     */
+    public function scopeWithMember(Builder $query, User $user): void
+    {
+        $query->whereHas('members', fn ($q) => $q->where('users.id', $user->id));
+    }
+}

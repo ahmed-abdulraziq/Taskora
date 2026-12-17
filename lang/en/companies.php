@@ -19,6 +19,7 @@ return [
     'limits' => [
         'members' => 'This company has reached its limit of :limit members (pending invitations included).',
         'departments' => 'This company has reached its limit of :limit departments.',
+        'projects' => 'This company has reached its limit of :limit active projects. Archive one to free a place.',
         'companies' => 'You can own up to :limit companies.',
     ],
 

@@ -20,6 +20,10 @@ enum CompanyPermission: string
     case ManageDepartments = 'departments.manage';
     case CreateProjects = 'projects.create';
     case ViewAllProjects = 'projects.view-all';
+    // Edit any project, its members, statuses and tasks, without being its lead.
+    case ManageAllProjects = 'projects.manage-all';
+    case DeleteProjects = 'projects.delete';
+    case ManageTeams = 'teams.manage';
     case ViewReports = 'reports.view';
     case ViewUsage = 'usage.view';
 }

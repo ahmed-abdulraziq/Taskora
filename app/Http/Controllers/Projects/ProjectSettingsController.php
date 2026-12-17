@@ -1,0 +1,157 @@
+<?php
+
+namespace App\Http\Controllers\Projects;
+
+use App\Domain\Companies\Enums\ProjectRole;
+use App\Domain\Companies\Models\Company;
+use App\Domain\Companies\Models\Team;
+use App\Domain\Projects\Actions\DeleteTaskStatus;
+use App\Domain\Projects\Actions\SaveLabel;
+use App\Domain\Projects\Actions\SaveTaskStatus;
+use App\Domain\Projects\Actions\SetProjectMember;
+use App\Domain\Projects\Models\Label;
+use App\Domain\Projects\Models\Project;
+use App\Domain\Projects\Models\TaskStatus;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Projects\ProjectRules;
+use App\Http\Resources\V1\ProjectResource;
+use App\Http\Resources\V1\TaskStatusResource;
+use App\Models\User;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/**
+ * A project's settings page: details, members, teams, statuses and labels.
+ */
+class ProjectSettingsController extends Controller
+{
+    public function edit(Company $company, Project $project): Response
+    {
+        Gate::authorize('update', $project);
+
+        $project->load(['members', 'teams', 'labels']);
+        $statuses = $project->statuses()->withCount('tasks')->get();
+
+        return Inertia::render('projects/settings', [
+            'project' => (new ProjectResource($project))->resolve(),
+            'statuses' => TaskStatusResource::collection($statuses)->resolve(),
+            'companyMembers' => $company->users()
+                ->wherePivot('status', 'active')
+                ->orderBy('name')
+                ->get(['users.id', 'users.name', 'users.avatar_url'])
+                ->map(fn (User $u) => [
+                    'id' => $u->id,
+                    'name' => $u->name,
+                    'avatar_url' => $u->avatar_url,
+                    'company_role' => $u->getRelationValue('membership')->role->value,
+                ]),
+            'teams' => Team::query()->orderBy('name')->get(['id', 'name', 'color']),
+            'canDelete' => Gate::allows('delete', $project),
+        ]);
+    }
+
+    public function addMember(Request $request, Company $company, Project $project, SetProjectMember $set): RedirectResponse
+    {
+        Gate::authorize('update', $project);
+
+        $data = $request->validate(ProjectRules::member());
+        $set->handle($project, (int) $data['user_id'], ProjectRole::from((string) $data['role']));
+
+        return back();
+    }
+
+    public function updateMember(Request $request, Company $company, Project $project, User $user, SetProjectMember $set): RedirectResponse
+    {
+        Gate::authorize('update', $project);
+
+        $data = $request->validate(['role' => ProjectRules::member()['role']]);
+        $set->handle($project, $user->id, ProjectRole::from((string) $data['role']));
+
+        return back();
+    }
+
+    public function removeMember(Company $company, Project $project, User $user, SetProjectMember $set): RedirectResponse
+    {
+        Gate::authorize('update', $project);
+
+        $set->remove($project, $user->id);
+
+        return back();
+    }
+
+    public function storeStatus(Request $request, Company $company, Project $project, SaveTaskStatus $save): RedirectResponse
+    {
+        Gate::authorize('update', $project);
+
+        /** @var array{name: string, color: string, category: string} $data */
+        $data = $request->validate(ProjectRules::status());
+        $save->handle($project, $data);
+
+        return back();
+    }
+
+    public function updateStatus(Request $request, Company $company, Project $project, TaskStatus $status, SaveTaskStatus $save): RedirectResponse
+    {
+        Gate::authorize('update', $project);
+
+        /** @var array{name: string, color: string, category: string} $data */
+        $data = $request->validate(ProjectRules::status());
+        $save->handle($project, $data, $status);
+
+        return back();
+    }
+
+    public function reorderStatuses(Request $request, Company $company, Project $project, SaveTaskStatus $save): RedirectResponse
+    {
+        Gate::authorize('update', $project);
+
+        $data = $request->validate(['ids' => ['required', 'array', 'max:50'], 'ids.*' => ['integer']]);
+        $save->reorder($project, array_map('intval', $data['ids']));
+
+        return back();
+    }
+
+    public function destroyStatus(Request $request, Company $company, Project $project, TaskStatus $status, DeleteTaskStatus $delete): RedirectResponse
+    {
+        Gate::authorize('update', $project);
+
+        $data = $request->validate(['move_to' => ['nullable', 'integer']]);
+        $delete->handle($status, isset($data['move_to']) ? (int) $data['move_to'] : null);
+
+        return back();
+    }
+
+    public function storeLabel(Request $request, Company $company, Project $project, SaveLabel $save): RedirectResponse
+    {
+        Gate::authorize('update', $project);
+
+        /** @var array{name: string, color: string} $data */
+        $data = $request->validate(ProjectRules::label($project->id));
+        $save->handle($project, $data);
+
+        return back();
+    }
+
+    public function updateLabel(Request $request, Company $company, Project $project, Label $label, SaveLabel $save): RedirectResponse
+    {
+        Gate::authorize('update', $project);
+
+        /** @var array{name: string, color: string} $data */
+        $data = $request->validate(ProjectRules::label($project->id, $label->id));
+        $save->handle($project, $data, $label);
+
+        return back();
+    }
+
+    public function destroyLabel(Company $company, Project $project, Label $label): RedirectResponse
+    {
+        Gate::authorize('update', $project);
+
+        $label->delete();
+
+        return back();
+    }
+}

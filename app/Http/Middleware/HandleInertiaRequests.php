@@ -4,6 +4,8 @@ namespace App\Http\Middleware;
 
 use App\Domain\Companies\Support\CurrentCompany;
 use App\Domain\Identity\Enums\SocialProvider;
+use App\Domain\Projects\Models\Project;
+use App\Domain\Projects\Support\ProjectAccess;
 use App\Domain\Shared\Enums\Locale;
 use App\Rules\Turnstile;
 use Illuminate\Http\Request;
@@ -55,6 +57,8 @@ class HandleInertiaRequests extends Middleware
                 ->get(['companies.id', 'companies.name', 'companies.slug', 'companies.logo_path'])
                 ->map(fn ($c) => ['name' => $c->name, 'slug' => $c->slug, 'logo_url' => $c->logo_url, 'role' => $c->membership->role->value])
                 ->all() ?? [],
+            // The sidebar's project list: active projects the user can see.
+            'projects' => fn () => $this->sidebarProjects($request),
             'socialProviders' => fn () => array_map(
                 fn (SocialProvider $p) => ['key' => $p->value, 'label' => $p->label()],
                 SocialProvider::enabled(),
@@ -62,6 +66,28 @@ class HandleInertiaRequests extends Middleware
             'turnstileSiteKey' => fn () => Turnstile::enabled() ? config('services.turnstile.site_key') : null,
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
+    }
+
+    /**
+     * @return array<int, array{key: string, name: string, color: string, icon: string}>
+     */
+    private function sidebarProjects(Request $request): array
+    {
+        $user = $request->user();
+
+        if (! $user || ! app(CurrentCompany::class)->check()) {
+            return [];
+        }
+
+        return app(ProjectAccess::class)->visibleProjects($user)
+            ->whereNull('archived_at')
+            ->orderBy('position')
+            ->orderBy('id')
+            ->limit(50)
+            ->get(['key', 'name', 'color', 'icon'])
+            ->map(fn (Project $p) => ['key' => $p->key, 'name' => $p->name, 'color' => $p->color, 'icon' => $p->icon])
+            ->values()
+            ->all();
     }
 
     /**
