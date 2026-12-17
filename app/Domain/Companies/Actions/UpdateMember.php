@@ -71,7 +71,8 @@ class UpdateMember
 
         $managers = Membership::query()
             ->where('company_id', $member->company_id)
-            ->pluck('manager_id', 'user_id');
+            ->pluck('manager_id', 'user_id')
+            ->map(fn ($id) => $id === null ? null : (int) $id);
 
         if (! $managers->has($managerId)) {
             throw ValidationException::withMessages(['manager_id' => __('companies.errors.unknown_member')]);

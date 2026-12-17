@@ -41,6 +41,10 @@ class Membership extends Pivot
     protected function casts(): array
     {
         return [
+            'company_id' => 'integer',
+            'user_id' => 'integer',
+            'department_id' => 'integer',
+            'manager_id' => 'integer',
             'role' => CompanyRole::class,
             'status' => MemberStatus::class,
             'joined_at' => 'datetime',

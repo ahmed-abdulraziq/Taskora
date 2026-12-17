@@ -44,6 +44,9 @@ class Invitation extends Model
     protected function casts(): array
     {
         return [
+            'company_id' => 'integer',
+            'department_id' => 'integer',
+            'invited_by' => 'integer',
             'role' => CompanyRole::class,
             'expires_at' => 'datetime',
             'accepted_at' => 'datetime',

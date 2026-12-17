@@ -39,7 +39,7 @@ class CurrentCompany
 
     public function id(): ?int
     {
-        return $this->company?->id;
+        return $this->company ? (int) $this->company->id : null;
     }
 
     public function membership(): ?Membership

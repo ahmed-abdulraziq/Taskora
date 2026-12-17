@@ -29,6 +29,7 @@ class SocialAccount extends Model
     protected function casts(): array
     {
         return [
+            'user_id' => 'integer',
             'provider' => SocialProvider::class,
             'last_used_at' => 'datetime',
         ];

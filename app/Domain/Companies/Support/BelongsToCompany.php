@@ -23,18 +23,19 @@ trait BelongsToCompany
     {
         static::addGlobalScope(new CompanyScope);
 
-        static::creating(function (Model $model) {
-            $current = app(CurrentCompany::class);
-
-            if (! $model->getAttribute('company_id') && $current->check()) {
-                $model->setAttribute('company_id', $current->id());
-            }
-        });
-
+        // "saving" runs before "creating", so the company is filled in here.
         static::saving(function (Model $model) {
             $current = app(CurrentCompany::class);
 
-            if ($current->check() && (int) $model->getAttribute('company_id') !== $current->id()) {
+            if (! $current->check()) {
+                return;
+            }
+
+            if (! $model->getAttribute('company_id')) {
+                $model->setAttribute('company_id', $current->id());
+            }
+
+            if ((int) $model->getAttribute('company_id') !== $current->id()) {
                 throw new LogicException('Refusing to save '.$model::class.' into another company.');
             }
         });

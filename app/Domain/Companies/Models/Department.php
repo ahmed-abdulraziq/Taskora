@@ -31,6 +31,15 @@ class Department extends Model
 
     protected $fillable = ['company_id', 'parent_id', 'head_user_id', 'name'];
 
+    protected function casts(): array
+    {
+        return [
+            'company_id' => 'integer',
+            'parent_id' => 'integer',
+            'head_user_id' => 'integer',
+        ];
+    }
+
     /**
      * @return BelongsTo<Department, $this>
      */
