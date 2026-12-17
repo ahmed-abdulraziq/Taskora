@@ -185,6 +185,49 @@ dashboard cards on `/acme/dashboard`.
   are cached for 10 minutes and refresh whenever a task, project or time
   entry changes.
 
+## Files and permissions
+
+Pages: `/acme/files` (the library; `?folder=12&file=34` opens a folder and
+a file's details), `/acme/files/admin` (Owners and Admins) and
+`/shared/{token}` (links sent to people outside the company).
+
+- **Folders.** Company files, one folder per department, one per project
+  and "My files" for each person are created on first use. Inside them,
+  anyone with Edit can add folders and upload (drag and drop works).
+  Uploading a file with a name that already exists adds a new version;
+  any older version can be made current again.
+- **Access levels.** View, Comment, Edit, Manage. Defaults come from where
+  the folder is: everyone views Company files and Owners and Admins manage
+  them; department members edit their department's folder and its head
+  manages it; project members get their project role (Lead → Manage,
+  Member → Edit, Viewer → View; archived projects are read-only); "My
+  files" belongs to its owner. Folders inherit from their parent, and
+  shares add access on top.
+- **Locked folders.** Locking a folder or file cuts what it inherits: only
+  the people it is shared with can open it. The Owner sees locked items
+  they can't open and can take access back; that goes to the audit log.
+- **Sharing.** Share with a member, a Guest (View or Comment only) or an
+  email outside the company, with an optional end date and with or without
+  downloads. Outside links need no account and can be turned off for the
+  whole company in File administration. People without access can ask for
+  it; the request shows under Approvals for whoever manages the item.
+- **Trash.** Deleted items stay in the trash for 30 days
+  (`TASKORA_FILE_TRASH_DAYS`), then `files:prune` (daily at 03:00) deletes
+  them and removes expired shares.
+- **Access log.** Every view, download, upload, share and change is logged
+  and can't be edited. Owners and Admins filter it by person, folder,
+  action and dates, and export it as CSV.
+- **Leaving.** When a member leaves, their shares go and their "My files"
+  move to their manager (or department head, or an Owner). A Guest removed
+  from a project loses what was shared with them inside it.
+- **Task attachments.** Files added in the task drawer go to a folder named
+  after the task inside the project's folder, so the project's access
+  applies.
+- **Storage.** Files go to the `local` disk by default. For production set
+  `TASKORA_FILES_DISK` to an S3-compatible disk (Cloudflare R2 works);
+  downloads use links that expire after 5 minutes. Uploads count towards
+  the plan's storage limit.
+
 ## Sign in with Google and Microsoft
 
 Each button appears only when its keys are in `.env`, so nothing breaks
@@ -291,19 +334,38 @@ Time tracking (all need a token and `X-Company`):
 | POST            | `/api/v1/timesheets/{id}/reopen`                | Reopen a reviewed week (Owners and Admins)     |
 | GET             | `/api/v1/dashboard`                             | The dashboard numbers (`project_id`, `months`) |
 
+Files (all need a token and `X-Company`; `{type}` is `folder` or `file`):
+
+| Method           | Path                                                            | What it does                                             |
+| ---------------- | --------------------------------------------------------------- | -------------------------------------------------------- |
+| GET              | `/api/v1/files/tree`                                            | Your top folders and what is shared with you             |
+| GET/POST         | `/api/v1/files`                                                 | Search (`q`, `type`) / upload (`folder_id` or `task_id`) |
+| GET/PATCH/DELETE | `/api/v1/files/{id}`                                            | One file with versions / rename or move / trash          |
+| GET              | `/api/v1/files/{id}/download`                                   | A download link that expires in 5 minutes                |
+| POST             | `/api/v1/files/{id}/versions/{version}/restore`                 | Make an older version current                            |
+| GET/PATCH/DELETE | `/api/v1/folders/{id}`, POST `/api/v1/folders`                  | Folder contents / rename or move / trash / create        |
+| GET              | `/api/v1/files/trash`                                           | Your trash                                               |
+| POST/DELETE      | `/api/v1/trash/{type}/{id}/restore`, `.../{id}`                 | Restore / delete forever                                 |
+| POST/DELETE      | `/api/v1/items/{type}/{id}/shares`, `/shares/{id}`              | Share / remove a share                                   |
+| POST             | `/api/v1/items/{type}/{id}/restrict`, `.../reclaim`             | Lock or unlock / take back access (Owner)                |
+| GET/POST         | `/api/v1/access-requests`, `/items/{type}/{id}/access-requests` | Requests waiting for you / ask for access                |
+| POST             | `/api/v1/access-requests/{id}/approve`, `.../reject`            | Decide a request                                         |
+| GET              | `/api/v1/files/activity`                                        | The access log (Owners and Admins)                       |
+| GET              | `/api/v1/tasks/{task}/attachments`                              | A task's attachments                                     |
+
 Send `Authorization: Bearer <token>` and `Accept-Language: ar` or `en`.
 Company endpoints take the company's slug in `X-Company`.
 
 ## Scripts
 
-| Command                     | What it does                                                    |
-| --------------------------- | --------------------------------------------------------------- |
-| `composer dev`              | Laravel server, queue, logs and Vite together (outside Laragon) |
-| `npm run dev`               | Vite dev server                                                 |
-| `php artisan schedule:work` | Runs the scheduler (timesheet reminders, long timer alerts)     |
-| `npm run build`             | Production build of the frontend                                |
-| `php artisan test`          | Pest + PHPUnit tests                                            |
-| `npm test`                  | Vitest tests                                                    |
-| `npm run check`             | Format, lint (incl. the translation rule)                       |
-| `npm run check:rtl`         | Physical left/right utility check                               |
-| `composer ci:check`         | Everything CI runs                                              |
+| Command                     | What it does                                                                    |
+| --------------------------- | ------------------------------------------------------------------------------- |
+| `composer dev`              | Laravel server, queue, logs and Vite together (outside Laragon)                 |
+| `npm run dev`               | Vite dev server                                                                 |
+| `php artisan schedule:work` | Runs the scheduler (timesheet reminders, long timer alerts, file trash cleanup) |
+| `npm run build`             | Production build of the frontend                                                |
+| `php artisan test`          | Pest + PHPUnit tests                                                            |
+| `npm test`                  | Vitest tests                                                                    |
+| `npm run check`             | Format, lint (incl. the translation rule)                                       |
+| `npm run check:rtl`         | Physical left/right utility check                                               |
+| `composer ci:check`         | Everything CI runs                                                              |

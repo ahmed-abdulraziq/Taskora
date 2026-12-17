@@ -1,5 +1,6 @@
 <?php
 
+use App\Domain\Files\Actions\FileLifecycle;
 use App\Domain\TimeTracking\Actions\NotifyLongRunningTimers;
 use App\Domain\TimeTracking\Actions\RemindTimesheets;
 use Illuminate\Foundation\Inspiring;
@@ -18,5 +19,11 @@ Artisan::command('time:remind-timesheets', function (RemindTimesheets $remind) {
     $this->info('Reminded '.$remind->handle().' people to submit their timesheet.');
 })->purpose('Remind people to submit their week on the last work day');
 
+Artisan::command('files:prune', function (FileLifecycle $files) {
+    $done = $files->prune();
+    $this->info("Removed {$done['shares']} expired shares and {$done['purged']} items from the trash.");
+})->purpose('End expired file shares and empty trash older than 30 days');
+
+Schedule::command('files:prune')->dailyAt('03:00')->withoutOverlapping();
 Schedule::command('time:long-timers')->everyFifteenMinutes()->withoutOverlapping();
 Schedule::command('time:remind-timesheets')->hourly()->withoutOverlapping();

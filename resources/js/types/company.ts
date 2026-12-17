@@ -15,7 +15,8 @@ export type CompanyPermission =
     | 'teams.manage'
     | 'reports.view'
     | 'timesheets.manage'
-    | 'usage.view';
+    | 'usage.view'
+    | 'files.manage';
 
 export type CurrentCompany = {
     id: number;

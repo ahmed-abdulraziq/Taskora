@@ -51,4 +51,21 @@ return [
         'long_timer_hours' => (int) env('TASKORA_LONG_TIMER_HOURS', 12),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Files
+    |--------------------------------------------------------------------------
+    |
+    | The disk that keeps uploaded files (private: "local" on Laragon, an
+    | "r2" or "s3" disk in production), how long a download link works, and
+    | how long deleted files wait in the trash before they're gone for good.
+    |
+    */
+
+    'files' => [
+        'disk' => env('TASKORA_FILES_DISK', 'local'),
+        'link_minutes' => (int) env('TASKORA_FILE_LINK_MINUTES', 5),
+        'trash_days' => (int) env('TASKORA_FILE_TRASH_DAYS', 30),
+    ],
+
 ];

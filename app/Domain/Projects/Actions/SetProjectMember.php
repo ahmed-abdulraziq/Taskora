@@ -5,6 +5,7 @@ namespace App\Domain\Projects\Actions;
 use App\Domain\Companies\Enums\CompanyRole;
 use App\Domain\Companies\Enums\ProjectRole;
 use App\Domain\Companies\Models\Membership;
+use App\Domain\Files\Actions\FileLifecycle;
 use App\Domain\Projects\Models\Project;
 use Illuminate\Validation\ValidationException;
 
@@ -14,6 +15,8 @@ use Illuminate\Validation\ValidationException;
  */
 class SetProjectMember
 {
+    public function __construct(private FileLifecycle $files) {}
+
     public function handle(Project $project, int $userId, ProjectRole $role): void
     {
         $membership = Membership::query()
@@ -54,6 +57,17 @@ class SetProjectMember
         }
 
         $project->members()->detach($userId);
+
+        // A Guest's shares inside the project end with their place in it.
+        $isGuest = Membership::query()
+            ->where('company_id', $project->company_id)
+            ->where('user_id', $userId)
+            ->where('role', CompanyRole::Guest)
+            ->exists();
+
+        if ($isGuest) {
+            $this->files->guestLeftProject($project, $userId);
+        }
     }
 
     private function leadCount(Project $project): int

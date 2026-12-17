@@ -1,3 +1,4 @@
+import type { FileItem } from '@/types/files';
 export type ColorName =
     | 'gray'
     | 'red'
@@ -125,4 +126,5 @@ export type TaskDrawerData =
           candidates: { id: number; ref: string; title: string }[];
           canEdit: boolean;
           time: { logged_seconds: number; can_log: boolean };
+          attachments: FileItem[];
       };

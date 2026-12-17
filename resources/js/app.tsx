@@ -20,6 +20,7 @@ void createInertiaApp({
     layout: (name) => {
         switch (true) {
             case name === 'welcome':
+            case name === 'files/shared':
                 return null;
             case name.startsWith('auth/'):
             case name.startsWith('invitations/'):

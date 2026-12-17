@@ -1,8 +1,9 @@
-import { Head, router, useForm } from '@inertiajs/react';
-import { Check, Eye, RotateCcw, X } from 'lucide-react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
+import { Check, Eye, FolderOpen, RotateCcw, X } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ItemIcon } from '@/components/files/file-icon';
 import InputError from '@/components/input-error';
 import { PersonAvatar } from '@/components/projects/bits';
 import { TimesheetStatusBadge } from '@/components/time/status-badge';
@@ -22,8 +23,18 @@ import { Textarea } from '@/components/ui/textarea';
 import { formatDuration } from '@/lib/duration';
 import { dashboard as companyDashboard } from '@/routes/company';
 import { index } from '@/routes/approvals';
+import { index as filesIndex } from '@/routes/files';
+import {
+    approve as approveAccess,
+    reject as rejectAccess,
+} from '@/routes/files/requests';
 import { approve, reject, reopen } from '@/routes/timesheets';
-import type { Person, TimesheetGrid, TimesheetSummary } from '@/types';
+import type {
+    AccessRequestRow,
+    Person,
+    TimesheetGrid,
+    TimesheetSummary,
+} from '@/types';
 
 type Detail = TimesheetGrid & { id: number; user: Person };
 
@@ -31,6 +42,8 @@ type Props = {
     pending: TimesheetSummary[];
     recent: TimesheetSummary[];
     canReopen: boolean;
+    reviewsTime: boolean;
+    accessRequests: AccessRequestRow[];
     detail?: Detail | null;
 };
 
@@ -38,12 +51,15 @@ const KEEP = { preserveScroll: true, preserveState: true } as const;
 
 /**
  * Timesheet approval (T-210): the weeks waiting for this reviewer, a look
- * at one week's grid, and the weeks reviewed in the last 30 days.
+ * at one week's grid, and the weeks reviewed in the last 30 days. File
+ * access requests this person can decide show first (T-408).
  */
 export default function Approvals({
     pending,
     recent,
     canReopen,
+    reviewsTime,
+    accessRequests,
     detail,
 }: Props) {
     const { t } = useTranslation();
@@ -72,92 +88,106 @@ export default function Approvals({
                     </p>
                 </div>
 
-                <SheetList
-                    title={t('approvals.pending', { count: pending.length })}
-                    empty={t('approvals.nothingPending')}
-                    sheets={pending}
-                    actions={(sheet) => (
-                        <>
-                            <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => view(sheet)}
-                            >
-                                <Eye className="size-4" />
-                                {t('approvals.view')}
-                            </Button>
-                            <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() => setRejecting(sheet)}
-                            >
-                                <X className="size-4" />
-                                {t('approvals.reject')}
-                            </Button>
-                            <Button
-                                size="sm"
-                                onClick={() =>
-                                    router.post(
-                                        approve.url({ timesheet: sheet.id }),
-                                        {},
-                                        KEEP,
-                                    )
-                                }
-                            >
-                                <Check className="size-4" />
-                                {t('approvals.approve')}
-                            </Button>
-                        </>
-                    )}
-                />
-
-                {detail && (
-                    <section className="flex flex-col gap-3 rounded-2xl border bg-card p-5">
-                        <div className="flex flex-wrap items-center gap-2">
-                            <PersonAvatar person={detail.user} />
-                            <strong className="me-auto">
-                                {detail.user.name}
-                            </strong>
-                            <TimesheetStatusBadge status={detail.status} />
-                            <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => view(null)}
-                            >
-                                {t('common.close')}
-                            </Button>
-                        </div>
-                        <TimesheetTable sheet={detail} readOnly />
-                    </section>
+                {accessRequests.length > 0 && (
+                    <AccessRequests requests={accessRequests} />
                 )}
 
-                <SheetList
-                    title={t('approvals.recent')}
-                    empty={t('approvals.nothingRecent')}
-                    sheets={recent}
-                    actions={(sheet) => (
-                        <>
-                            <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => view(sheet)}
-                            >
-                                <Eye className="size-4" />
-                                {t('approvals.view')}
-                            </Button>
-                            {canReopen && (
-                                <Button
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={() => setReopening(sheet)}
-                                >
-                                    <RotateCcw className="size-4" />
-                                    {t('approvals.reopen')}
-                                </Button>
+                {reviewsTime && (
+                    <>
+                        <SheetList
+                            title={t('approvals.pending', {
+                                count: pending.length,
+                            })}
+                            empty={t('approvals.nothingPending')}
+                            sheets={pending}
+                            actions={(sheet) => (
+                                <>
+                                    <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        onClick={() => view(sheet)}
+                                    >
+                                        <Eye className="size-4" />
+                                        {t('approvals.view')}
+                                    </Button>
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={() => setRejecting(sheet)}
+                                    >
+                                        <X className="size-4" />
+                                        {t('approvals.reject')}
+                                    </Button>
+                                    <Button
+                                        size="sm"
+                                        onClick={() =>
+                                            router.post(
+                                                approve.url({
+                                                    timesheet: sheet.id,
+                                                }),
+                                                {},
+                                                KEEP,
+                                            )
+                                        }
+                                    >
+                                        <Check className="size-4" />
+                                        {t('approvals.approve')}
+                                    </Button>
+                                </>
                             )}
-                        </>
-                    )}
-                />
+                        />
+
+                        {detail && (
+                            <section className="flex flex-col gap-3 rounded-2xl border bg-card p-5">
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <PersonAvatar person={detail.user} />
+                                    <strong className="me-auto">
+                                        {detail.user.name}
+                                    </strong>
+                                    <TimesheetStatusBadge
+                                        status={detail.status}
+                                    />
+                                    <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        onClick={() => view(null)}
+                                    >
+                                        {t('common.close')}
+                                    </Button>
+                                </div>
+                                <TimesheetTable sheet={detail} readOnly />
+                            </section>
+                        )}
+
+                        <SheetList
+                            title={t('approvals.recent')}
+                            empty={t('approvals.nothingRecent')}
+                            sheets={recent}
+                            actions={(sheet) => (
+                                <>
+                                    <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        onClick={() => view(sheet)}
+                                    >
+                                        <Eye className="size-4" />
+                                        {t('approvals.view')}
+                                    </Button>
+                                    {canReopen && (
+                                        <Button
+                                            variant="outline"
+                                            size="sm"
+                                            onClick={() => setReopening(sheet)}
+                                        >
+                                            <RotateCcw className="size-4" />
+                                            {t('approvals.reopen')}
+                                        </Button>
+                                    )}
+                                </>
+                            )}
+                        />
+                    </>
+                )}
             </div>
 
             <NoteDialog
@@ -180,6 +210,106 @@ export default function Approvals({
                 url={(id) => reopen.url({ timesheet: id })}
             />
         </>
+    );
+}
+
+function AccessRequests({ requests }: { requests: AccessRequestRow[] }) {
+    const { t } = useTranslation();
+
+    const decide = (url: string) => router.post(url, {}, KEEP);
+
+    return (
+        <section className="rounded-2xl border bg-card">
+            <h2 className="border-b px-4 py-3 text-base font-semibold">
+                {t('approvals.accessRequests', { count: requests.length })}
+            </h2>
+            <ul className="divide-y">
+                {requests.map((request) => (
+                    <li
+                        key={request.id}
+                        className="flex flex-wrap items-center gap-3 px-4 py-3"
+                    >
+                        <PersonAvatar person={request.person} />
+                        <div className="me-auto min-w-0">
+                            <p className="truncate font-medium">
+                                {t('approvals.accessWants', {
+                                    name: request.person.name,
+                                    level: t(`files.levels.${request.level}`),
+                                })}
+                            </p>
+                            {request.item && (
+                                <p className="flex items-center gap-1.5 truncate text-sm text-muted-foreground">
+                                    <ItemIcon
+                                        item={request.item}
+                                        className="size-4"
+                                    />
+                                    <span dir="auto">{request.item.name}</span>
+                                </p>
+                            )}
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                            {request.item && (
+                                <Button variant="ghost" size="sm" asChild>
+                                    <Link
+                                        href={filesIndex.url(undefined, {
+                                            query:
+                                                request.item.type === 'folder'
+                                                    ? {
+                                                          folder: request.item
+                                                              .id,
+                                                      }
+                                                    : {
+                                                          folder: request.item
+                                                              .folder_id,
+                                                          file: request.item.id,
+                                                      },
+                                        })}
+                                    >
+                                        <FolderOpen className="size-4" />
+                                        {t('files.open')}
+                                    </Link>
+                                </Button>
+                            )}
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() =>
+                                    decide(
+                                        rejectAccess.url({
+                                            accessRequest: request.id,
+                                        }),
+                                    )
+                                }
+                            >
+                                <X className="size-4" />
+                                {t('approvals.reject')}
+                            </Button>
+                            <Button
+                                size="sm"
+                                onClick={() =>
+                                    decide(
+                                        approveAccess.url({
+                                            accessRequest: request.id,
+                                        }),
+                                    )
+                                }
+                            >
+                                <Check className="size-4" />
+                                {t('approvals.approve')}
+                            </Button>
+                        </div>
+                        {request.message && (
+                            <p
+                                className="w-full text-sm text-muted-foreground"
+                                dir="auto"
+                            >
+                                {request.message}
+                            </p>
+                        )}
+                    </li>
+                ))}
+            </ul>
+        </section>
     );
 }
 

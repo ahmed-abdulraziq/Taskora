@@ -2,6 +2,7 @@
 
 namespace App\Http\Presenters;
 
+use App\Domain\Files\Queries\TaskAttachments;
 use App\Domain\Projects\Support\ProjectAccess;
 use App\Domain\Tasks\Models\Task;
 use App\Http\Resources\V1\LabelResource;
@@ -18,7 +19,11 @@ use Illuminate\Support\Facades\Gate;
  */
 class TaskDrawer
 {
-    public function __construct(private ProjectAccess $access, private TimeTrackerPage $timePage) {}
+    public function __construct(
+        private ProjectAccess $access,
+        private TimeTrackerPage $timePage,
+        private TaskAttachments $attachments,
+    ) {}
 
     /**
      * @return array<string, mixed>|null
@@ -71,6 +76,8 @@ class TaskDrawer
                 ->get(['id', 'number', 'title'])
                 ->map(fn (Task $t) => ['id' => $t->id, 'ref' => $project->key.'-'.$t->number, 'title' => $t->title]),
             'canEdit' => $this->access->canEdit($user, $project),
+            // Files on the task, kept in the project's folder (T-115).
+            'attachments' => $this->attachments->for($task, $user),
             // Estimate against time logged, and whether this user can track
             // time on the task (T-202).
             'time' => [

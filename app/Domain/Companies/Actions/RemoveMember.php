@@ -4,15 +4,19 @@ namespace App\Domain\Companies\Actions;
 
 use App\Domain\Companies\Enums\CompanyRole;
 use App\Domain\Companies\Models\Membership;
+use App\Domain\Files\Actions\FileLifecycle;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
  * Takes someone out of a company: removed by someone who outranks them, or
  * leaving by themselves. A company always keeps at least one Owner.
+ * Their file shares end, and their My files go to their manager.
  */
 class RemoveMember
 {
+    public function __construct(private FileLifecycle $files) {}
+
     public function handle(Membership $member, Membership $actor): void
     {
         $leaving = $member->is($actor);
@@ -24,6 +28,8 @@ class RemoveMember
         if ($member->role === CompanyRole::Owner && $member->company->ownerCount() <= 1) {
             throw ValidationException::withMessages(['member' => __('companies.errors.last_owner')]);
         }
+
+        $this->files->memberLeaving($member);
 
         DB::transaction(function () use ($member) {
             Membership::query()
