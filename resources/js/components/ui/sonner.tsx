@@ -1,9 +1,11 @@
 import { useFlashToast } from '@/hooks/use-flash-toast';
 import { useAppearance } from '@/hooks/use-appearance';
+import { useLocale } from '@/hooks/use-locale';
 import { Toaster as Sonner, type ToasterProps } from 'sonner';
 
 function Toaster({ ...props }: ToasterProps) {
     const { appearance } = useAppearance();
+    const { direction } = useLocale();
 
     useFlashToast();
 
@@ -11,7 +13,8 @@ function Toaster({ ...props }: ToasterProps) {
         <Sonner
             theme={appearance}
             className="toaster group"
-            position="bottom-right"
+            dir={direction}
+            position={direction === 'rtl' ? 'bottom-left' : 'bottom-right'}
             style={
                 {
                     '--normal-bg': 'var(--popover)',
