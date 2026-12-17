@@ -18,7 +18,7 @@ class UpdateCompany
      */
     public function handle(Company $company, array $data): Company
     {
-        $fields = Arr::only($data, ['name', 'domain', 'industry', 'size', 'country', 'timezone', 'locale', 'work_week']);
+        $fields = Arr::only($data, ['name', 'domain', 'industry', 'size', 'country', 'timezone', 'locale', 'work_week', 'week_starts_on']);
 
         if (array_key_exists('domain', $fields) && $fields['domain'] !== $company->domain) {
             $company->domain_verified_at = null;

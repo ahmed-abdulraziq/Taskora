@@ -25,5 +25,7 @@ enum CompanyPermission: string
     case DeleteProjects = 'projects.delete';
     case ManageTeams = 'teams.manage';
     case ViewReports = 'reports.view';
+    // See everyone's time, approve any timesheet and reopen approved weeks.
+    case ManageTimesheets = 'timesheets.manage';
     case ViewUsage = 'usage.view';
 }

@@ -24,6 +24,7 @@ type Props = {
         timezone: string;
         locale: string;
         work_week: number[] | null;
+        week_starts_on: number;
     };
     usage: Record<
         'members' | 'departments' | 'projects' | 'storage_mb',
@@ -34,6 +35,12 @@ type Props = {
 
 // Saturday first: the usual week start in Egypt and the Gulf.
 const DAYS = [6, 7, 1, 2, 3, 4, 5];
+// Where timesheet weeks begin: [value saved (0 = Sunday), day label].
+const WEEK_STARTS = [
+    [6, 6],
+    [0, 7],
+    [1, 1],
+] as const;
 const SIZES = ['1-10', '11-50', '51-200', '201-500', '500+'];
 
 const USAGE_LABELS = {
@@ -180,6 +187,25 @@ export default function CompanySettings({ company, usage, timezones }: Props) {
                                             </option>
                                         ))}
                                     </NativeSelect>
+                                </div>
+                                <div className="grid gap-2">
+                                    <Label htmlFor="week_starts_on">
+                                        {t('company.weekStartsOn')}
+                                    </Label>
+                                    <NativeSelect
+                                        id="week_starts_on"
+                                        name="week_starts_on"
+                                        defaultValue={company.week_starts_on}
+                                    >
+                                        {WEEK_STARTS.map(([value, day]) => (
+                                            <option key={value} value={value}>
+                                                {t(`company.days.${day}`)}
+                                            </option>
+                                        ))}
+                                    </NativeSelect>
+                                    <InputError
+                                        message={errors.week_starts_on}
+                                    />
                                 </div>
                             </div>
 

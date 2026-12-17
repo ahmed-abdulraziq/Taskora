@@ -33,6 +33,7 @@ import {
     TypeIcon,
 } from '@/components/projects/bits';
 import { NewTaskDialog } from '@/components/projects/new-task-dialog';
+import { TimerButton } from '@/components/time/timer-button';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -44,7 +45,7 @@ import { complete, reorder } from '@/routes/tasks';
 import type { Project, Task, TaskPriority } from '@/types';
 import { TASK_FILTERS, TASK_SORTS } from '@/lib/task-options';
 
-type Filter = 'all' | 'open' | 'done' | 'overdue';
+type Filter = (typeof TASK_FILTERS)[number];
 type Sort = 'manual' | 'due' | 'priority' | 'title';
 
 const PRIORITY_RANK: Record<TaskPriority, number> = {
@@ -64,6 +65,20 @@ function matches(task: Task, filter: Filter, query: string): boolean {
     }
 
     if (filter === 'overdue' && !task.is_overdue) {
+        return false;
+    }
+
+    const category = task.status?.category;
+
+    if (
+        filter === 'ongoing' &&
+        category !== 'todo' &&
+        category !== 'in_progress'
+    ) {
+        return false;
+    }
+
+    if (filter === 'review' && category !== 'review') {
         return false;
     }
 
@@ -101,11 +116,13 @@ export function TaskRow({
     canEdit,
     sortable = false,
     showProject: withProject = false,
+    showTimer = false,
 }: {
     task: Task;
     canEdit: boolean;
     sortable?: boolean;
     showProject?: boolean;
+    showTimer?: boolean;
 }) {
     const { t } = useTranslation();
     const drawer = useTaskDrawer();
@@ -196,6 +213,11 @@ export function TaskRow({
                     </span>
                 </button>
             </td>
+            {showTimer && (
+                <td className="w-9 py-2 pe-2">
+                    {!task.is_done && <TimerButton taskId={task.id} compact />}
+                </td>
+            )}
             <td className="hidden py-2 pe-3 sm:table-cell">
                 <DueDate date={task.due_on} overdue={task.is_overdue} />
             </td>
@@ -283,7 +305,13 @@ export function SortableTaskRows({
     );
 }
 
-export function TaskTableHead({ first }: { first: ReactNode }) {
+export function TaskTableHead({
+    first,
+    timer = false,
+}: {
+    first: ReactNode;
+    timer?: boolean;
+}) {
     const { t } = useTranslation();
 
     return (
@@ -293,6 +321,11 @@ export function TaskTableHead({ first }: { first: ReactNode }) {
                     <span className="sr-only">{t('tasks.done')}</span>
                 </th>
                 <th className="py-2 pe-3 text-start font-medium">{first}</th>
+                {timer && (
+                    <th className="w-9 py-2 pe-2">
+                        <span className="sr-only">{t('time.timer')}</span>
+                    </th>
+                )}
                 <th className="hidden py-2 pe-3 text-start font-medium sm:table-cell">
                     {t('projects.columns.due')}
                 </th>
@@ -327,7 +360,17 @@ export function ProjectList({
 }) {
     const { t } = useTranslation();
     const [query, setQuery] = useState('');
-    const [filter, setFilter] = useState<Filter>('all');
+    // The dashboard's Overall tasks card links here with ?filter=review.
+    const [filter, setFilter] = useState<Filter>(() => {
+        const asked =
+            typeof window === 'undefined'
+                ? null
+                : new URLSearchParams(window.location.search).get('filter');
+
+        return (TASK_FILTERS as readonly string[]).includes(asked ?? '')
+            ? (asked as Filter)
+            : 'all';
+    });
     const [sort, setSort] = useState<Sort>('manual');
     const [collapsed, setCollapsed] = useState<Record<number, boolean>>({});
     const [newTaskOpen, setNewTaskOpen] = useState(false);

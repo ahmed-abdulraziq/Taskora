@@ -4,12 +4,14 @@ namespace App\Http\Controllers\Companies;
 
 use App\Domain\Companies\Models\Team;
 use App\Domain\Projects\Models\Project;
+use App\Domain\Reports\Queries\DashboardStats;
 use App\Http\Controllers\Controller;
 use App\Http\Presenters\ProjectList;
 use App\Http\Presenters\TaskDrawer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -29,14 +31,24 @@ class DashboardController extends Controller
     }
 
     /**
-     * The company dashboard. For now: the project list. The cards above it
-     * (Overall tasks, Project track, Project progress) come with time
-     * tracking.
+     * The company dashboard: the Overall tasks, Project track and Project
+     * progress cards, then the project list. ?track_project= and
+     * ?track_months= pick what the Project track card shows.
      */
-    public function show(Request $request, ProjectList $list, TaskDrawer $drawer): Response
+    public function show(Request $request, ProjectList $list, TaskDrawer $drawer, DashboardStats $stats): Response
     {
+        $filters = $request->validate([
+            'track_project' => ['nullable', 'integer'],
+            'track_months' => ['nullable', 'integer', Rule::in(DashboardStats::PERIODS)],
+        ]);
+
         return Inertia::render('dashboard', [
             ...$list->for($request->user()),
+            'stats' => fn () => $stats->for(
+                $request->user(),
+                isset($filters['track_project']) ? (int) $filters['track_project'] : null,
+                (int) ($filters['track_months'] ?? 6),
+            ),
             'canCreate' => Gate::allows('create', Project::class),
             'teams' => fn () => Team::query()->orderBy('name')->get(['id', 'name', 'color']),
             'drawer' => fn () => $drawer->forRequest($request),

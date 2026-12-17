@@ -18,7 +18,6 @@ it('shows a placeholder for each main-menu section that is not built yet', funct
             ->where('currentCompany.slug', $company->slug));
 })->with([
     ['calendar.index', 'calendar'],
-    ['time.index', 'time'],
 ]);
 
 it('keeps the main-menu sections behind sign-in', function () {

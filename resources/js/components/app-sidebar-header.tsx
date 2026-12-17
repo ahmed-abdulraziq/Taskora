@@ -1,5 +1,6 @@
 import { Breadcrumbs } from '@/components/breadcrumbs';
 import { LanguageSwitcher } from '@/components/language-switcher';
+import { TimerWidget } from '@/components/time/timer-widget';
 import { SidebarTrigger } from '@/components/ui/sidebar';
 import type { BreadcrumbItem as BreadcrumbItemType } from '@/types';
 
@@ -14,6 +15,7 @@ export function AppSidebarHeader({
                 <SidebarTrigger className="-ms-1 rtl:-scale-x-100" />
                 <Breadcrumbs breadcrumbs={breadcrumbs} />
             </div>
+            <TimerWidget />
             <LanguageSwitcher variant="ghost" />
         </header>
     );

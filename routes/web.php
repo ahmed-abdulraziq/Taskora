@@ -13,6 +13,9 @@ use App\Http\Controllers\Projects\MyTasksController;
 use App\Http\Controllers\Projects\ProjectController;
 use App\Http\Controllers\Projects\ProjectSettingsController;
 use App\Http\Controllers\Projects\TaskController;
+use App\Http\Controllers\Time\ApprovalController;
+use App\Http\Controllers\Time\TimeEntryController;
+use App\Http\Controllers\Time\TimeTrackerController;
 use App\Http\Middleware\SetCurrentCompany;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Features;
@@ -134,7 +137,22 @@ Route::prefix('{company}')
 
         Route::get('my-tasks', MyTasksController::class)->name('my-tasks.index');
 
+        // Time tracking: the timer, entries, the weekly timesheet and its approval.
+        Route::get('time-tracker', [TimeTrackerController::class, 'show'])->name('time.index');
+        Route::get('time-tracker/export', [TimeTrackerController::class, 'export'])->name('time.export');
+        Route::post('time/timer', [TimeEntryController::class, 'start'])->name('time.timer.start');
+        Route::delete('time/timer', [TimeEntryController::class, 'stop'])->name('time.timer.stop');
+        Route::post('time/entries', [TimeEntryController::class, 'store'])->name('time.entries.store');
+        Route::patch('time/entries/{timeEntry}', [TimeEntryController::class, 'update'])->name('time.entries.update');
+        Route::delete('time/entries/{timeEntry}', [TimeEntryController::class, 'destroy'])->name('time.entries.destroy');
+        Route::put('time/timesheet/cell', [TimeEntryController::class, 'cell'])->name('time.timesheet.cell');
+        Route::post('time/timesheet/submit', [TimeEntryController::class, 'submit'])->name('time.timesheet.submit');
+
+        Route::get('approvals', [ApprovalController::class, 'index'])->name('approvals.index');
+        Route::post('timesheets/{timesheet}/approve', [ApprovalController::class, 'approve'])->name('timesheets.approve');
+        Route::post('timesheets/{timesheet}/reject', [ApprovalController::class, 'reject'])->name('timesheets.reject');
+        Route::post('timesheets/{timesheet}/reopen', [ApprovalController::class, 'reopen'])->name('timesheets.reopen');
+
         // Placeholders for the main menu; each one is built in a later phase.
         Route::inertia('calendar', 'coming-soon', ['section' => 'calendar'])->name('calendar.index');
-        Route::inertia('time-tracker', 'coming-soon', ['section' => 'time'])->name('time.index');
     });

@@ -1,6 +1,7 @@
 <?php
 
 use App\Domain\Companies\Enums\CompanyRole;
+use App\Domain\Companies\Enums\ProjectRole;
 use App\Domain\Companies\Models\Company;
 use App\Domain\Companies\Support\CurrentCompany;
 use App\Domain\Projects\Actions\CreateProject;
@@ -24,7 +25,7 @@ use Tests\TestCase;
 
 pest()->extend(TestCase::class)
     ->use(RefreshDatabase::class)
-    ->in('Feature/Api', 'Feature/Localization', 'Feature/Domain', 'Feature/Companies', 'Feature/Identity', 'Feature/Projects');
+    ->in('Feature/Api', 'Feature/Localization', 'Feature/Domain', 'Feature/Companies', 'Feature/Identity', 'Feature/Projects', 'Feature/Time');
 
 /*
 |--------------------------------------------------------------------------
@@ -93,4 +94,24 @@ function makeTask(Project $project, User $creator, array $data = []): Task
         'title' => 'Build the thing',
         ...$data,
     ]));
+}
+
+/**
+ * Adds a company member to a project with the given project role.
+ */
+function addToProject(Project $project, User $user, ProjectRole $role = ProjectRole::Member): User
+{
+    $project->members()->attach($user->id, ['role' => $role->value]);
+
+    return $user;
+}
+
+/**
+ * Headers for an API call inside a company.
+ *
+ * @return array<string, string>
+ */
+function companyHeaders(Company $company): array
+{
+    return ['X-Company' => $company->slug, 'Accept' => 'application/json'];
 }

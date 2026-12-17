@@ -1,4 +1,4 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
 import { NavProjects } from '@/components/nav-projects';
@@ -25,7 +25,8 @@ const COMPANY_MENU = 'nav.company';
 export function AppSidebar() {
     const { direction } = useLocale();
     const { company } = useCompany();
-    const items = mainNavItems(company);
+    const { approvals } = usePage().props;
+    const items = mainNavItems(company, approvals);
     const adminItems = companyNavItems(company);
 
     return (

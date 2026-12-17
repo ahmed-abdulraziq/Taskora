@@ -5,6 +5,7 @@ import type {
     SocialProviderOption,
 } from '@/types/company';
 import type { ProjectSummary } from '@/types/projects';
+import type { ApprovalsBadge, TimerState } from '@/types/time';
 
 declare module 'react' {
     interface InputHTMLAttributes<T> {
@@ -23,6 +24,8 @@ declare module '@inertiajs/core' {
             projects: ProjectSummary[];
             socialProviders: SocialProviderOption[];
             turnstileSiteKey: string | null;
+            timer: TimerState | null;
+            approvals: ApprovalsBadge | null;
             [key: string]: unknown;
         };
     }

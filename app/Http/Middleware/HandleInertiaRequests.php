@@ -7,6 +7,9 @@ use App\Domain\Identity\Enums\SocialProvider;
 use App\Domain\Projects\Models\Project;
 use App\Domain\Projects\Support\ProjectAccess;
 use App\Domain\Shared\Enums\Locale;
+use App\Domain\TimeTracking\Queries\ApprovalQueue;
+use App\Domain\TimeTracking\Support\Approvers;
+use App\Http\Presenters\TimerState;
 use App\Rules\Turnstile;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -59,6 +62,11 @@ class HandleInertiaRequests extends Middleware
                 ->all() ?? [],
             // The sidebar's project list: active projects the user can see.
             'projects' => fn () => $this->sidebarProjects($request),
+            // The running timer, shown at the top of every company page.
+            'timer' => fn () => app(TimerState::class)->for($request->user()),
+            // Timesheets waiting for this user's approval; null when they
+            // review nobody (no Approvals menu item).
+            'approvals' => fn () => $this->approvals($request),
             'socialProviders' => fn () => array_map(
                 fn (SocialProvider $p) => ['key' => $p->value, 'label' => $p->label()],
                 SocialProvider::enabled(),
@@ -88,6 +96,20 @@ class HandleInertiaRequests extends Middleware
             ->map(fn (Project $p) => ['key' => $p->key, 'name' => $p->name, 'color' => $p->color, 'icon' => $p->icon])
             ->values()
             ->all();
+    }
+
+    /**
+     * @return array{pending: int}|null
+     */
+    private function approvals(Request $request): ?array
+    {
+        $user = $request->user();
+
+        if (! $user || ! app(CurrentCompany::class)->check() || ! app(Approvers::class)->reviewsAnyone($user)) {
+            return null;
+        }
+
+        return ['pending' => app(ApprovalQueue::class)->pendingCount($user)];
     }
 
     /**

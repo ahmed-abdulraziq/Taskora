@@ -8,6 +8,7 @@ use App\Http\Resources\V1\LabelResource;
 use App\Http\Resources\V1\TaskResource;
 use App\Http\Resources\V1\TaskStatusResource;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 
 /**
  * The task drawer opens on any task page when the URL has ?task=VTX-123,
@@ -17,7 +18,7 @@ use Illuminate\Http\Request;
  */
 class TaskDrawer
 {
-    public function __construct(private ProjectAccess $access) {}
+    public function __construct(private ProjectAccess $access, private TimeTrackerPage $timePage) {}
 
     /**
      * @return array<string, mixed>|null
@@ -70,6 +71,12 @@ class TaskDrawer
                 ->get(['id', 'number', 'title'])
                 ->map(fn (Task $t) => ['id' => $t->id, 'ref' => $project->key.'-'.$t->number, 'title' => $t->title]),
             'canEdit' => $this->access->canEdit($user, $project),
+            // Estimate against time logged, and whether this user can track
+            // time on the task (T-202).
+            'time' => [
+                'logged_seconds' => $this->timePage->loggedSeconds($task->id),
+                'can_log' => Gate::forUser($user)->allows('logTime', $task),
+            ],
         ];
     }
 }

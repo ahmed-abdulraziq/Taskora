@@ -6,6 +6,8 @@ use App\Domain\Companies\Enums\CompanyRole;
 use App\Domain\Companies\Enums\MemberStatus;
 use App\Domain\Projects\Models\Project;
 use App\Domain\Tasks\Models\Task;
+use App\Domain\TimeTracking\Models\TimeEntry;
+use App\Domain\TimeTracking\Models\Timesheet;
 use App\Models\User;
 use Database\Factories\CompanyFactory;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
@@ -36,6 +38,7 @@ use Illuminate\Validation\ValidationException;
  * @property string $timezone
  * @property string $locale
  * @property list<int>|null $work_week
+ * @property int $week_starts_on 0 = Sunday ... 6 = Saturday
  * @property array<string, mixed>|null $settings
  * @property int|null $plan_limit_id
  * @property array<string, int>|null $limit_overrides
@@ -54,7 +57,7 @@ class Company extends Model
 
     protected $fillable = [
         'name', 'slug', 'logo_path', 'domain', 'industry', 'size', 'country',
-        'timezone', 'locale', 'work_week', 'settings', 'created_by',
+        'timezone', 'locale', 'work_week', 'week_starts_on', 'settings', 'created_by',
     ];
 
     protected $appends = ['logo_url'];
@@ -64,6 +67,7 @@ class Company extends Model
         return [
             'domain_verified_at' => 'datetime',
             'work_week' => 'array',
+            'week_starts_on' => 'integer',
             'settings' => 'array',
             'limit_overrides' => 'array',
         ];
@@ -153,6 +157,24 @@ class Company extends Model
     public function tasks(): HasMany
     {
         return $this->hasMany(Task::class);
+    }
+
+    /**
+     * Named for the {timeEntry} route parameter.
+     *
+     * @return HasMany<TimeEntry, $this>
+     */
+    public function timeEntries(): HasMany
+    {
+        return $this->hasMany(TimeEntry::class);
+    }
+
+    /**
+     * @return HasMany<Timesheet, $this>
+     */
+    public function timesheets(): HasMany
+    {
+        return $this->hasMany(Timesheet::class);
     }
 
     /**

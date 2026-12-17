@@ -1,13 +1,16 @@
 <?php
 
+use App\Http\Controllers\Api\V1\ApprovalController;
 use App\Http\Controllers\Api\V1\AuthTokenController;
 use App\Http\Controllers\Api\V1\CompanyController;
+use App\Http\Controllers\Api\V1\DashboardController;
 use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\MemberController;
 use App\Http\Controllers\Api\V1\ProjectController;
 use App\Http\Controllers\Api\V1\ProjectSetupController;
 use App\Http\Controllers\Api\V1\TaskController;
 use App\Http\Controllers\Api\V1\TeamController;
+use App\Http\Controllers\Api\V1\TimeController;
 use App\Http\Middleware\SetCurrentCompany;
 use Illuminate\Support\Facades\Route;
 
@@ -87,6 +90,26 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
             Route::post('tasks/{task}/move', [TaskController::class, 'move'])->name('tasks.move');
             Route::post('tasks/{task}/complete', [TaskController::class, 'complete'])->name('tasks.complete');
             Route::post('tasks/{task}/dependencies', [TaskController::class, 'addDependency'])->name('tasks.dependencies.store');
+
+            Route::get('dashboard', DashboardController::class)->name('dashboard');
+
+            // Time tracking.
+            Route::get('timer', [TimeController::class, 'timer'])->name('timer.show');
+            Route::post('timer', [TimeController::class, 'start'])->name('timer.start');
+            Route::delete('timer', [TimeController::class, 'stop'])->name('timer.stop');
+            Route::get('time-entries', [TimeController::class, 'index'])->name('time-entries.index');
+            Route::post('time-entries', [TimeController::class, 'store'])->name('time-entries.store');
+            Route::patch('time-entries/{timeEntry}', [TimeController::class, 'update'])->name('time-entries.update');
+            Route::delete('time-entries/{timeEntry}', [TimeController::class, 'destroy'])->name('time-entries.destroy');
+            Route::get('timesheet', [TimeController::class, 'week'])->name('timesheet.show');
+            Route::put('timesheet/cells', [TimeController::class, 'cell'])->name('timesheet.cell');
+            Route::post('timesheet/submit', [TimeController::class, 'submit'])->name('timesheet.submit');
+            Route::get('time-reports', [TimeController::class, 'report'])->name('time-reports.show');
+
+            Route::get('approvals', [ApprovalController::class, 'index'])->name('approvals.index');
+            Route::post('timesheets/{timesheet}/approve', [ApprovalController::class, 'approve'])->name('timesheets.approve');
+            Route::post('timesheets/{timesheet}/reject', [ApprovalController::class, 'reject'])->name('timesheets.reject');
+            Route::post('timesheets/{timesheet}/reopen', [ApprovalController::class, 'reopen'])->name('timesheets.reopen');
         });
     });
 });

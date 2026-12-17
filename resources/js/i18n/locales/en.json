@@ -64,7 +64,8 @@
         "members": "Members",
         "departments": "Departments",
         "companySettings": "Company settings",
-        "allProjects": "All projects"
+        "allProjects": "All projects",
+        "approvals": "Approvals"
     },
     "welcome": {
         "title": "Welcome",
@@ -75,11 +76,43 @@
     "dashboard": {
         "title": "Dashboard",
         "greeting": "Hello, {{name}}",
-        "intro": "This is where your company's projects, tasks and time will show up.",
+        "intro": "Your company's tasks, progress and time at a glance.",
         "nextSteps": "Coming next",
         "stepCompanies": "Create your company and invite your team",
         "stepProjects": "Add projects and tasks",
-        "stepTime": "Track time on each task"
+        "stepTime": "Track time on each task",
+        "stats": {
+            "overall": "Overall tasks",
+            "acrossProjects": "Across {{count}} projects",
+            "ongoing": "Ongoing",
+            "review": "In review",
+            "done": "Done",
+            "viewDetails": "View task details",
+            "track": "Project track",
+            "period": "Period",
+            "months": "Last {{count}} months",
+            "project": "Project",
+            "completed": "Completed",
+            "created": "Created",
+            "monthTip": "{{month}}: {{completed}} completed, {{created}} created, {{hours}} h logged",
+            "changeHint": "Compared with the previous period",
+            "trend": {
+                "up": "{{count}} more tasks completed this month than last month.",
+                "down": "{{count}} fewer tasks completed this month than last month.",
+                "same": "As many tasks completed this month as last month.",
+                "up_one": "1 more task completed this month than last month.",
+                "down_one": "1 fewer task completed this month than last month."
+            },
+            "progress": "Project progress",
+            "performing": "Average progress",
+            "onTime": "Finished on time (last 30 days)",
+            "progressTrend": {
+                "up": "Projects moved forward this week. Keep it up.",
+                "down": "Progress slipped this week. Check the tasks in review.",
+                "same": "No change in progress this week."
+            },
+            "acrossProjects_one": "Across 1 project"
+        }
     },
     "comingSoon": {
         "body": "This section is being built and will arrive in a later phase."
@@ -269,7 +302,8 @@
         },
         "size": "Company size",
         "langAr": "العربية",
-        "langEn": "English"
+        "langEn": "English",
+        "weekStartsOn": "Timesheet week starts on"
     },
     "members": {
         "title": "Members",
@@ -370,7 +404,9 @@
             "all": "All tasks",
             "open": "Open",
             "done": "Done",
-            "overdue": "Overdue"
+            "overdue": "Overdue",
+            "ongoing": "Ongoing",
+            "review": "In review"
         },
         "sorts": {
             "manual": "Manual order",
@@ -575,5 +611,90 @@
         "save": "Save",
         "delete": "Delete team",
         "confirmDelete": "Delete the team \"{{name}}\"? Its members stay in the company."
+    },
+    "approvals": {
+        "title": "Timesheet approvals",
+        "intro": "Review the weeks your team submitted, then approve them or send them back with a note.",
+        "pending": "Waiting for you ({{count}})",
+        "nothingPending": "Nothing waiting for your review.",
+        "recent": "Reviewed in the last 30 days",
+        "nothingRecent": "No weeks reviewed lately.",
+        "view": "View",
+        "approve": "Approve",
+        "reject": "Send back",
+        "reopen": "Reopen",
+        "billable": "{{hours}} billable",
+        "rejectTitle": "Send this week back",
+        "rejectHint": "Tell them what to fix. They will get your note by email.",
+        "reopenTitle": "Reopen this week",
+        "reopenHint": "The week goes back to draft so its owner can edit it. This is recorded in the audit log.",
+        "note": "Note",
+        "reason": "Reason (optional)"
+    },
+    "time": {
+        "title": "Time Tracker",
+        "intro": "Start a timer on a task, fill in your week and submit it for approval.",
+        "tabs": {
+            "week": "My week",
+            "report": "Report"
+        },
+        "addManual": "Add time",
+        "addManualHint": "Log time you spent without the timer.",
+        "task": "Task",
+        "day": "Day",
+        "duration": "Duration",
+        "durationPlaceholder": "1:30 or 1.5h or 90m",
+        "note": "Note",
+        "billable": "Billable",
+        "add": "Add",
+        "invalidDuration": "Enter a duration such as 1:30, 1.5h or 90m.",
+        "startTimer": "Start timer",
+        "stopTimer": "Stop timer",
+        "running": "Timer running",
+        "paused": "No timer running",
+        "timer": "Timer",
+        "estimate": "Estimate",
+        "logged": "Logged",
+        "estimateVsActual": "Estimate vs actual",
+        "noTasks": "No open tasks assigned to you yet.",
+        "pickTask": "Pick a task",
+        "weekOf": "Week of {{range}}",
+        "previousWeek": "Previous week",
+        "nextWeek": "Next week",
+        "exportCsv": "Export CSV",
+        "submit": "Submit week",
+        "confirmSubmit": "Submit this week for approval? You can't edit it while it is being reviewed.",
+        "sentBack": "{{name}} sent this week back:",
+        "lockedNote": {
+            "submitted": "This week is waiting for approval, so it can't be edited.",
+            "approved": "This week is approved and locked."
+        },
+        "status": {
+            "draft": "Draft",
+            "submitted": "Submitted",
+            "approved": "Approved",
+            "rejected": "Sent back"
+        },
+        "total": "Total",
+        "emptyWeek": "No time this week yet. Start a timer or add a row.",
+        "addRow": "Add a task row",
+        "cellLabel": "Time on {{task}}, {{day}}",
+        "entries": "Entries this week",
+        "noEntries": "No entries yet.",
+        "member": "Member",
+        "deleteEntry": "Delete entry",
+        "confirmDeleteEntry": "Delete this time entry?",
+        "from": "From",
+        "to": "To",
+        "project": "Project",
+        "allProjects": "All projects",
+        "allMembers": "Everyone",
+        "apply": "Apply",
+        "totalHours": "Total hours",
+        "billableHours": "Billable hours",
+        "byProject": "Hours by project",
+        "byMember": "Hours by member",
+        "difference": "Difference",
+        "reportEntries": "Entries in this period"
     }
 }

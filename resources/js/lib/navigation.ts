@@ -1,6 +1,7 @@
 import {
     Building2,
     CalendarDays,
+    ClipboardCheck,
     LayoutGrid,
     ListChecks,
     Network,
@@ -10,6 +11,7 @@ import {
     Users,
 } from 'lucide-react';
 import { dashboard } from '@/routes';
+import { index as approvals } from '@/routes/approvals';
 import { index as calendar } from '@/routes/calendar';
 import {
     dashboard as companyDashboard,
@@ -21,14 +23,23 @@ import { index as myTasks } from '@/routes/my-tasks';
 import { edit as settings } from '@/routes/profile';
 import { index as teams } from '@/routes/teams';
 import { index as time } from '@/routes/time';
-import type { CompanyPermission, CurrentCompany, NavItem } from '@/types';
+import type {
+    ApprovalsBadge,
+    CompanyPermission,
+    CurrentCompany,
+    NavItem,
+} from '@/types';
 
 /**
  * The sidebar's main menu, in the order of the UI prototype.
  * Titles are translation keys. Without a company, only the dashboard
- * (which leads to onboarding) and settings make sense.
+ * (which leads to onboarding) and settings make sense. Approvals shows
+ * for people who review someone's timesheets, with the number waiting.
  */
-export function mainNavItems(company: CurrentCompany | null): NavItem[] {
+export function mainNavItems(
+    company: CurrentCompany | null,
+    approvalsBadge: ApprovalsBadge | null = null,
+): NavItem[] {
     if (!company) {
         return [
             { title: 'nav.dashboard', href: dashboard(), icon: LayoutGrid },
@@ -42,6 +53,16 @@ export function mainNavItems(company: CurrentCompany | null): NavItem[] {
         { title: 'nav.calendar', href: calendar(), icon: CalendarDays },
         { title: 'nav.time', href: time(), icon: Timer },
         { title: 'nav.myTasks', href: myTasks(), icon: ListChecks },
+        ...(approvalsBadge
+            ? [
+                  {
+                      title: 'nav.approvals',
+                      href: approvals(),
+                      icon: ClipboardCheck,
+                      badge: approvalsBadge.pending,
+                  },
+              ]
+            : []),
         { title: 'nav.settings', href: settings(), icon: Settings },
     ];
 }

@@ -62,7 +62,7 @@ class CompanyController extends Controller
         Gate::authorize('update', $company);
 
         return Inertia::render('companies/settings', [
-            'company' => $company->only(['name', 'slug', 'logo_url', 'domain', 'industry', 'size', 'country', 'timezone', 'locale', 'work_week']),
+            'company' => $company->only(['name', 'slug', 'logo_url', 'domain', 'industry', 'size', 'country', 'timezone', 'locale', 'work_week', 'week_starts_on']),
             'usage' => Gate::allows('viewUsage', $company) ? $limits->usageFor($company) : null,
             'timezones' => \DateTimeZone::listIdentifiers(),
         ]);
@@ -76,6 +76,7 @@ class CompanyController extends Controller
             ...self::rules(),
             'work_week' => ['nullable', 'array', 'max:7'],
             'work_week.*' => ['integer', 'between:1,7', 'distinct'],
+            'week_starts_on' => ['nullable', 'integer', Rule::in([0, 1, 6])],
             'remove_logo' => ['nullable', 'boolean'],
         ]);
 

@@ -3,3 +3,4 @@ export type * from './company';
 export type * from './navigation';
 export type * from './ui';
 export type * from './projects';
+export type * from './time';
