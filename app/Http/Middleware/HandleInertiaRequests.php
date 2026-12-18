@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Domain\Chat\Queries\ChatPresenter;
 use App\Domain\Companies\Support\CurrentCompany;
 use App\Domain\Files\Queries\AccessReviewers;
 use App\Domain\Identity\Enums\SocialProvider;
@@ -68,6 +69,10 @@ class HandleInertiaRequests extends Middleware
             // Timesheets waiting for this user's approval; null when they
             // review nobody (no Approvals menu item).
             'approvals' => fn () => $this->approvals($request),
+            // Unread chat messages, for the Chat menu item (T-413).
+            'chatUnread' => fn () => $request->user() && app(CurrentCompany::class)->check()
+                ? app(ChatPresenter::class)->totalUnread($request->user())
+                : 0,
             'socialProviders' => fn () => array_map(
                 fn (SocialProvider $p) => ['key' => $p->value, 'label' => $p->label()],
                 SocialProvider::enabled(),

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\ApprovalController;
 use App\Http\Controllers\Api\V1\AuthTokenController;
+use App\Http\Controllers\Api\V1\ChatController;
 use App\Http\Controllers\Api\V1\CompanyController;
 use App\Http\Controllers\Api\V1\DashboardController;
 use App\Http\Controllers\Api\V1\FileController;
@@ -114,6 +115,32 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
             Route::post('meetings/{meeting}/action-items/{item}/task', [MeetingController::class, 'convertActionItem'])->whereNumber('item')->name('meetings.action-items.convert');
             Route::post('meetings/{meeting}/time', [MeetingController::class, 'logTime'])->name('meetings.time.store');
             Route::delete('meetings/{meeting}/time', [MeetingController::class, 'dismissTime'])->name('meetings.time.destroy');
+
+            // Chat (T-410 to T-414).
+            Route::get('chat', [ChatController::class, 'index'])->name('chat.index');
+            Route::post('chat/direct', [ChatController::class, 'direct'])->name('chat.direct.store');
+            Route::post('chat/groups', [ChatController::class, 'group'])->name('chat.groups.store');
+            Route::get('chat/rooms', [ChatController::class, 'rooms'])->name('chat.rooms.index');
+            Route::post('chat/rooms', [ChatController::class, 'room'])->name('chat.rooms.store');
+            Route::get('chat/search', [ChatController::class, 'search'])->name('chat.search');
+            Route::get('chat/settings', [ChatController::class, 'settings'])->name('chat.settings.show');
+            Route::put('chat/settings', [ChatController::class, 'saveSettings'])->name('chat.settings.update');
+            Route::patch('chat/messages/{message}', [ChatController::class, 'edit'])->name('chat.messages.update');
+            Route::delete('chat/messages/{message}', [ChatController::class, 'destroy'])->name('chat.messages.destroy');
+            Route::post('chat/messages/{message}/reactions', [ChatController::class, 'react'])->name('chat.messages.react');
+            Route::post('chat/messages/{message}/pin', [ChatController::class, 'pin'])->name('chat.messages.pin');
+            Route::post('chat/messages/{message}/task', [ChatController::class, 'task'])->name('chat.messages.task');
+            Route::get('chat/{conversation}', [ChatController::class, 'show'])->whereNumber('conversation')->name('chat.show');
+            Route::patch('chat/{conversation}', [ChatController::class, 'update'])->whereNumber('conversation')->name('chat.update');
+            Route::get('chat/{conversation}/messages', [ChatController::class, 'messages'])->whereNumber('conversation')->name('chat.messages.index');
+            Route::post('chat/{conversation}/messages', [ChatController::class, 'send'])->whereNumber('conversation')->middleware('throttle:chat')->name('chat.messages.store');
+            Route::post('chat/{conversation}/members', [ChatController::class, 'addMembers'])->whereNumber('conversation')->name('chat.members.store');
+            Route::delete('chat/{conversation}/members/{user}', [ChatController::class, 'removeMember'])->whereNumber(['conversation', 'user'])->name('chat.members.destroy');
+            Route::put('chat/{conversation}/members/{user}/role', [ChatController::class, 'role'])->whereNumber(['conversation', 'user'])->name('chat.members.role');
+            Route::post('chat/{conversation}/join', [ChatController::class, 'join'])->whereNumber('conversation')->name('chat.join');
+            Route::post('chat/{conversation}/archive', [ChatController::class, 'archive'])->whereNumber('conversation')->name('chat.archive');
+            Route::post('chat/{conversation}/read', [ChatController::class, 'read'])->whereNumber('conversation')->name('chat.read');
+            Route::post('chat/{conversation}/mute', [ChatController::class, 'mute'])->whereNumber('conversation')->name('chat.mute');
 
             // Files (T-406 to T-409) and task attachments (T-115).
             Route::get('files/tree', [FileController::class, 'tree'])->name('files.tree');

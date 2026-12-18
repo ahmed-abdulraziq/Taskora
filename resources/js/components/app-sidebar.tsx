@@ -25,8 +25,8 @@ const COMPANY_MENU = 'nav.company';
 export function AppSidebar() {
     const { direction } = useLocale();
     const { company } = useCompany();
-    const { approvals } = usePage().props;
-    const items = mainNavItems(company, approvals);
+    const { approvals, chatUnread } = usePage().props;
+    const items = mainNavItems(company, approvals, chatUnread);
     const adminItems = companyNavItems(company);
 
     return (

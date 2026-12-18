@@ -53,7 +53,7 @@ This repository is the web app and the API for the future mobile app.
 
 - رابط تأكيد الإيميل بعد التسجيل بيتكتب في `storage/logs/laravel.log` لأن `MAIL_MAILER=log`. افتحه من هناك، أو غيّر إعدادات الإيميل في `.env`.
 - الاختبارات: `php artisan test` للـ backend و `npm test` للواجهة. وكل الفحوصات مرة واحدة: `composer ci:check`.
-- تذكيرات الـ Timesheet وتنبيه التايمر اللي شغال أكتر من 12 ساعة وتذكير الاجتماعات قبلها بربع ساعة بيشتغلوا من الـ scheduler. وانت بتطوّر شغّل `php artisan schedule:work` في Terminal لوحده. على السيرفر اعمل Task في Windows Task Scheduler (أو cron على Linux) يشغّل `php artisan schedule:run` كل دقيقة.
+- تذكيرات الـ Timesheet وتنبيه التايمر اللي شغال أكتر من 12 ساعة وتذكير الاجتماعات قبلها بربع ساعة وملخص رسايل الشات بالإيميل بيشتغلوا من الـ scheduler. وانت بتطوّر شغّل `php artisan schedule:work` في Terminal لوحده. على السيرفر اعمل Task في Windows Task Scheduler (أو cron على Linux) يشغّل `php artisan schedule:run` كل دقيقة.
 
 ## Project layout
 
@@ -258,6 +258,39 @@ Pages: `/acme/meetings` (upcoming and past, by project) and
 - **Reminders.** `meetings:remind` (every 5 minutes) emails attendees 15
   minutes before the start.
 
+## Chat
+
+Page: `/acme/chat`. The sidebar's Chat item shows how many messages are
+unread.
+
+- **Direct messages and groups.** One chat per pair of people, and group
+  chats of up to 8. Bigger teams use rooms.
+- **Rooms.** Public rooms anyone (but guests) can find under Browse rooms
+  and join; private rooms are invite only. Owners and Admins choose
+  whether everyone or only Managers and above create rooms. Each project
+  and department gets its own room that follows its members: someone
+  taken off a project loses its room at once.
+- **Messages.** Threads, @mentions (and @room), the eight reactions,
+  editing and deleting your own messages, pinning, and files. Files go to
+  a locked "Chat files" folder in the library that only the chat can
+  open. Writing a task key like `VTX-124` shows the task as a card to
+  people who can see it, and any message can be turned into a task.
+- **Notifications.** Direct messages, group messages and mentions show up
+  in the app; mentions arrive even in muted chats. What's still unread
+  after 10 minutes is emailed as one digest (`chat:digest`, every 5
+  minutes).
+- **Admin.** Owners and Admins moderate public rooms (removing people or
+  messages and archiving rooms are recorded in the audit log), set how
+  long messages are kept (`chat:prune` deletes older ones nightly) and
+  whether guests can chat. Guests only ever chat with people on their
+  own projects.
+- **Live updates.** With [Laravel Reverb](https://laravel.com/docs/reverb)
+  running (`BROADCAST_CONNECTION=reverb`, the `REVERB_*` settings and
+  `php artisan reverb:start`), new messages, typing and who's online show
+  up live. Without it the chat page refreshes every 20 seconds. Only ids
+  travel over the socket; the content always comes through the normal,
+  access-checked pages.
+
 ## Security
 
 - **Mobile sign-in.** `POST /api/v1/auth/token` needs a verified email
@@ -419,6 +452,21 @@ Meetings (token and `X-Company`):
 | POST/PATCH/DELETE | `/api/v1/meetings/{id}/action-items`, `.../action-items/{item}` | Action items                                                     |
 | POST              | `/api/v1/meetings/{id}/action-items/{item}/task`                | Turn an action item into a task                                  |
 | POST/DELETE       | `/api/v1/meetings/{id}/time`                                    | Log the meeting's time on a task / don't ask again               |
+
+Chat (token and `X-Company`):
+
+| Method          | Path                                                                         | What it does                                                                          |
+| --------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| GET             | `/api/v1/chat`                                                               | Your chats with unread counts                                                         |
+| POST            | `/api/v1/chat/direct`, `/api/v1/chat/groups`, `/api/v1/chat/rooms`           | Start a direct message (`user_id`), a group (`user_ids`) or a room                    |
+| GET             | `/api/v1/chat/rooms`, `/api/v1/chat/search?q=`                               | Public rooms to join / search your messages                                           |
+| GET/PATCH       | `/api/v1/chat/{id}`                                                          | One chat with its people and pinned messages / rename a room                          |
+| GET/POST        | `/api/v1/chat/{id}/messages`                                                 | Messages (`before`, `thread`) / send one (`body`, `parent_id`, `mentions`, `files[]`) |
+| POST/DELETE/PUT | `/api/v1/chat/{id}/members`, `.../members/{user}`, `.../members/{user}/role` | Add people, remove someone or leave, make a moderator                                 |
+| POST            | `/api/v1/chat/{id}/join`, `.../archive`, `.../read`, `.../mute`              | Join a public room, archive, mark read, mute                                          |
+| PATCH/DELETE    | `/api/v1/chat/messages/{id}`                                                 | Edit / delete a message                                                               |
+| POST            | `/api/v1/chat/messages/{id}/reactions`, `.../pin`, `.../task`                | React, pin, turn into a task                                                          |
+| GET/PUT         | `/api/v1/chat/settings`                                                      | Company chat settings (Owners and Admins)                                             |
 
 Send `Authorization: Bearer <token>` and `Accept-Language: ar` or `en`.
 Company endpoints take the company's slug in `X-Company`.
