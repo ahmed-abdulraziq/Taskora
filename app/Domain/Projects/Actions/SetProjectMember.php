@@ -2,6 +2,8 @@
 
 namespace App\Domain\Projects\Actions;
 
+use App\Domain\Chat\Enums\RoomSource;
+use App\Domain\Chat\Support\ChatRooms;
 use App\Domain\Companies\Enums\CompanyRole;
 use App\Domain\Companies\Enums\ProjectRole;
 use App\Domain\Companies\Models\Membership;
@@ -15,7 +17,7 @@ use Illuminate\Validation\ValidationException;
  */
 class SetProjectMember
 {
-    public function __construct(private FileLifecycle $files) {}
+    public function __construct(private FileLifecycle $files, private ChatRooms $chat) {}
 
     public function handle(Project $project, int $userId, ProjectRole $role): void
     {
@@ -57,6 +59,7 @@ class SetProjectMember
         }
 
         $project->members()->detach($userId);
+        $this->chat->leftSource(RoomSource::Project, $project->id, $userId);
 
         // A Guest's shares inside the project end with their place in it.
         $isGuest = Membership::query()

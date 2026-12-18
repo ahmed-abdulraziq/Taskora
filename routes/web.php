@@ -2,6 +2,8 @@
 
 use App\Domain\Companies\Support\CompanySlug;
 use App\Http\Controllers\Auth\SocialAuthController;
+use App\Http\Controllers\Chat\ChatController;
+use App\Http\Controllers\Chat\MessageController;
 use App\Http\Controllers\Companies\CompanyController;
 use App\Http\Controllers\Companies\DashboardController;
 use App\Http\Controllers\Companies\DepartmentController;
@@ -237,6 +239,28 @@ Route::prefix('{company}')
         Route::post('meetings/{meeting}/action-items/{actionItem}/task', [MeetingWorkController::class, 'convertActionItem'])->name('meetings.action-items.convert');
         Route::post('meetings/{meeting}/time', [MeetingWorkController::class, 'logTime'])->name('meetings.time.store');
         Route::delete('meetings/{meeting}/time', [MeetingWorkController::class, 'dismissTime'])->name('meetings.time.destroy');
+
+        // Chat (T-410 to T-414): /acme/chat?c=12.
+        Route::get('chat', [ChatController::class, 'index'])->name('chat.index');
+        Route::post('chat/direct', [ChatController::class, 'direct'])->name('chat.direct.store');
+        Route::post('chat/groups', [ChatController::class, 'group'])->name('chat.groups.store');
+        Route::post('chat/rooms', [ChatController::class, 'room'])->name('chat.rooms.store');
+        Route::post('chat/settings', [ChatController::class, 'settings'])->name('chat.settings');
+        Route::get('chat/{conversation}/messages', [ChatController::class, 'older'])->name('chat.messages.index');
+        Route::post('chat/{conversation}/messages', [MessageController::class, 'store'])->middleware('throttle:chat')->name('chat.messages.store');
+        Route::patch('chat/{conversation}', [ChatController::class, 'update'])->name('chat.update');
+        Route::post('chat/{conversation}/members', [ChatController::class, 'addMembers'])->name('chat.members.store');
+        Route::delete('chat/{conversation}/members/{user}', [ChatController::class, 'removeMember'])->whereNumber('user')->name('chat.members.destroy');
+        Route::put('chat/{conversation}/members/{user}/role', [ChatController::class, 'role'])->whereNumber('user')->name('chat.members.role');
+        Route::post('chat/{conversation}/join', [ChatController::class, 'join'])->name('chat.join');
+        Route::post('chat/{conversation}/archive', [ChatController::class, 'archive'])->name('chat.archive');
+        Route::post('chat/{conversation}/read', [ChatController::class, 'read'])->name('chat.read');
+        Route::post('chat/{conversation}/mute', [ChatController::class, 'mute'])->name('chat.mute');
+        Route::patch('chat/messages/{message}', [MessageController::class, 'update'])->name('chat.messages.update');
+        Route::delete('chat/messages/{message}', [MessageController::class, 'destroy'])->name('chat.messages.destroy');
+        Route::post('chat/messages/{message}/reactions', [MessageController::class, 'react'])->name('chat.messages.react');
+        Route::post('chat/messages/{message}/pin', [MessageController::class, 'pin'])->name('chat.messages.pin');
+        Route::post('chat/messages/{message}/task', [MessageController::class, 'task'])->name('chat.messages.task');
 
         // Placeholders for the main menu; each one is built in a later phase.
         Route::inertia('calendar', 'coming-soon', ['section' => 'calendar'])->name('calendar.index');
