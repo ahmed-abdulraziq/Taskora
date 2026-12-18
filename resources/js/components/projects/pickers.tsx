@@ -25,7 +25,7 @@ function sameIds(a: number[], b: number[]): boolean {
  * A multi-select in a dropdown. The choice is saved once, when the menu
  * closes, so ticking several people sends one request.
  */
-function MultiPicker<T extends { id: number }>({
+export function MultiPicker<T extends { id: number }>({
     options,
     selected,
     onChange,

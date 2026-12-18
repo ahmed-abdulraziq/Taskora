@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\V1\CompanyController;
 use App\Http\Controllers\Api\V1\DashboardController;
 use App\Http\Controllers\Api\V1\FileController;
 use App\Http\Controllers\Api\V1\MeController;
+use App\Http\Controllers\Api\V1\MeetingController;
 use App\Http\Controllers\Api\V1\MemberController;
 use App\Http\Controllers\Api\V1\ProjectController;
 use App\Http\Controllers\Api\V1\ProjectSetupController;
@@ -93,6 +94,24 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
             Route::post('tasks/{task}/dependencies', [TaskController::class, 'addDependency'])->name('tasks.dependencies.store');
 
             Route::get('dashboard', DashboardController::class)->name('dashboard');
+
+            // Meetings (T-310 to T-314).
+            Route::get('meetings', [MeetingController::class, 'index'])->name('meetings.index');
+            Route::post('meetings', [MeetingController::class, 'store'])->middleware('throttle:invitations')->name('meetings.store');
+            Route::get('meetings/{meeting}', [MeetingController::class, 'show'])->name('meetings.show');
+            Route::patch('meetings/{meeting}', [MeetingController::class, 'update'])->name('meetings.update');
+            Route::post('meetings/{meeting}/cancel', [MeetingController::class, 'cancel'])->name('meetings.cancel');
+            Route::post('meetings/{meeting}/respond', [MeetingController::class, 'respond'])->name('meetings.respond');
+            Route::put('meetings/{meeting}/agenda', [MeetingController::class, 'agenda'])->name('meetings.agenda.update');
+            Route::put('meetings/{meeting}/minutes', [MeetingController::class, 'minutes'])->name('meetings.minutes.update');
+            Route::put('meetings/{meeting}/attendance', [MeetingController::class, 'attendance'])->name('meetings.attendance.update');
+            Route::post('meetings/{meeting}/attendance/confirm', [MeetingController::class, 'confirmAttendance'])->name('meetings.attendance.confirm');
+            Route::post('meetings/{meeting}/action-items', [MeetingController::class, 'storeActionItem'])->name('meetings.action-items.store');
+            Route::patch('meetings/{meeting}/action-items/{item}', [MeetingController::class, 'updateActionItem'])->whereNumber('item')->name('meetings.action-items.update');
+            Route::delete('meetings/{meeting}/action-items/{item}', [MeetingController::class, 'destroyActionItem'])->whereNumber('item')->name('meetings.action-items.destroy');
+            Route::post('meetings/{meeting}/action-items/{item}/task', [MeetingController::class, 'convertActionItem'])->whereNumber('item')->name('meetings.action-items.convert');
+            Route::post('meetings/{meeting}/time', [MeetingController::class, 'logTime'])->name('meetings.time.store');
+            Route::delete('meetings/{meeting}/time', [MeetingController::class, 'dismissTime'])->name('meetings.time.destroy');
 
             // Files (T-406 to T-409) and task attachments (T-115).
             Route::get('files/tree', [FileController::class, 'tree'])->name('files.tree');

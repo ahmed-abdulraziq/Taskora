@@ -1,6 +1,7 @@
 <?php
 
 use App\Domain\Files\Actions\FileLifecycle;
+use App\Domain\Meetings\Actions\RemindMeetings;
 use App\Domain\TimeTracking\Actions\NotifyLongRunningTimers;
 use App\Domain\TimeTracking\Actions\RemindTimesheets;
 use Illuminate\Foundation\Inspiring;
@@ -24,6 +25,11 @@ Artisan::command('files:prune', function (FileLifecycle $files) {
     $this->info("Removed {$done['shares']} expired shares and {$done['purged']} items from the trash.");
 })->purpose('End expired file shares and empty trash older than 30 days');
 
+Artisan::command('meetings:remind', function (RemindMeetings $remind) {
+    $this->info('Sent '.$remind->handle().' meeting reminders.');
+})->purpose('Email attendees 15 minutes before their meetings');
+
+Schedule::command('meetings:remind')->everyFiveMinutes()->withoutOverlapping();
 Schedule::command('files:prune')->dailyAt('03:00')->withoutOverlapping();
 Schedule::command('time:long-timers')->everyFifteenMinutes()->withoutOverlapping();
 Schedule::command('time:remind-timesheets')->hourly()->withoutOverlapping();

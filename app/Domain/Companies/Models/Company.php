@@ -8,6 +8,7 @@ use App\Domain\Files\Models\AccessGrant;
 use App\Domain\Files\Models\AccessRequest;
 use App\Domain\Files\Models\File;
 use App\Domain\Files\Models\Folder;
+use App\Domain\Meetings\Models\Meeting;
 use App\Domain\Projects\Models\Project;
 use App\Domain\Tasks\Models\Task;
 use App\Domain\TimeTracking\Models\TimeEntry;
@@ -205,6 +206,14 @@ class Company extends Model
     public function grants(): HasMany
     {
         return $this->hasMany(AccessGrant::class);
+    }
+
+    /**
+     * @return HasMany<Meeting, $this>
+     */
+    public function meetings(): HasMany
+    {
+        return $this->hasMany(Meeting::class);
     }
 
     /**

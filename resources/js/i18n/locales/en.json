@@ -66,7 +66,8 @@
         "companySettings": "Company settings",
         "allProjects": "All projects",
         "approvals": "Approvals",
-        "files": "Files"
+        "files": "Files",
+        "meetings": "Meetings"
     },
     "welcome": {
         "title": "Welcome",
@@ -860,6 +861,130 @@
             "item": "Item",
             "ip": "IP",
             "more": "Load more"
+        }
+    },
+    "meetings": {
+        "title": "Meetings",
+        "description": "Meetings you organize or are invited to.",
+        "new": "New meeting",
+        "edit": "Edit meeting",
+        "schedule": "Schedule",
+        "timezoneHint": "Times are in the company's time zone ({{timezone}}).",
+        "defaultPlace": "Default place for new meetings",
+        "allProjects": "All projects",
+        "noProject": "No project",
+        "tabs": {
+            "upcoming": "Upcoming",
+            "past": "Past"
+        },
+        "empty": {
+            "upcoming": "No upcoming meetings.",
+            "past": "No past meetings yet."
+        },
+        "fields": {
+            "title": "Title",
+            "project": "Project",
+            "startsAt": "Starts",
+            "duration": "Duration",
+            "provider": "Where",
+            "location": "Room or address",
+            "joinUrl": "Meeting link",
+            "attendees": "Attendees",
+            "guests": "Guests from outside (emails)",
+            "description": "Description",
+            "agenda": "Agenda",
+            "agendaItem": "Agenda item",
+            "repeat": "Repeat",
+            "until": "Until",
+            "scope": "Apply the change to",
+            "task": "Task",
+            "minutes": "Minutes",
+            "assignee": "Assignee",
+            "dueOn": "Due date"
+        },
+        "providers": {
+            "in_person": "In person",
+            "link": "Online link",
+            "teams": "Microsoft Teams"
+        },
+        "repeat": {
+            "none": "Does not repeat",
+            "daily": "Every work day",
+            "weekly": "Every week",
+            "biweekly": "Every two weeks"
+        },
+        "scope": {
+            "one": "This meeting only",
+            "following": "This and the following meetings"
+        },
+        "minutesCount": "{{count}} min",
+        "minShort": "min",
+        "peopleCount": "People: {{count}}",
+        "acceptedOf": "Accepted: {{accepted}} of {{count}}",
+        "addPeople": "Add people",
+        "projectPeopleFirst": "Project members first",
+        "guestsPlaceholder": "name@example.com, other@example.com",
+        "agendaPlaceholder": "One item per line",
+        "recurring": "Repeats",
+        "cancelledBadge": "Cancelled",
+        "organizedBy": "Organized by {{name}}",
+        "organizer": "(organizer)",
+        "join": "Join",
+        "addToCalendar": "Add to calendar",
+        "cancel": "Cancel meeting",
+        "cancelOne": "Cancel this meeting",
+        "cancelFollowing": "Cancel this and the following",
+        "cancelConfirm": "Cancel the meeting? Attendees will get an email.",
+        "willYouAttend": "Will you attend?",
+        "yourAnswer": "Your answer: {{answer}}",
+        "answerFollowing": "Also for the following meetings",
+        "answers": {
+            "accepted": "Yes",
+            "tentative": "Maybe",
+            "declined": "No"
+        },
+        "responses": {
+            "pending": "No answer",
+            "accepted": "Attending",
+            "tentative": "Maybe",
+            "declined": "Not attending"
+        },
+        "logTimeHint": "Log the meeting's time ({{count}} min) on a task?",
+        "noTasksToLog": "The project has no open tasks to log the time on.",
+        "logTime": "Log time",
+        "notNow": "Not now",
+        "editAgenda": "Edit",
+        "addItem": "Add",
+        "noAgenda": "No agenda yet.",
+        "minutes": "Minutes",
+        "decisions": "Decisions",
+        "minutesPlaceholder": "What was discussed…",
+        "noMinutes": "No minutes yet.",
+        "closeMinutes": "Close and send",
+        "closeMinutesConfirm": "Send the minutes to the attendees? They can't be changed afterwards.",
+        "minutesSentBadge": "Sent to attendees",
+        "actionItems": "Action items",
+        "noActionItems": "No action items yet.",
+        "newActionItem": "New action item",
+        "noAssignee": "No one",
+        "makeTask": "Make a task",
+        "attendanceHint": "Tick who attended, then save.",
+        "attended": "Attended",
+        "saveAttendance": "Save attendance",
+        "iAttended": "I attended",
+        "files": "Files",
+        "noFiles": "No files yet.",
+        "openInFiles": "Open in Files",
+        "rsvp": {
+            "from": "{{name}} invited you, from {{company}}",
+            "cancelled": "This meeting was cancelled.",
+            "saved": "Done. Your answer: {{answer}}.",
+            "series": "This answer applies to the whole series.",
+            "confirm": {
+                "accepted": "Yes, I'll attend",
+                "tentative": "Maybe",
+                "declined": "No, I won't attend"
+            }
         }
     }
 }

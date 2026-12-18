@@ -1,0 +1,86 @@
+import type { FileItem } from '@/types/files';
+import type { ColorName, Person } from '@/types/projects';
+
+export type MeetingProvider = 'in_person' | 'link' | 'teams';
+
+export type AttendeeResponse =
+    | 'pending'
+    | 'accepted'
+    | 'tentative'
+    | 'declined';
+
+export type Recurrence = 'daily' | 'weekly' | 'biweekly';
+
+export type MeetingSummary = {
+    id: number;
+    title: string;
+    starts_at: string;
+    ends_at: string;
+    provider: MeetingProvider;
+    location: string | null;
+    join_url: string | null;
+    status: 'scheduled' | 'cancelled';
+    recurring: boolean;
+    frequency: Recurrence | null;
+    project: {
+        id: number;
+        key: string;
+        name: string;
+        color: ColorName;
+    } | null;
+    organizer: Person | null;
+    is_organizer: boolean;
+    my_response: AttendeeResponse | null;
+    attendee_count: number;
+    accepted_count: number;
+};
+
+export type MeetingAttendeeRow = {
+    id: number;
+    person: Person | null;
+    email: string | null;
+    response: AttendeeResponse;
+    attended: boolean | null;
+    attendance_source: 'manual' | 'self' | 'teams' | null;
+    is_organizer: boolean;
+};
+
+export type MeetingActionItemRow = {
+    id: number;
+    title: string;
+    assignee: Person | null;
+    due_on: string | null;
+    task: { id: number; ref: string; title: string } | null;
+};
+
+export type MeetingDetail = MeetingSummary & {
+    description: string | null;
+    attendees: MeetingAttendeeRow[];
+    agenda: { id: number; title: string; duration_minutes: number | null }[];
+    minutes: string | null;
+    decisions: string | null;
+    minutes_closed_at: string | null;
+    action_items: MeetingActionItemRow[];
+    files: FileItem[];
+    folder_id: number | null;
+    series_id: number | null;
+    duration_minutes: number;
+    can: { edit: boolean; attend: boolean };
+    me: {
+        attendee_id: number;
+        response: AttendeeResponse;
+        attended: boolean | null;
+        time_suggestion: number | null;
+    } | null;
+    tasks: { id: number; ref: string; title: string }[];
+};
+
+export type MeetingPerson = Person & { email: string };
+
+export type MeetingProjectOption = {
+    id: number;
+    name: string;
+    key: string;
+    color: ColorName;
+    member_ids: number[];
+};

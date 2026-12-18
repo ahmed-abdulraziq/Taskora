@@ -66,7 +66,8 @@
         "companySettings": "إعدادات الشركة",
         "allProjects": "كل المشاريع",
         "approvals": "الموافقات",
-        "files": "الملفات"
+        "files": "الملفات",
+        "meetings": "الاجتماعات"
     },
     "welcome": {
         "title": "مرحبًا",
@@ -860,6 +861,130 @@
             "item": "العنصر",
             "ip": "IP",
             "more": "تحميل المزيد"
+        }
+    },
+    "meetings": {
+        "title": "الاجتماعات",
+        "description": "الاجتماعات التي تنظمها أو دُعيت إليها.",
+        "new": "اجتماع جديد",
+        "edit": "تعديل الاجتماع",
+        "schedule": "جدولة",
+        "timezoneHint": "الأوقات بتوقيت الشركة ({{timezone}}).",
+        "defaultPlace": "المكان الافتراضي للاجتماعات الجديدة",
+        "allProjects": "كل المشاريع",
+        "noProject": "بدون مشروع",
+        "tabs": {
+            "upcoming": "القادمة",
+            "past": "السابقة"
+        },
+        "empty": {
+            "upcoming": "لا توجد اجتماعات قادمة.",
+            "past": "لا توجد اجتماعات سابقة بعد."
+        },
+        "fields": {
+            "title": "العنوان",
+            "project": "المشروع",
+            "startsAt": "يبدأ",
+            "duration": "المدة",
+            "provider": "المكان",
+            "location": "الغرفة أو العنوان",
+            "joinUrl": "رابط الاجتماع",
+            "attendees": "الحضور",
+            "guests": "ضيوف من خارج الشركة (بريد إلكتروني)",
+            "description": "الوصف",
+            "agenda": "جدول الأعمال",
+            "agendaItem": "بند في جدول الأعمال",
+            "repeat": "التكرار",
+            "until": "حتى",
+            "scope": "تطبيق التغيير على",
+            "task": "المهمة",
+            "minutes": "الدقائق",
+            "assignee": "المسؤول",
+            "dueOn": "تاريخ الاستحقاق"
+        },
+        "providers": {
+            "in_person": "حضوري",
+            "link": "رابط عبر الإنترنت",
+            "teams": "Microsoft Teams"
+        },
+        "repeat": {
+            "none": "بدون تكرار",
+            "daily": "كل يوم عمل",
+            "weekly": "كل أسبوع",
+            "biweekly": "كل أسبوعين"
+        },
+        "scope": {
+            "one": "هذا الاجتماع فقط",
+            "following": "هذا الاجتماع وما بعده"
+        },
+        "minutesCount": "{{count}} د",
+        "minShort": "د",
+        "peopleCount": "الأشخاص: {{count}}",
+        "acceptedOf": "الموافقون: {{accepted}} من {{count}}",
+        "addPeople": "إضافة أشخاص",
+        "projectPeopleFirst": "أعضاء المشروع أولًا",
+        "guestsPlaceholder": "name@example.com, other@example.com",
+        "agendaPlaceholder": "بند واحد في كل سطر",
+        "recurring": "متكرر",
+        "cancelledBadge": "ملغى",
+        "organizedBy": "المنظم: {{name}}",
+        "organizer": "(المنظم)",
+        "join": "انضمام",
+        "addToCalendar": "إضافة إلى التقويم",
+        "cancel": "إلغاء الاجتماع",
+        "cancelOne": "إلغاء هذا الاجتماع",
+        "cancelFollowing": "إلغاء هذا الاجتماع وما بعده",
+        "cancelConfirm": "هل تريد إلغاء الاجتماع؟ سيصل بريد إلى الحضور.",
+        "willYouAttend": "هل ستحضر؟",
+        "yourAnswer": "ردك: {{answer}}",
+        "answerFollowing": "وللاجتماعات التالية أيضًا",
+        "answers": {
+            "accepted": "نعم",
+            "tentative": "ربما",
+            "declined": "لا"
+        },
+        "responses": {
+            "pending": "لم يرد",
+            "accepted": "سيحضر",
+            "tentative": "ربما",
+            "declined": "لن يحضر"
+        },
+        "logTimeHint": "هل تريد تسجيل وقت الاجتماع ({{count}} د) على مهمة؟",
+        "noTasksToLog": "لا توجد مهام مفتوحة في المشروع لتسجيل الوقت عليها.",
+        "logTime": "تسجيل الوقت",
+        "notNow": "ليس الآن",
+        "editAgenda": "تعديل",
+        "addItem": "إضافة",
+        "noAgenda": "لا يوجد جدول أعمال بعد.",
+        "minutes": "المحضر",
+        "decisions": "القرارات",
+        "minutesPlaceholder": "ما الذي نوقش…",
+        "noMinutes": "لا يوجد محضر بعد.",
+        "closeMinutes": "إغلاق وإرسال",
+        "closeMinutesConfirm": "هل تريد إرسال المحضر إلى الحضور؟ لن يمكن تعديله بعد ذلك.",
+        "minutesSentBadge": "أُرسل إلى الحضور",
+        "actionItems": "بنود العمل",
+        "noActionItems": "لا توجد بنود عمل بعد.",
+        "newActionItem": "بند عمل جديد",
+        "noAssignee": "بدون مسؤول",
+        "makeTask": "تحويل إلى مهمة",
+        "attendanceHint": "حدد من حضر ثم احفظ.",
+        "attended": "حضر",
+        "saveAttendance": "حفظ الحضور",
+        "iAttended": "حضرت",
+        "files": "الملفات",
+        "noFiles": "لا توجد ملفات بعد.",
+        "openInFiles": "فتح في الملفات",
+        "rsvp": {
+            "from": "دعاك {{name}} من {{company}}",
+            "cancelled": "أُلغي هذا الاجتماع.",
+            "saved": "تم. ردك: {{answer}}.",
+            "series": "هذا الرد ينطبق على كل الاجتماعات المتكررة.",
+            "confirm": {
+                "accepted": "نعم، سأحضر",
+                "tentative": "ربما",
+                "declined": "لا، لن أحضر"
+            }
         }
     }
 }

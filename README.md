@@ -53,7 +53,7 @@ This repository is the web app and the API for the future mobile app.
 
 - رابط تأكيد الإيميل بعد التسجيل بيتكتب في `storage/logs/laravel.log` لأن `MAIL_MAILER=log`. افتحه من هناك، أو غيّر إعدادات الإيميل في `.env`.
 - الاختبارات: `php artisan test` للـ backend و `npm test` للواجهة. وكل الفحوصات مرة واحدة: `composer ci:check`.
-- تذكيرات الـ Timesheet وتنبيه التايمر اللي شغال أكتر من 12 ساعة بيشتغلوا من الـ scheduler. وانت بتطوّر شغّل `php artisan schedule:work` في Terminal لوحده. على السيرفر اعمل Task في Windows Task Scheduler (أو cron على Linux) يشغّل `php artisan schedule:run` كل دقيقة.
+- تذكيرات الـ Timesheet وتنبيه التايمر اللي شغال أكتر من 12 ساعة وتذكير الاجتماعات قبلها بربع ساعة بيشتغلوا من الـ scheduler. وانت بتطوّر شغّل `php artisan schedule:work` في Terminal لوحده. على السيرفر اعمل Task في Windows Task Scheduler (أو cron على Linux) يشغّل `php artisan schedule:run` كل دقيقة.
 
 ## Project layout
 
@@ -228,6 +228,36 @@ a file's details), `/acme/files/admin` (Owners and Admins) and
   downloads use links that expire after 5 minutes. Uploads count towards
   the plan's storage limit.
 
+## Meetings
+
+Pages: `/acme/meetings` (upcoming and past, by project) and
+`/acme/meetings/{id}` (one meeting).
+
+- **Scheduling.** A meeting has a title, a start time in the company's
+  time zone, a duration, attendees (members and outside emails), an
+  agenda and an optional project. Everyone invited gets an email with a
+  calendar file (`.ics`) that adds it to Outlook or Google Calendar, and
+  Yes / Maybe / No links that work without signing in.
+- **Who can invite whom.** Owners and Admins can invite anyone. Managers
+  invite the members of their projects and the people in their
+  departments or reporting to them. Members schedule meetings inside
+  their projects with that project's members. Guests only attend.
+- **Where.** In person (a room or address) or an online link. Owners and
+  Admins pick the default from the gear on the Meetings page. Microsoft
+  Teams shows up once the Teams connection (T-306) is built.
+- **Repeating.** Every work day, every week or every two weeks, up to a
+  year ahead (100 meetings at most). Changing or cancelling one asks
+  whether it's this meeting only or this and the following ones.
+- **During and after.** The organizer keeps the minutes and decisions and
+  sends them to everyone when done; action items can be turned into tasks
+  in the project. Attendance is ticked by the organizer or confirmed by
+  each attendee, and attendees are offered to log the meeting's time on a
+  task of its project.
+- **Files.** Each meeting gets a locked folder in the file library (inside
+  the project's folder when it has one) that only its attendees can open.
+- **Reminders.** `meetings:remind` (every 5 minutes) emails attendees 15
+  minutes before the start.
+
 ## Sign in with Google and Microsoft
 
 Each button appears only when its keys are in `.env`, so nothing breaks
@@ -353,19 +383,33 @@ Files (all need a token and `X-Company`; `{type}` is `folder` or `file`):
 | GET              | `/api/v1/files/activity`                                        | The access log (Owners and Admins)                       |
 | GET              | `/api/v1/tasks/{task}/attachments`                              | A task's attachments                                     |
 
+Meetings (token and `X-Company`):
+
+| Method            | Path                                                            | What it does                                                     |
+| ----------------- | --------------------------------------------------------------- | ---------------------------------------------------------------- |
+| GET/POST          | `/api/v1/meetings`                                              | Your meetings (`view=past`, `project`) / schedule one            |
+| GET/PATCH         | `/api/v1/meetings/{id}`                                         | One meeting / change it (`scope`: `one` or `following`)          |
+| POST              | `/api/v1/meetings/{id}/cancel`                                  | Cancel (`following: true` for the rest of the series)            |
+| POST              | `/api/v1/meetings/{id}/respond`                                 | Answer: `accepted`, `tentative` or `declined`                    |
+| PUT               | `/api/v1/meetings/{id}/agenda`, `.../minutes`                   | Save the agenda / the minutes and decisions (`close` sends them) |
+| PUT/POST          | `/api/v1/meetings/{id}/attendance`, `.../attendance/confirm`    | Mark who attended / confirm you attended                         |
+| POST/PATCH/DELETE | `/api/v1/meetings/{id}/action-items`, `.../action-items/{item}` | Action items                                                     |
+| POST              | `/api/v1/meetings/{id}/action-items/{item}/task`                | Turn an action item into a task                                  |
+| POST/DELETE       | `/api/v1/meetings/{id}/time`                                    | Log the meeting's time on a task / don't ask again               |
+
 Send `Authorization: Bearer <token>` and `Accept-Language: ar` or `en`.
 Company endpoints take the company's slug in `X-Company`.
 
 ## Scripts
 
-| Command                     | What it does                                                                    |
-| --------------------------- | ------------------------------------------------------------------------------- |
-| `composer dev`              | Laravel server, queue, logs and Vite together (outside Laragon)                 |
-| `npm run dev`               | Vite dev server                                                                 |
-| `php artisan schedule:work` | Runs the scheduler (timesheet reminders, long timer alerts, file trash cleanup) |
-| `npm run build`             | Production build of the frontend                                                |
-| `php artisan test`          | Pest + PHPUnit tests                                                            |
-| `npm test`                  | Vitest tests                                                                    |
-| `npm run check`             | Format, lint (incl. the translation rule)                                       |
-| `npm run check:rtl`         | Physical left/right utility check                                               |
-| `composer ci:check`         | Everything CI runs                                                              |
+| Command                     | What it does                                                                                       |
+| --------------------------- | -------------------------------------------------------------------------------------------------- |
+| `composer dev`              | Laravel server, queue, logs and Vite together (outside Laragon)                                    |
+| `npm run dev`               | Vite dev server                                                                                    |
+| `php artisan schedule:work` | Runs the scheduler (timesheet reminders, long timer alerts, file trash cleanup, meeting reminders) |
+| `npm run build`             | Production build of the frontend                                                                   |
+| `php artisan test`          | Pest + PHPUnit tests                                                                               |
+| `npm test`                  | Vitest tests                                                                                       |
+| `npm run check`             | Format, lint (incl. the translation rule)                                                          |
+| `npm run check:rtl`         | Physical left/right utility check                                                                  |
+| `composer ci:check`         | Everything CI runs                                                                                 |
