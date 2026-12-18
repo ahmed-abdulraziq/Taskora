@@ -1,0 +1,236 @@
+<?php
+
+use App\Domain\Companies\Enums\CompanyRole;
+use App\Domain\Companies\Models\Company;
+use App\Domain\Companies\Models\Department;
+use App\Domain\Companies\Models\Invitation;
+use App\Domain\Companies\Models\Team;
+use App\Domain\Files\Models\AccessGrant;
+use App\Domain\Files\Models\AccessRequest;
+use App\Domain\Files\Models\Folder;
+use App\Domain\Meetings\Models\Meeting;
+use App\Domain\Meetings\Models\MeetingActionItem;
+use App\Domain\Projects\Models\Label;
+use App\Domain\TimeTracking\Models\TimeEntry;
+use App\Domain\TimeTracking\Models\Timesheet;
+use App\Http\Middleware\SetCurrentCompany;
+use App\Models\User;
+use Illuminate\Routing\Middleware\ThrottleRequests;
+use Illuminate\Routing\Route;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Route as Router;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+
+/*
+| H5: one test over every company route, web and API, so new features are
+| covered without anyone remembering to add a test.
+|
+| 1. Someone outside the company gets a 404 on every route of it.
+| 2. A member of another company (its Owner, so permissions can't hide a
+|    leak) gets a 403 or 404 when any one id in the URL belongs to the
+|    first company, with the rest of the URL valid in their own.
+|
+| A new route parameter fails the test until it is added to isolationFixture().
+*/
+
+/**
+ * One of everything a company route can point at, keyed by the route's
+ * parameter name.
+ *
+ * @return array<string, string|int>
+ */
+function isolationFixture(Company $company, User $owner, string $key): array
+{
+    return inCompany($company, function () use ($company, $owner, $key) {
+        $other = joinCompany(User::factory()->create(), $company, CompanyRole::Member);
+        $project = makeProject($company, $owner, ['key' => $key, 'name' => 'Project '.$key]);
+        $task = makeTask($project, $owner);
+        $blocker = makeTask($project, $owner, ['title' => 'Blocker']);
+        $folder = subfolder(companyRoot($company), $owner, 'Folder '.$key);
+        $file = upload($folder, $owner);
+        $label = Label::query()->create(['company_id' => $company->id, 'project_id' => $project->id, 'name' => 'Bug', 'color' => 'red']);
+        $team = Team::query()->create(['company_id' => $company->id, 'name' => 'Team '.$key]);
+        $department = Department::query()->create(['company_id' => $company->id, 'name' => 'Dept '.$key]);
+        $invitation = Invitation::query()->create([
+            'company_id' => $company->id,
+            'email' => Str::lower($key).'@example.com',
+            'role' => CompanyRole::Member->value,
+            'token_hash' => hash('sha256', Str::random(40)),
+            'invited_by' => $owner->id,
+            'expires_at' => now()->addDays(7),
+        ]);
+        $grant = AccessGrant::query()->create([
+            'company_id' => $company->id,
+            'subject_type' => Folder::MORPH,
+            'subject_id' => $folder->id,
+            'user_id' => $other->id,
+            'level' => 'view',
+            'allow_download' => true,
+            'granted_by' => $owner->id,
+        ]);
+        $request = AccessRequest::query()->create([
+            'company_id' => $company->id,
+            'subject_type' => Folder::MORPH,
+            'subject_id' => $folder->id,
+            'user_id' => $other->id,
+            'level' => 'edit',
+            'status' => 'pending',
+        ]);
+        $entry = TimeEntry::query()->create([
+            'company_id' => $company->id,
+            'user_id' => $owner->id,
+            'project_id' => $project->id,
+            'task_id' => $task->id,
+            'spent_on' => now()->toDateString(),
+            'duration_seconds' => 1800,
+            'source' => 'manual',
+        ]);
+        $timesheet = Timesheet::query()->create([
+            'company_id' => $company->id,
+            'user_id' => $other->id,
+            'week_start' => now()->startOfWeek()->toDateString(),
+            'status' => 'submitted',
+            'submitted_at' => now(),
+        ]);
+        $meeting = Meeting::query()->forceCreate([
+            'company_id' => $company->id,
+            'project_id' => $project->id,
+            'organizer_id' => $owner->id,
+            'title' => 'Meeting '.$key,
+            'starts_at' => now()->addDay(),
+            'ends_at' => now()->addDay()->addHour(),
+            'provider' => 'in_person',
+            'location' => 'Room 1',
+            'status' => 'scheduled',
+            'uid' => (string) Str::uuid(),
+        ]);
+        $item = MeetingActionItem::query()->create([
+            'company_id' => $company->id,
+            'meeting_id' => $meeting->id,
+            'title' => 'Follow up',
+            'created_by' => $owner->id,
+        ]);
+
+        return [
+            'company' => $company->slug,
+            'project' => $project->key,
+            'task' => $task->id,
+            'blocker' => $blocker->id,
+            'status' => (int) $project->statuses()->value('id'),
+            'label' => $label->id,
+            'team' => $team->id,
+            'department' => $department->id,
+            'member' => (int) $company->memberships()->where('user_id', $other->id)->value('id'),
+            'user' => $other->id,
+            'invitation' => $invitation->id,
+            'folder' => $folder->id,
+            'file' => $file->id,
+            'version' => (int) $file->versions()->value('id'),
+            'type' => Folder::MORPH,
+            'id' => $folder->id,
+            'grant' => $grant->id,
+            'accessRequest' => $request->id,
+            'timeEntry' => $entry->id,
+            'timesheet' => $timesheet->id,
+            'meeting' => $meeting->id,
+            'actionItem' => $item->id,
+            'item' => $item->id,
+        ];
+    });
+}
+
+/**
+ * @return array<int, Route>
+ */
+function isolationRoutes(): array
+{
+    return collect(Router::getRoutes()->getRoutes())
+        ->filter(fn (Route $route) => in_array(SetCurrentCompany::class, $route->gatherMiddleware(), true)
+            || str_contains($route->uri(), '{company}'))
+        ->values()
+        ->all();
+}
+
+/**
+ * @param  array<string, string|int>  $values
+ */
+function isolationUrl(Route $route, array $values): string
+{
+    return '/'.preg_replace_callback('/\{(\w+)\??\}/', function (array $m) use ($values) {
+        if (! array_key_exists($m[1], $values)) {
+            throw new RuntimeException("Route parameter {{$m[1]}} is not in the isolation fixture: add it to isolationFixture().");
+        }
+
+        return (string) $values[$m[1]];
+    }, $route->uri());
+}
+
+/**
+ * @param  array<string, string|int>  $values
+ */
+function isolationHit(Route $route, array $values, User $as, string $companySlug): int
+{
+    $method = collect($route->methods())->first(fn (string $m) => $m !== 'HEAD');
+    $isApi = str_starts_with($route->uri(), 'api/');
+    $headers = $isApi ? companyHeaders(Company::query()->where('slug', $companySlug)->firstOrFail()) : ['Accept' => 'text/html'];
+
+    test()->actingAs($as, $isApi ? 'sanctum' : 'web');
+
+    return test()->call($method, isolationUrl($route, $values), [], [], [], test()->transformHeadersToServerVars($headers))->getStatusCode();
+}
+
+beforeEach(function () {
+    Notification::fake();
+    Storage::fake('local');
+    $this->withoutMiddleware(ThrottleRequests::class);
+});
+
+it('covers a good share of the app', function () {
+    expect(count(isolationRoutes()))->toBeGreaterThan(100);
+});
+
+it('hides every company route from people outside the company', function () {
+    [$owner, $company] = memberOf();
+    $values = isolationFixture($company, $owner, 'AAA');
+    $outsider = memberOf()[0];
+    $leaks = [];
+
+    foreach (isolationRoutes() as $route) {
+        $status = isolationHit($route, $values, $outsider, $company->slug);
+
+        if ($status !== 404) {
+            $leaks[] = implode('|', $route->methods()).' '.$route->uri()." → {$status}";
+        }
+    }
+
+    expect($leaks)->toBe([]);
+});
+
+it('refuses ids from another company in every route', function () {
+    [$ownerA, $companyA] = memberOf();
+    [$ownerB, $companyB] = memberOf();
+    $theirs = isolationFixture($companyA, $ownerA, 'AAA');
+    $mine = isolationFixture($companyB, $ownerB, 'BBB');
+    $leaks = [];
+
+    foreach (isolationRoutes() as $route) {
+        $params = array_diff($route->parameterNames(), ['company']);
+
+        foreach ($params as $param) {
+            // Users and the folder-or-file switch aren't owned by a company.
+            if (in_array($param, ['user', 'type'], true)) {
+                continue;
+            }
+
+            $values = [...$mine, $param => $theirs[$param] ?? throw new RuntimeException("Route parameter {{$param}} is not in the isolation fixture.")];
+            $status = isolationHit($route, $values, $ownerB, $companyB->slug);
+
+            if (! in_array($status, [403, 404], true)) {
+                $leaks[] = implode('|', $route->methods()).' '.$route->uri()." with their {$param} → {$status}";
+            }
+        }
+    }
+
+    expect($leaks)->toBe([]);
+});

@@ -4,6 +4,7 @@ use App\Domain\Files\Actions\FileLifecycle;
 use App\Domain\Meetings\Actions\RemindMeetings;
 use App\Domain\TimeTracking\Actions\NotifyLongRunningTimers;
 use App\Domain\TimeTracking\Actions\RemindTimesheets;
+use App\Support\ProductionCheck;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -29,6 +30,27 @@ Artisan::command('meetings:remind', function (RemindMeetings $remind) {
     $this->info('Sent '.$remind->handle().' meeting reminders.');
 })->purpose('Email attendees 15 minutes before their meetings');
 
+Artisan::command('taskora:prod-check', function (ProductionCheck $check) {
+    $result = $check->run();
+
+    foreach ($result['errors'] as $error) {
+        $this->error('✗ '.$error);
+    }
+
+    foreach ($result['warnings'] as $warning) {
+        $this->warn('! '.$warning);
+    }
+
+    if ($result['errors'] === []) {
+        $this->info('Ready for production.');
+
+        return 0;
+    }
+
+    return 1;
+})->purpose('Fail if the settings are not safe for production');
+
+Schedule::command('sanctum:prune-expired --hours=24')->daily()->withoutOverlapping();
 Schedule::command('meetings:remind')->everyFiveMinutes()->withoutOverlapping();
 Schedule::command('files:prune')->dailyAt('03:00')->withoutOverlapping();
 Schedule::command('time:long-timers')->everyFifteenMinutes()->withoutOverlapping();

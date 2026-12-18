@@ -10,4 +10,6 @@ return [
     'linked' => 'تم ربط حساب :provider.',
     'unlinked' => 'تم فصل حساب :provider.',
     'captcha_failed' => 'من فضلك أكمل التحقق الأمني.',
+    'device_signed_out' => 'تم تسجيل خروج الجهاز.',
+    'devices_signed_out' => 'تم تسجيل خروج كل الأجهزة.',
 ];

@@ -28,6 +28,7 @@ use App\Domain\TimeTracking\Policies\TimesheetPolicy;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Events\RouteMatched;
 use Illuminate\Support\Facades\Date;
@@ -35,7 +36,9 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 use Laravel\Socialite\Contracts\Factory as SocialiteFactory;
 use Laravel\Socialite\SocialiteManager;
@@ -114,6 +117,14 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('shared-links', fn (Request $request) => Limit::perMinute(60)->by('shared:'.$request->ip()));
 
+        // Mobile sign-in: per email and address, so one address can't try
+        // many accounts quickly and one account can't be tried from many.
+        RateLimiter::for('api-token', fn (Request $request) => [
+            Limit::perMinute(5)->by('api-token:'.Str::lower((string) $request->input('email')).'|'.$request->ip()),
+            Limit::perMinute(20)->by('api-token-ip:'.$request->ip()),
+            Limit::perHour(30)->by('api-token-email:'.Str::lower((string) $request->input('email'))),
+        ]);
+
         RateLimiter::for('social', fn (Request $request) => Limit::perMinute(20)->by('social:'.$request->ip()));
     }
 
@@ -136,6 +147,18 @@ class AppServiceProvider extends ServiceProvider
     protected function configureDefaults(): void
     {
         Date::use(CarbonImmutable::class);
+
+        // Behind Cloudflare or a load balancer, trust it for HTTPS and the
+        // visitor's IP, and always build https links in production (H4).
+        $proxies = config('taskora.security.trusted_proxies');
+
+        if (is_string($proxies) && $proxies !== '') {
+            TrustProxies::at($proxies === '*' ? '*' : array_map('trim', explode(',', $proxies)));
+        }
+
+        if (app()->isProduction()) {
+            URL::forceScheme('https');
+        }
 
         DB::prohibitDestructiveCommands(
             app()->isProduction(),
