@@ -58,13 +58,16 @@ class MeetingProviders
      * Sets where the meeting happens. A room needs its name, a link needs
      * the link; Teams would create the online meeting (T-306).
      *
-     * @param  array{location?: string|null, join_url?: string|null}  $data
+     * @param  array<string, mixed>  $data  location, join_url
      */
     public function place(Meeting $meeting, MeetingProvider $provider, array $data): void
     {
+        $location = isset($data['location']) ? trim((string) $data['location']) : null;
+        $link = isset($data['join_url']) ? trim((string) $data['join_url']) : null;
+
         $meeting->provider = $provider;
-        $meeting->location = $provider === MeetingProvider::InPerson ? ($data['location'] ?? null) : null;
-        $meeting->join_url = $provider === MeetingProvider::Link ? ($data['join_url'] ?? null) : $meeting->join_url;
+        $meeting->location = $provider === MeetingProvider::InPerson ? ($location ?: null) : null;
+        $meeting->join_url = $provider === MeetingProvider::Link ? ($link ?: null) : $meeting->join_url;
 
         if ($provider === MeetingProvider::InPerson && blank($meeting->location)) {
             throw ValidationException::withMessages(['location' => __('meetings.errors.location_needed')]);

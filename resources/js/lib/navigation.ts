@@ -10,6 +10,7 @@ import {
     Timer,
     UserCog,
     Users,
+    Video,
 } from 'lucide-react';
 import { dashboard } from '@/routes';
 import { index as approvals } from '@/routes/approvals';
@@ -20,6 +21,7 @@ import {
 } from '@/routes/company';
 import { index as departments } from '@/routes/departments';
 import { index as files } from '@/routes/files';
+import { index as meetings } from '@/routes/meetings';
 import { index as members } from '@/routes/members';
 import { index as myTasks } from '@/routes/my-tasks';
 import { edit as settings } from '@/routes/profile';
@@ -56,6 +58,7 @@ export function mainNavItems(
         { title: 'nav.calendar', href: calendar(), icon: CalendarDays },
         { title: 'nav.time', href: time(), icon: Timer },
         { title: 'nav.myTasks', href: myTasks(), icon: ListChecks },
+        { title: 'nav.meetings', href: meetings(), icon: Video },
         { title: 'nav.files', href: files(), icon: FolderOpen },
         ...(approvalsBadge
             ? [

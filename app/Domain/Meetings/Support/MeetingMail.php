@@ -30,7 +30,7 @@ class MeetingMail
         return [
             'title' => $meeting->title,
             'organizer' => $meeting->organizer->name,
-            'when' => $start->translatedFormat('l j F Y، H:i').' - '.$end->format('H:i').' ('.$timezone.')',
+            'when' => $start->translatedFormat($locale === 'ar' ? 'l j F Y، H:i' : 'l j F Y, H:i').' - '.$end->format('H:i').' ('.$timezone.')',
             'where' => (string) ($meeting->location ?? $meeting->join_url ?? ''),
         ];
     }
