@@ -31,4 +31,6 @@ enum CompanyPermission: string
     // Manage every company, department and project folder (not restricted
     // ones or anyone's My files), the file access log and file sharing settings.
     case ManageFiles = 'files.manage';
+    // Organize meetings with anyone, and edit or cancel any meeting.
+    case ManageMeetings = 'meetings.manage';
 }
