@@ -65,7 +65,7 @@ it('schedules a meeting on a link, invites members and outside guests with a cal
         'agenda' => ['Demo', 'Next steps'],
     ]);
 
-    expect($meeting->starts_at->toIso8601String())->toBe(Carbon::parse('2026-12-20 10:00', 'Africa/Cairo')->toIso8601String())
+    expect($meeting->starts_at->equalTo(Carbon::parse('2026-12-20 10:00', 'Africa/Cairo')))->toBeTrue()
         ->and($meeting->durationMinutes())->toBe(45)
         ->and($meeting->agendaItems()->pluck('title')->all())->toBe(['Demo', 'Next steps']);
 
@@ -149,7 +149,7 @@ it('takes answers in the app and from signed links in the email', function () {
     $guestRow = $meeting->attendees()->where('email', 'client@example.com')->firstOrFail();
 
     $this->actingAs($this->member)->post(route('meetings.respond', [$this->company, $meeting]), ['response' => 'tentative'])->assertRedirect();
-    expect($meeting->attendees()->where('user_id', $this->member->id)->value('response'))->toBe('tentative');
+    expect($meeting->attendees()->where('user_id', $this->member->id)->first()?->response)->toBe(AttendeeResponse::Tentative);
 
     $url = URL::signedRoute('meetings.rsvp.show', ['attendee' => $guestRow->id, 'response' => 'declined', 'series' => 0]);
     auth()->logout();
