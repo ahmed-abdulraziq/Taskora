@@ -129,7 +129,7 @@ class ManageMessages
 
         $task = $this->createTask->handle($project, $actor, array_filter([
             'title' => $title,
-            'description' => $body !== '' ? $body."\n\n".__('chat.task_source', ['name' => $message->user?->name ?? __('chat.someone')]) : null,
+            'description' => $body !== '' ? $body."\n\n".__('chat.task_source', ['name' => $message->user->name ?? __('chat.someone')]) : null,
             'assignee_ids' => ! empty($data['assignee_id']) ? [(int) $data['assignee_id']] : null,
             'due_on' => $data['due_on'] ?? null,
         ], fn ($v) => $v !== null));

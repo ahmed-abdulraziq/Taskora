@@ -93,7 +93,7 @@ class ChatPresenter
             ->values();
 
         $name = match ($conversation->type) {
-            ConversationType::Direct => $others->first()?->name ?? __('chat.just_you'),
+            ConversationType::Direct => $others->first()->name ?? __('chat.just_you'),
             ConversationType::Group => $conversation->name ?: $others->pluck('name')->take(3)->join('، '),
             ConversationType::Room => (string) $conversation->name,
         };
@@ -182,6 +182,7 @@ class ChatPresenter
      */
     public function present(Collection $messages, User $viewer): array
     {
+        /** @var EloquentCollection<int, Message> $messages */
         $messages = $messages instanceof EloquentCollection ? $messages : new EloquentCollection($messages->all());
         $messages->load(['user', 'reactions', 'files.uploader', 'files.currentVersion', 'files.folder', 'task.project']);
         $cards = $this->taskCards($messages, $viewer);
@@ -372,7 +373,7 @@ class ChatPresenter
                     'id' => $task->id,
                     'ref' => $ref,
                     'title' => $task->title,
-                    'status' => $task->status?->name,
+                    'status' => $task->status->name,
                     'done' => $task->completed_at !== null,
                     'project' => ['key' => $project->key, 'name' => $project->name, 'color' => $project->color],
                 ];
