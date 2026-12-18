@@ -29,20 +29,32 @@ use Illuminate\Http\Response;
  */
 class ChatController extends Controller
 {
-    public function __construct(private ChatAccess $access, private ChatPresenter $presenter) {}
+    /**
+     * Resolved per call: the router keeps controllers between requests
+     * (tests, Octane), and ChatAccess caches who is in what.
+     */
+    private function access(): ChatAccess
+    {
+        return app(ChatAccess::class);
+    }
+
+    private function presenter(): ChatPresenter
+    {
+        return app(ChatPresenter::class);
+    }
 
     public function index(Request $request, ChatRooms $rooms): JsonResponse
     {
         $rooms->syncFor($request->user());
 
-        return response()->json(['data' => $this->presenter->list($request->user())]);
+        return response()->json(['data' => $this->presenter()->list($request->user())]);
     }
 
     public function show(Request $request, Conversation $conversation): JsonResponse
     {
         $this->authorizeView($request, $conversation);
 
-        return response()->json(['data' => $this->presenter->detail($conversation, $request->user())]);
+        return response()->json(['data' => $this->presenter()->detail($conversation, $request->user())]);
     }
 
     /**
@@ -54,7 +66,7 @@ class ChatController extends Controller
         $this->authorizeView($request, $conversation);
         $data = $request->validate(['before' => ['nullable', 'integer'], 'thread' => ['nullable', 'integer']]);
 
-        return response()->json($this->presenter->messages(
+        return response()->json($this->presenter()->messages(
             $conversation,
             $request->user(),
             isset($data['before']) ? (int) $data['before'] : null,
@@ -90,11 +102,11 @@ class ChatController extends Controller
      */
     public function rooms(Request $request): JsonResponse
     {
-        if ($this->access->isGuest($request->user()->id)) {
+        if ($this->access()->isGuest($request->user()->id)) {
             return response()->json(['data' => []]);
         }
 
-        return response()->json(['data' => $this->access->publicRooms()
+        return response()->json(['data' => $this->access()->publicRooms()
             ->withCount('members')
             ->orderBy('name')
             ->limit(200)
@@ -114,7 +126,7 @@ class ChatController extends Controller
     {
         $data = $request->validate(['q' => ['required', 'string', 'max:100']]);
 
-        return response()->json(['data' => $this->presenter->search($request->user(), $data['q'])]);
+        return response()->json(['data' => $this->presenter()->search($request->user(), $data['q'])]);
     }
 
     public function update(Request $request, Conversation $conversation, ManageRooms $rooms): JsonResponse
@@ -257,14 +269,14 @@ class ChatController extends Controller
 
     public function settings(CurrentCompany $current, ChatSettings $settings): JsonResponse
     {
-        abort_unless($this->access->managesChat(), 403);
+        abort_unless($this->access()->managesChat(), 403);
 
         return response()->json(['data' => $settings->present($current->get() ?? abort(404))]);
     }
 
     public function saveSettings(Request $request, CurrentCompany $current, ChatSettings $settings): JsonResponse
     {
-        abort_unless($this->access->managesChat(), 403);
+        abort_unless($this->access()->managesChat(), 403);
         $data = $request->validate(ChatRules::settings());
         $company = $current->get() ?? abort(404);
 
@@ -281,25 +293,25 @@ class ChatController extends Controller
     {
         /** @var User $user */
         $user = $request->user();
-        $this->access->flush();
+        $this->access()->flush();
 
-        return response()->json(['data' => $this->presenter->detail($conversation->fresh(['members.user']) ?? $conversation, $user)], $status);
+        return response()->json(['data' => $this->presenter()->detail($conversation->fresh(['members.user']) ?? $conversation, $user)], $status);
     }
 
     private function message(Request $request, Message $message, int $status = 200): JsonResponse
     {
         $fresh = Message::query()->withTrashed()->findOrFail($message->id);
 
-        return response()->json(['data' => $this->presenter->present(collect([$fresh]), $request->user())[0]], $status);
+        return response()->json(['data' => $this->presenter()->present(collect([$fresh]), $request->user())[0]], $status);
     }
 
     private function authorizeView(Request $request, Conversation $conversation): void
     {
-        abort_unless($this->access->canView($request->user(), $conversation), 404);
+        abort_unless($this->access()->canView($request->user(), $conversation), 404);
     }
 
     private function authorizeMessage(Request $request, Message $message): void
     {
-        abort_unless($this->access->canView($request->user(), $message->conversation), 404);
+        abort_unless($this->access()->canView($request->user(), $message->conversation), 404);
     }
 }

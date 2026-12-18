@@ -19,11 +19,18 @@ use Inertia\Inertia;
  */
 class MessageController extends Controller
 {
-    public function __construct(private ChatAccess $access) {}
+    /**
+     * Resolved per call: the router keeps controllers between requests
+     * (tests, Octane), and ChatAccess caches who is in what.
+     */
+    private function access(): ChatAccess
+    {
+        return app(ChatAccess::class);
+    }
 
     public function store(Request $request, Company $company, Conversation $conversation, SendMessage $send): RedirectResponse
     {
-        abort_unless($this->access->canView($request->user(), $conversation), 404);
+        abort_unless($this->access()->canView($request->user(), $conversation), 404);
         /** @var array{body?: string|null, parent_id?: int|null, mentions?: array<int, int>, mention_room?: bool} $data */
         $data = $request->validate(ChatRules::message());
 
@@ -85,6 +92,6 @@ class MessageController extends Controller
 
     private function authorizeView(Request $request, Message $message): void
     {
-        abort_unless($this->access->canView($request->user(), $message->conversation), 404);
+        abort_unless($this->access()->canView($request->user(), $message->conversation), 404);
     }
 }

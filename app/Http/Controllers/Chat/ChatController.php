@@ -32,7 +32,14 @@ use Inertia\Response;
  */
 class ChatController extends Controller
 {
-    public function __construct(private ChatAccess $access) {}
+    /**
+     * Resolved per call: the router keeps controllers between requests
+     * (tests, Octane), and ChatAccess caches who is in what.
+     */
+    private function access(): ChatAccess
+    {
+        return app(ChatAccess::class);
+    }
 
     public function index(Request $request, Company $company, ChatPresenter $presenter, ChatRooms $rooms, ManageMessages $messages, ChatSettings $settings, ProjectAccess $projects): Response
     {
@@ -51,7 +58,7 @@ class ChatController extends Controller
         if (! empty($filters['c'])) {
             $conversation = Conversation::query()->find((int) $filters['c']);
 
-            if ($conversation && $this->access->canView($user, $conversation)) {
+            if ($conversation && $this->access()->canView($user, $conversation)) {
                 if ($conversation->memberFor($user) || $conversation->source_type !== null) {
                     $messages->markRead($conversation, $user);
                 }
@@ -73,7 +80,7 @@ class ChatController extends Controller
             }
         }
 
-        $manage = $this->access->managesChat();
+        $manage = $this->access()->managesChat();
 
         return Inertia::render('chat/index', [
             'conversations' => $presenter->list($user),
@@ -81,7 +88,7 @@ class ChatController extends Controller
             'people' => $presenter->people($company, $user),
             'search' => ! empty($filters['q']) ? ['q' => $filters['q'], 'results' => $presenter->search($user, $filters['q'])] : null,
             'browse' => ! empty($filters['browse']) ? $this->browse($user) : null,
-            'canCreateRoom' => $this->access->canCreateRoom($user),
+            'canCreateRoom' => $this->access()->canCreateRoom($user),
             'canManageChat' => $manage,
             'settings' => $manage ? $settings->present($company) : null,
             'retentionChoices' => ChatSettings::RETENTION_DAYS,
@@ -219,7 +226,7 @@ class ChatController extends Controller
 
     public function settings(Request $request, Company $company, ChatSettings $settings): RedirectResponse
     {
-        abort_unless($this->access->managesChat(), 403);
+        abort_unless($this->access()->managesChat(), 403);
         $data = $request->validate(ChatRules::settings());
 
         $settings->save($company, [
@@ -240,11 +247,11 @@ class ChatController extends Controller
      */
     private function browse(User $user): array
     {
-        if ($this->access->isGuest($user->id)) {
+        if ($this->access()->isGuest($user->id)) {
             return [];
         }
 
-        return $this->access->publicRooms()
+        return $this->access()->publicRooms()
             ->withCount('members')
             ->with(['members' => fn ($q) => $q->where('user_id', $user->id)])
             ->orderByRaw('archived_at is not null')
@@ -266,7 +273,7 @@ class ChatController extends Controller
     private function authorizeView(Request $request, Conversation $conversation): void
     {
         // Chats the person can't see don't exist for them.
-        abort_unless($this->access->canView($request->user(), $conversation), 404);
+        abort_unless($this->access()->canView($request->user(), $conversation), 404);
     }
 
     private function open(Company $company, Conversation $conversation): RedirectResponse
