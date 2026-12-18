@@ -290,8 +290,9 @@ class FileController extends Controller
 
     public function requestAccess(Request $request, string $type, int $id, ManageAccessRequest $requests): JsonResponse
     {
+        $item = FileRules::find($type, $id);
         $data = $request->validate(FileRules::request());
-        $access = $requests->request(FileRules::find($type, $id), $request->user(), AccessLevel::from($data['level']), $data['message'] ?? null);
+        $access = $requests->request($item, $request->user(), AccessLevel::from($data['level']), $data['message'] ?? null);
 
         return response()->json(['data' => ['id' => $access->id, 'status' => $access->status->value]], 201);
     }
