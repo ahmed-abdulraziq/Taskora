@@ -7,7 +7,6 @@ use App\Domain\Files\Models\Folder;
 use App\Domain\Meetings\Enums\AttendeeResponse;
 use App\Domain\Meetings\Enums\MeetingStatus;
 use App\Domain\Meetings\Models\Meeting;
-use App\Domain\Meetings\Models\MeetingAttendee;
 use App\Domain\Meetings\Notifications\MeetingCancelled;
 use App\Domain\Meetings\Notifications\MeetingInvitation;
 use App\Domain\Meetings\Notifications\MeetingMinutes;
