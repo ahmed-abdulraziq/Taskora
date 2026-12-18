@@ -97,7 +97,7 @@ routes/web.php  routes/api.php  routes/settings.php
   lint rule `i18next/no-literal-string` fails the build on raw JSX text, and
   a Vitest test checks both files have the same keys.
 - **Logical Tailwind utilities only:** `ms-* me-* ps-* pe-* start-* end-*
-text-start text-end border-s border-e rounded-s rounded-e`, never
+  text-start text-end border-s border-e rounded-s rounded-e`, never
   `ml/mr/pl/pr/left/right`. `npm run check:rtl` enforces it.
 
 ## Companies (workspaces)
