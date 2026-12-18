@@ -2,6 +2,8 @@
 
 namespace App\Domain\Companies\Models;
 
+use App\Domain\Chat\Models\Conversation;
+use App\Domain\Chat\Models\Message;
 use App\Domain\Companies\Enums\CompanyRole;
 use App\Domain\Companies\Enums\MemberStatus;
 use App\Domain\Files\Models\AccessGrant;
@@ -214,6 +216,22 @@ class Company extends Model
     public function meetings(): HasMany
     {
         return $this->hasMany(Meeting::class);
+    }
+
+    /**
+     * @return HasMany<Conversation, $this>
+     */
+    public function conversations(): HasMany
+    {
+        return $this->hasMany(Conversation::class);
+    }
+
+    /**
+     * @return HasMany<Message, $this>
+     */
+    public function messages(): HasMany
+    {
+        return $this->hasMany(Message::class);
     }
 
     /**

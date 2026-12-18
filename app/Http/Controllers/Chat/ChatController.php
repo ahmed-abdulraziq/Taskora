@@ -89,7 +89,7 @@ class ChatController extends Controller
             'projects' => $projects->visibleProjects($user)
                 ->whereNull('archived_at')
                 ->orderBy('name')
-                ->get(['id', 'name', 'key', 'color'])
+                ->get(['id', 'company_id', 'name', 'key', 'color'])
                 ->filter(fn (Project $p) => $projects->canEdit($user, $p))
                 ->map(fn (Project $p) => ['id' => $p->id, 'name' => $p->name, 'key' => $p->key, 'color' => $p->color])
                 ->values()
