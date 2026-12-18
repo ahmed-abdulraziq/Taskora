@@ -34,6 +34,25 @@ return [
         'companies_per_hour' => (int) env('TASKORA_COMPANIES_PER_HOUR', 5),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Security headers (H3)
+    |--------------------------------------------------------------------------
+    |
+    | The Content Security Policy can be turned off while debugging a
+    | browser extension or a third-party script. HSTS is only sent over
+    | HTTPS.
+    |
+    */
+
+    'security' => [
+        'csp' => (bool) env('TASKORA_CSP', true),
+        'hsts_seconds' => (int) env('TASKORA_HSTS_SECONDS', 31536000),
+        // "*" when only the proxy (Cloudflare, nginx) can reach the app, or
+        // a comma-separated list of proxy addresses.
+        'trusted_proxies' => env('TRUSTED_PROXIES'),
+    ],
+
     'invitations' => [
         'valid_days' => 7,
     ],

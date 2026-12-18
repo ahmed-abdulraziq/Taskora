@@ -10,4 +10,6 @@ return [
     'linked' => ':provider account connected.',
     'unlinked' => ':provider account disconnected.',
     'captcha_failed' => 'Please complete the security check.',
+    'device_signed_out' => 'Device signed out.',
+    'devices_signed_out' => 'All devices signed out.',
 ];

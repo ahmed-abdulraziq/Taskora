@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Settings\ConnectedAccountsController;
+use App\Http\Controllers\Settings\DevicesController;
 use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\SecurityController;
 use App\Http\Middleware\RequirePasswordIfSet;
@@ -26,6 +27,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::get('settings/connected-accounts', [ConnectedAccountsController::class, 'edit'])->name('connected-accounts.edit');
     Route::delete('settings/connected-accounts/{provider}', [ConnectedAccountsController::class, 'destroy'])->name('connected-accounts.destroy');
+
+    Route::get('settings/devices', [DevicesController::class, 'edit'])->name('devices.edit');
+    Route::delete('settings/devices', [DevicesController::class, 'destroyAll'])->name('devices.destroy-all');
+    Route::delete('settings/devices/{token}', [DevicesController::class, 'destroy'])->whereNumber('token')->name('devices.destroy');
 
     Route::inertia('settings/appearance', 'settings/appearance')->name('appearance.edit');
 });

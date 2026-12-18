@@ -986,5 +986,16 @@
                 "declined": "No, I won't attend"
             }
         }
+    },
+    "devices": {
+        "title": "Devices",
+        "description": "Phones and apps signed in to your account. Each sign-in expires after 60 days.",
+        "empty": "No devices are signed in.",
+        "lastUsed": "Last used {{date}}",
+        "neverUsed": "Not used yet",
+        "expires": "expires {{date}}",
+        "signOut": "Sign out",
+        "signOutAll": "Sign out of all devices",
+        "signOutAllConfirm": "Sign out of all devices? They will need to sign in again."
     }
 }

@@ -258,6 +258,27 @@ Pages: `/acme/meetings` (upcoming and past, by project) and
 - **Reminders.** `meetings:remind` (every 5 minutes) emails attendees 15
   minutes before the start.
 
+## Security
+
+- **Mobile sign-in.** `POST /api/v1/auth/token` needs a verified email
+  and, with two-factor sign-in on, a code from the authenticator app or a
+  recovery code. Tries are limited per email and per address.
+- **Tokens.** API tokens expire after 60 days (`SANCTUM_TOKEN_EXPIRATION`,
+  in minutes); expired ones are cleared daily. Settings > Devices lists
+  them and signs any of them out.
+- **Headers.** Every answer has `X-Content-Type-Options`,
+  `Referrer-Policy`, `X-Frame-Options` and `Permissions-Policy`, and HSTS
+  over HTTPS. Pages get a Content Security Policy with a nonce
+  (`TASKORA_CSP=false` turns it off; it is off while `npm run dev` runs).
+- **Going live.** Copy `.env.production.example`, then run
+  `php artisan taskora:prod-check`: it fails on debug mode, http links,
+  insecure cookies, debug logs, mail that isn't sent and tokens that never
+  expire. Set `TRUSTED_PROXIES` behind Cloudflare.
+- **Tests.** `tests/Feature/Security` checks every company route (web and
+  API) against people from other companies, the roles' permissions, the
+  headers and the sign-in rules. A new route parameter fails the
+  isolation test until it is added there.
+
 ## Sign in with Google and Microsoft
 
 Each button appears only when its keys are in `.env`, so nothing breaks
@@ -318,19 +339,21 @@ place, with no reload, and saves the choice (`POST /locale`).
 
 ## API v1
 
-| Method | Path                  | Auth                | Purpose                                         |
-| ------ | --------------------- | ------------------- | ----------------------------------------------- |
-| GET    | `/api/v1/ping`        | none                | Health check                                    |
-| POST   | `/api/v1/auth/token`  | none                | Email + password + `device_name` → token        |
-| DELETE | `/api/v1/auth/token`  | token               | Revoke the current token                        |
-| GET    | `/api/v1/me`          | token               | The signed-in user                              |
-| PATCH  | `/api/v1/me/locale`   | token               | Save the interface language                     |
-| GET    | `/api/v1/companies`   | token               | The user's companies, with role and permissions |
-| POST   | `/api/v1/companies`   | token               | Register a company (verified email)             |
-| GET    | `/api/v1/company`     | token + `X-Company` | The current company                             |
-| GET    | `/api/v1/members`     | token + `X-Company` | Members (cursor pagination)                     |
-| POST   | `/api/v1/invitations` | token + `X-Company` | Invite by email                                 |
-| GET    | `/api/v1/departments` | token + `X-Company` | Departments                                     |
+| Method | Path                      | Auth                | Purpose                                                                                                 |
+| ------ | ------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/v1/ping`            | none                | Health check                                                                                            |
+| POST   | `/api/v1/auth/token`      | none                | Email + password + `device_name` (+ `code` or `recovery_code` with 2FA) → token that expires in 60 days |
+| DELETE | `/api/v1/auth/token`      | token               | Revoke the current token                                                                                |
+| GET    | `/api/v1/me/devices`      | token               | Signed-in devices                                                                                       |
+| DELETE | `/api/v1/me/devices/{id}` | token               | Sign a device out                                                                                       |
+| GET    | `/api/v1/me`              | token               | The signed-in user                                                                                      |
+| PATCH  | `/api/v1/me/locale`       | token               | Save the interface language                                                                             |
+| GET    | `/api/v1/companies`       | token               | The user's companies, with role and permissions                                                         |
+| POST   | `/api/v1/companies`       | token               | Register a company (verified email)                                                                     |
+| GET    | `/api/v1/company`         | token + `X-Company` | The current company                                                                                     |
+| GET    | `/api/v1/members`         | token + `X-Company` | Members (cursor pagination)                                                                             |
+| POST   | `/api/v1/invitations`     | token + `X-Company` | Invite by email                                                                                         |
+| GET    | `/api/v1/departments`     | token + `X-Company` | Departments                                                                                             |
 
 Projects and tasks (all need a token and `X-Company`):
 
@@ -402,14 +425,14 @@ Company endpoints take the company's slug in `X-Company`.
 
 ## Scripts
 
-| Command                     | What it does                                                                                       |
-| --------------------------- | -------------------------------------------------------------------------------------------------- |
-| `composer dev`              | Laravel server, queue, logs and Vite together (outside Laragon)                                    |
-| `npm run dev`               | Vite dev server                                                                                    |
-| `php artisan schedule:work` | Runs the scheduler (timesheet reminders, long timer alerts, file trash cleanup, meeting reminders) |
-| `npm run build`             | Production build of the frontend                                                                   |
-| `php artisan test`          | Pest + PHPUnit tests                                                                               |
-| `npm test`                  | Vitest tests                                                                                       |
-| `npm run check`             | Format, lint (incl. the translation rule)                                                          |
-| `npm run check:rtl`         | Physical left/right utility check                                                                  |
-| `composer ci:check`         | Everything CI runs                                                                                 |
+| Command                     | What it does                                                                                                       |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `composer dev`              | Laravel server, queue, logs and Vite together (outside Laragon)                                                    |
+| `npm run dev`               | Vite dev server                                                                                                    |
+| `php artisan schedule:work` | Runs the scheduler (timesheet reminders, long timer alerts, file trash cleanup, meeting reminders, expired tokens) |
+| `npm run build`             | Production build of the frontend                                                                                   |
+| `php artisan test`          | Pest + PHPUnit tests                                                                                               |
+| `npm test`                  | Vitest tests                                                                                                       |
+| `npm run check`             | Format, lint (incl. the translation rule)                                                                          |
+| `npm run check:rtl`         | Physical left/right utility check                                                                                  |
+| `composer ci:check`         | Everything CI runs                                                                                                 |

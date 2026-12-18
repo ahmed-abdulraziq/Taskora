@@ -16,5 +16,8 @@ return [
     'failed' => 'These credentials do not match our records.',
     'password' => 'The provided password is incorrect.',
     'throttle' => 'Too many login attempts. Please try again in :seconds seconds.',
+    'unverified' => 'Verify your email address first, then sign in.',
+    'two_factor_required' => 'Enter the code from your authenticator app, or a recovery code.',
+    'two_factor_failed' => 'The two-factor code is not correct.',
 
 ];
