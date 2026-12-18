@@ -5,6 +5,7 @@ import {
     FolderOpen,
     LayoutGrid,
     ListChecks,
+    MessagesSquare,
     Network,
     Settings,
     Timer,
@@ -15,6 +16,7 @@ import {
 import { dashboard } from '@/routes';
 import { index as approvals } from '@/routes/approvals';
 import { index as calendar } from '@/routes/calendar';
+import { index as chat } from '@/routes/chat';
 import {
     dashboard as companyDashboard,
     edit as companySettings,
@@ -39,11 +41,12 @@ import type {
  * Titles are translation keys. Without a company, only the dashboard
  * (which leads to onboarding) and settings make sense. Approvals shows
  * for people who review someone's timesheets or file access requests,
- * with the number waiting.
+ * with the number waiting. Chat shows how many messages are unread.
  */
 export function mainNavItems(
     company: CurrentCompany | null,
     approvalsBadge: ApprovalsBadge | null = null,
+    chatUnread = 0,
 ): NavItem[] {
     if (!company) {
         return [
@@ -58,6 +61,12 @@ export function mainNavItems(
         { title: 'nav.calendar', href: calendar(), icon: CalendarDays },
         { title: 'nav.time', href: time(), icon: Timer },
         { title: 'nav.myTasks', href: myTasks(), icon: ListChecks },
+        {
+            title: 'nav.chat',
+            href: chat(),
+            icon: MessagesSquare,
+            badge: chatUnread > 0 ? chatUnread : undefined,
+        },
         { title: 'nav.meetings', href: meetings(), icon: Video },
         { title: 'nav.files', href: files(), icon: FolderOpen },
         ...(approvalsBadge

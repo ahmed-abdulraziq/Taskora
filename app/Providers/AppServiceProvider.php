@@ -125,6 +125,9 @@ class AppServiceProvider extends ServiceProvider
             Limit::perHour(30)->by('api-token-email:'.Str::lower((string) $request->input('email'))),
         ]);
 
+        // Chat messages: 30 a minute per person (T-413).
+        RateLimiter::for('chat', fn (Request $request) => Limit::perMinute(30)->by('chat:'.($request->user()?->id ?: $request->ip())));
+
         RateLimiter::for('social', fn (Request $request) => Limit::perMinute(20)->by('social:'.$request->ip()));
     }
 

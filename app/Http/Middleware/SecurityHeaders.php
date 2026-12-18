@@ -56,13 +56,35 @@ class SecurityHeaders
             "style-src 'self' 'unsafe-inline'",
             "img-src 'self' data: blob: https:",
             "font-src 'self' data:",
-            "connect-src 'self'",
+            trim("connect-src 'self' ".$this->socket()),
             "frame-src 'self' {$turnstile}",
             "frame-ancestors 'self'",
             "object-src 'none'",
             "base-uri 'self'",
             "form-action 'self'",
         ]);
+    }
+
+    /**
+     * The live updates server (Reverb), when chat updates are switched on.
+     */
+    private function socket(): string
+    {
+        if (config('broadcasting.default') !== 'reverb') {
+            return '';
+        }
+
+        $host = config('broadcasting.connections.reverb.options.host');
+
+        if (! is_string($host) || $host === '') {
+            return '';
+        }
+
+        $secure = config('broadcasting.connections.reverb.options.scheme') === 'https';
+        $port = (int) config('broadcasting.connections.reverb.options.port');
+        $default = $secure ? 443 : 80;
+
+        return ($secure ? 'wss://' : 'ws://').$host.($port > 0 && $port !== $default ? ':'.$port : '');
     }
 
     private function isHtml(Response $response): bool
