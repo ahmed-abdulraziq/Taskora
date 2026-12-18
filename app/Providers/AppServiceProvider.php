@@ -5,6 +5,11 @@ namespace App\Providers;
 use App\Domain\Companies\Models\Company;
 use App\Domain\Companies\Policies\CompanyPolicy;
 use App\Domain\Companies\Support\CurrentCompany;
+use App\Domain\Files\Models\AccessGrant;
+use App\Domain\Files\Models\File;
+use App\Domain\Files\Models\Folder;
+use App\Domain\Files\Policies\FileItemPolicy;
+use App\Domain\Files\Support\FileAccess;
 use App\Domain\Identity\Socialite\MicrosoftProvider;
 use App\Domain\Projects\Models\Project;
 use App\Domain\Projects\Policies\ProjectPolicy;
@@ -20,7 +25,9 @@ use App\Domain\TimeTracking\Policies\TimeEntryPolicy;
 use App\Domain\TimeTracking\Policies\TimesheetPolicy;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Events\RouteMatched;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -40,6 +47,8 @@ class AppServiceProvider extends ServiceProvider
     {
         // One per request or queued job (scoped), never shared between them.
         $this->app->scoped(CurrentCompany::class);
+        // File access is worked out once per request; changes call flush().
+        $this->app->scoped(FileAccess::class);
     }
 
     /**
@@ -60,6 +69,19 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Task::class, TaskPolicy::class);
         Gate::policy(TimeEntry::class, TimeEntryPolicy::class);
         Gate::policy(Timesheet::class, TimesheetPolicy::class);
+        Gate::policy(Folder::class, FileItemPolicy::class);
+        Gate::policy(File::class, FileItemPolicy::class);
+
+        // Shares, requests and the file log point at a folder or a file.
+        Relation::morphMap([Folder::MORPH => Folder::class, File::MORPH => File::class]);
+
+        // Each request starts afresh, and anything that changes who reaches
+        // what forgets the worked-out access.
+        Event::listen(RouteMatched::class, fn () => app(FileAccess::class)->flush());
+        foreach ([AccessGrant::class, Folder::class, File::class] as $model) {
+            $model::saved(fn () => app(FileAccess::class)->flush());
+            $model::deleted(fn () => app(FileAccess::class)->flush());
+        }
 
         Event::listen(TaskChanged::class, UpdateProjectProgress::class);
 
@@ -84,6 +106,10 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('companies', fn (Request $request) => Limit::perHour((int) config('taskora.rate_limits.companies_per_hour'))
             ->by('companies:'.($request->user()?->id ?: $request->ip())));
+
+        RateLimiter::for('uploads', fn (Request $request) => Limit::perMinute(60)->by('uploads:'.($request->user()?->id ?: $request->ip())));
+
+        RateLimiter::for('shared-links', fn (Request $request) => Limit::perMinute(60)->by('shared:'.$request->ip()));
 
         RateLimiter::for('social', fn (Request $request) => Limit::perMinute(20)->by('social:'.$request->ip()));
     }

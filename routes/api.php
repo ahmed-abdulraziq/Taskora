@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\V1\ApprovalController;
 use App\Http\Controllers\Api\V1\AuthTokenController;
 use App\Http\Controllers\Api\V1\CompanyController;
 use App\Http\Controllers\Api\V1\DashboardController;
+use App\Http\Controllers\Api\V1\FileController;
 use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\MemberController;
 use App\Http\Controllers\Api\V1\ProjectController;
@@ -92,6 +93,35 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
             Route::post('tasks/{task}/dependencies', [TaskController::class, 'addDependency'])->name('tasks.dependencies.store');
 
             Route::get('dashboard', DashboardController::class)->name('dashboard');
+
+            // Files (T-406 to T-409) and task attachments (T-115).
+            Route::get('files/tree', [FileController::class, 'tree'])->name('files.tree');
+            Route::get('files/trash', [FileController::class, 'trash'])->name('files.trash');
+            Route::get('files/activity', [FileController::class, 'activity'])->name('files.activity');
+            Route::get('files', [FileController::class, 'index'])->name('files.index');
+            Route::post('files', [FileController::class, 'store'])->middleware('throttle:uploads')->name('files.store');
+            Route::get('files/{file}', [FileController::class, 'show'])->whereNumber('file')->name('files.show');
+            Route::patch('files/{file}', [FileController::class, 'update'])->whereNumber('file')->name('files.update');
+            Route::delete('files/{file}', [FileController::class, 'destroy'])->whereNumber('file')->name('files.destroy');
+            Route::get('files/{file}/download', [FileController::class, 'download'])->whereNumber('file')->name('files.download');
+            Route::post('files/{file}/versions/{version}/restore', [FileController::class, 'restoreVersion'])->name('files.versions.restore');
+            Route::get('folders/{folder}', [FileController::class, 'folder'])->name('folders.show');
+            Route::post('folders', [FileController::class, 'storeFolder'])->name('folders.store');
+            Route::patch('folders/{folder}', [FileController::class, 'updateFolder'])->name('folders.update');
+            Route::delete('folders/{folder}', [FileController::class, 'destroyFolder'])->name('folders.destroy');
+            Route::post('trash/{type}/{id}/restore', [FileController::class, 'restore'])->whereIn('type', ['folder', 'file'])->whereNumber('id')->name('trash.restore');
+            Route::delete('trash/{type}/{id}', [FileController::class, 'purge'])->whereIn('type', ['folder', 'file'])->whereNumber('id')->name('trash.purge');
+            Route::post('items/{type}/{id}/shares', [FileController::class, 'share'])->whereIn('type', ['folder', 'file'])->whereNumber('id')
+                ->middleware('throttle:invitations')->name('shares.store');
+            Route::delete('shares/{grant}', [FileController::class, 'revoke'])->name('shares.destroy');
+            Route::post('items/{type}/{id}/restrict', [FileController::class, 'restrict'])->whereIn('type', ['folder', 'file'])->whereNumber('id')->name('items.restrict');
+            Route::post('items/{type}/{id}/reclaim', [FileController::class, 'reclaim'])->whereIn('type', ['folder', 'file'])->whereNumber('id')->name('items.reclaim');
+            Route::get('access-requests', [FileController::class, 'requests'])->name('access-requests.index');
+            Route::post('items/{type}/{id}/access-requests', [FileController::class, 'requestAccess'])->whereIn('type', ['folder', 'file'])->whereNumber('id')
+                ->middleware('throttle:10,1')->name('access-requests.store');
+            Route::post('access-requests/{accessRequest}/approve', [FileController::class, 'approve'])->name('access-requests.approve');
+            Route::post('access-requests/{accessRequest}/reject', [FileController::class, 'reject'])->name('access-requests.reject');
+            Route::get('tasks/{task}/attachments', [FileController::class, 'attachments'])->name('tasks.attachments.index');
 
             // Time tracking.
             Route::get('timer', [TimeController::class, 'timer'])->name('timer.show');

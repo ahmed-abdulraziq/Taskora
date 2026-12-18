@@ -28,4 +28,7 @@ enum CompanyPermission: string
     // See everyone's time, approve any timesheet and reopen approved weeks.
     case ManageTimesheets = 'timesheets.manage';
     case ViewUsage = 'usage.view';
+    // Manage every company, department and project folder (not restricted
+    // ones or anyone's My files), the file access log and file sharing settings.
+    case ManageFiles = 'files.manage';
 }

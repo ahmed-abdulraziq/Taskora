@@ -11,6 +11,7 @@ import {
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { TaskAttachments } from '@/components/files/task-attachments';
 import { NativeSelect } from '@/components/native-select';
 import {
     BlockedBadge,
@@ -614,6 +615,12 @@ function DrawerBody({
                         day={localToday()}
                     />
                 </section>
+
+                <TaskAttachments
+                    taskId={task.id}
+                    attachments={data.attachments}
+                    canEdit={canEdit}
+                />
 
                 <section className="grid gap-2 rounded-xl border border-dashed p-4 text-sm text-muted-foreground">
                     <p className="flex items-center gap-2">

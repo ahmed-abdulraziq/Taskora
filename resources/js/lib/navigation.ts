@@ -2,6 +2,7 @@ import {
     Building2,
     CalendarDays,
     ClipboardCheck,
+    FolderOpen,
     LayoutGrid,
     ListChecks,
     Network,
@@ -18,6 +19,7 @@ import {
     edit as companySettings,
 } from '@/routes/company';
 import { index as departments } from '@/routes/departments';
+import { index as files } from '@/routes/files';
 import { index as members } from '@/routes/members';
 import { index as myTasks } from '@/routes/my-tasks';
 import { edit as settings } from '@/routes/profile';
@@ -34,7 +36,8 @@ import type {
  * The sidebar's main menu, in the order of the UI prototype.
  * Titles are translation keys. Without a company, only the dashboard
  * (which leads to onboarding) and settings make sense. Approvals shows
- * for people who review someone's timesheets, with the number waiting.
+ * for people who review someone's timesheets or file access requests,
+ * with the number waiting.
  */
 export function mainNavItems(
     company: CurrentCompany | null,
@@ -53,6 +56,7 @@ export function mainNavItems(
         { title: 'nav.calendar', href: calendar(), icon: CalendarDays },
         { title: 'nav.time', href: time(), icon: Timer },
         { title: 'nav.myTasks', href: myTasks(), icon: ListChecks },
+        { title: 'nav.files', href: files(), icon: FolderOpen },
         ...(approvalsBadge
             ? [
                   {

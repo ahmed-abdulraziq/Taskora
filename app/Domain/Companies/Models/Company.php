@@ -4,6 +4,10 @@ namespace App\Domain\Companies\Models;
 
 use App\Domain\Companies\Enums\CompanyRole;
 use App\Domain\Companies\Enums\MemberStatus;
+use App\Domain\Files\Models\AccessGrant;
+use App\Domain\Files\Models\AccessRequest;
+use App\Domain\Files\Models\File;
+use App\Domain\Files\Models\Folder;
 use App\Domain\Projects\Models\Project;
 use App\Domain\Tasks\Models\Task;
 use App\Domain\TimeTracking\Models\TimeEntry;
@@ -175,6 +179,42 @@ class Company extends Model
     public function timesheets(): HasMany
     {
         return $this->hasMany(Timesheet::class);
+    }
+
+    /**
+     * @return HasMany<Folder, $this>
+     */
+    public function folders(): HasMany
+    {
+        return $this->hasMany(Folder::class);
+    }
+
+    /**
+     * @return HasMany<File, $this>
+     */
+    public function files(): HasMany
+    {
+        return $this->hasMany(File::class);
+    }
+
+    /**
+     * Named for the {grant} route parameter.
+     *
+     * @return HasMany<AccessGrant, $this>
+     */
+    public function grants(): HasMany
+    {
+        return $this->hasMany(AccessGrant::class);
+    }
+
+    /**
+     * Named for the {accessRequest} route parameter.
+     *
+     * @return HasMany<AccessRequest, $this>
+     */
+    public function accessRequests(): HasMany
+    {
+        return $this->hasMany(AccessRequest::class);
     }
 
     /**

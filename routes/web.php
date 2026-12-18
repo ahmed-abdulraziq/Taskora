@@ -8,6 +8,12 @@ use App\Http\Controllers\Companies\DepartmentController;
 use App\Http\Controllers\Companies\InvitationController;
 use App\Http\Controllers\Companies\MemberController;
 use App\Http\Controllers\Companies\TeamController;
+use App\Http\Controllers\Files\FileAccessController;
+use App\Http\Controllers\Files\FileAdminController;
+use App\Http\Controllers\Files\FileBlobController;
+use App\Http\Controllers\Files\FileController;
+use App\Http\Controllers\Files\SharedLinkController;
+use App\Http\Controllers\Files\TaskAttachmentController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\Projects\MyTasksController;
 use App\Http\Controllers\Projects\ProjectController;
@@ -55,6 +61,20 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->whereNumber('invitation')
         ->middleware('throttle:10,1')
         ->name('invitations.accept-pending');
+});
+
+// File bytes, through a link signed for a few minutes after an access check.
+Route::get('files/blob/{version}', FileBlobController::class)
+    ->whereNumber('version')
+    ->middleware('signed')
+    ->name('files.blob');
+
+// Share links for people outside the company: the token is the key.
+Route::middleware('throttle:shared-links')->group(function () {
+    Route::get('shared/{token}', [SharedLinkController::class, 'show'])->name('files.shared.show');
+    Route::get('shared/{token}/files/{file}', [SharedLinkController::class, 'download'])
+        ->whereNumber('file')
+        ->name('files.shared.download');
 });
 
 require __DIR__.'/settings.php';
@@ -152,6 +172,40 @@ Route::prefix('{company}')
         Route::post('timesheets/{timesheet}/approve', [ApprovalController::class, 'approve'])->name('timesheets.approve');
         Route::post('timesheets/{timesheet}/reject', [ApprovalController::class, 'reject'])->name('timesheets.reject');
         Route::post('timesheets/{timesheet}/reopen', [ApprovalController::class, 'reopen'])->name('timesheets.reopen');
+
+        // Files (T-406 to T-409): /acme/files?folder=12&file=34.
+        Route::get('files', [FileController::class, 'index'])->name('files.index');
+        Route::post('files/folders', [FileController::class, 'storeFolder'])->name('files.folders.store');
+        Route::post('files/upload', [FileController::class, 'upload'])->middleware('throttle:uploads')->name('files.upload');
+        Route::patch('files/folders/{folder}', [FileController::class, 'updateFolder'])->name('files.folders.update');
+        Route::delete('files/folders/{folder}', [FileController::class, 'destroyFolder'])->name('files.folders.destroy');
+        Route::patch('files/items/{file}', [FileController::class, 'updateFile'])->name('files.items.update');
+        Route::delete('files/items/{file}', [FileController::class, 'destroyFile'])->name('files.items.destroy');
+        Route::get('files/items/{file}/download', [FileController::class, 'download'])->name('files.items.download');
+        Route::post('files/items/{file}/versions/{version}/restore', [FileController::class, 'restoreVersion'])->name('files.versions.restore');
+        Route::post('files/trash/{type}/{id}/restore', [FileController::class, 'restore'])
+            ->whereIn('type', ['folder', 'file'])->whereNumber('id')->withoutScopedBindings()->name('files.trash.restore');
+        Route::delete('files/trash/{type}/{id}', [FileController::class, 'purge'])
+            ->whereIn('type', ['folder', 'file'])->whereNumber('id')->withoutScopedBindings()->name('files.trash.purge');
+
+        Route::post('files/{type}/{id}/shares', [FileAccessController::class, 'share'])
+            ->whereIn('type', ['folder', 'file'])->whereNumber('id')->withoutScopedBindings()->middleware('throttle:invitations')->name('files.shares.store');
+        Route::delete('files/shares/{grant}', [FileAccessController::class, 'revoke'])->name('files.shares.destroy');
+        Route::post('files/{type}/{id}/restrict', [FileAccessController::class, 'restrict'])
+            ->whereIn('type', ['folder', 'file'])->whereNumber('id')->withoutScopedBindings()->name('files.restrict');
+        Route::post('files/{type}/{id}/reclaim', [FileAccessController::class, 'reclaim'])
+            ->whereIn('type', ['folder', 'file'])->whereNumber('id')->withoutScopedBindings()->name('files.reclaim');
+        Route::post('files/{type}/{id}/requests', [FileAccessController::class, 'requestAccess'])
+            ->whereIn('type', ['folder', 'file'])->whereNumber('id')->withoutScopedBindings()->middleware('throttle:10,1')->name('files.requests.store');
+        Route::post('files/requests/{accessRequest}/approve', [FileAccessController::class, 'approve'])->name('files.requests.approve');
+        Route::post('files/requests/{accessRequest}/reject', [FileAccessController::class, 'reject'])->name('files.requests.reject');
+
+        Route::get('files/admin', [FileAdminController::class, 'index'])->name('files.admin.index');
+        Route::get('files/admin/export', [FileAdminController::class, 'export'])->name('files.admin.export');
+        Route::post('files/admin/settings', [FileAdminController::class, 'settings'])->name('files.admin.settings');
+
+        Route::post('tasks/{task}/attachments', [TaskAttachmentController::class, 'store'])
+            ->middleware('throttle:uploads')->name('tasks.attachments.store');
 
         // Placeholders for the main menu; each one is built in a later phase.
         Route::inertia('calendar', 'coming-soon', ['section' => 'calendar'])->name('calendar.index');

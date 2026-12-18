@@ -6,6 +6,7 @@ use App\Domain\Companies\Enums\MemberStatus;
 use App\Domain\Companies\Models\Company;
 use App\Domain\Companies\Models\Invitation;
 use App\Domain\Companies\Models\PlanLimit;
+use App\Domain\Files\Models\FileVersion;
 use App\Domain\Projects\Models\Project;
 use App\Models\User;
 use Illuminate\Validation\ValidationException;
@@ -35,8 +36,8 @@ class UsageLimits
     }
 
     /**
-     * Current use against each limit that can be counted today. Storage is
-     * counted once files arrive.
+     * Current use against each limit. Storage counts every stored version
+     * of every file, the trash included, in megabytes.
      *
      * @return array<string, array{used: int, limit: int}>
      */
@@ -48,7 +49,7 @@ class UsageLimits
             'members' => ['used' => $this->seatsUsed($company), 'limit' => $limits['max_members']],
             'departments' => ['used' => $company->departments()->count(), 'limit' => $limits['max_departments']],
             'projects' => ['used' => $this->projectsUsed($company), 'limit' => $limits['max_projects']],
-            'storage_mb' => ['used' => 0, 'limit' => $limits['max_storage_mb']],
+            'storage_mb' => ['used' => (int) ceil($this->storageBytesUsed($company) / 1048576), 'limit' => $limits['max_storage_mb']],
         ];
     }
 
@@ -107,6 +108,35 @@ class UsageLimits
         if ($this->projectsUsed($company) >= $limit) {
             throw ValidationException::withMessages([
                 'name' => __('companies.limits.projects', ['limit' => $limit]),
+            ]);
+        }
+    }
+
+    public function storageBytesUsed(Company $company): int
+    {
+        return (int) FileVersion::withoutGlobalScopes()
+            ->where('company_id', $company->id)
+            ->whereNull('copy_of_id')
+            ->sum('size');
+    }
+
+    /**
+     * Checks one upload against the file size limit and what's left of the
+     * company's storage.
+     */
+    public function ensureCanStore(Company $company, int $bytes, string $field = 'file'): void
+    {
+        $limits = $this->limitsFor($company);
+
+        if ($bytes > $limits['max_file_size_mb'] * 1048576) {
+            throw ValidationException::withMessages([
+                $field => __('files.errors.too_big', ['limit' => $limits['max_file_size_mb']]),
+            ]);
+        }
+
+        if ($this->storageBytesUsed($company) + $bytes > $limits['max_storage_mb'] * 1048576) {
+            throw ValidationException::withMessages([
+                $field => __('files.errors.storage_full', ['limit' => $limits['max_storage_mb']]),
             ]);
         }
     }

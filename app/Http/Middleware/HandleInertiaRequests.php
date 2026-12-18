@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Domain\Companies\Support\CurrentCompany;
+use App\Domain\Files\Queries\AccessReviewers;
 use App\Domain\Identity\Enums\SocialProvider;
 use App\Domain\Projects\Models\Project;
 use App\Domain\Projects\Support\ProjectAccess;
@@ -99,17 +100,27 @@ class HandleInertiaRequests extends Middleware
     }
 
     /**
+     * Timesheets and file access requests waiting for this user. Null when
+     * they review nobody's time and no request waits (no Approvals item).
+     *
      * @return array{pending: int}|null
      */
     private function approvals(Request $request): ?array
     {
         $user = $request->user();
 
-        if (! $user || ! app(CurrentCompany::class)->check() || ! app(Approvers::class)->reviewsAnyone($user)) {
+        if (! $user || ! app(CurrentCompany::class)->check()) {
             return null;
         }
 
-        return ['pending' => app(ApprovalQueue::class)->pendingCount($user)];
+        $requests = app(AccessReviewers::class)->pendingFor($user)->count();
+        $reviewsTime = app(Approvers::class)->reviewsAnyone($user);
+
+        if (! $reviewsTime && $requests === 0) {
+            return null;
+        }
+
+        return ['pending' => ($reviewsTime ? app(ApprovalQueue::class)->pendingCount($user) : 0) + $requests];
     }
 
     /**
