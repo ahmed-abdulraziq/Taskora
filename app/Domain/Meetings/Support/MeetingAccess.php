@@ -126,7 +126,7 @@ class MeetingAccess
      * People in the departments a manager belongs to or heads, and their
      * direct reports.
      *
-     * @return list<int>
+     * @return array<int, int>
      */
     private function departmentOf(User $manager, Membership $membership): array
     {
