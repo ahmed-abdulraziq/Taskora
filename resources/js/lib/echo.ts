@@ -5,7 +5,13 @@ type Channel = {
     name: string;
 };
 
-type AuthCallback = (error: Error | null, data: unknown) => void;
+type AuthData = {
+    auth: string;
+    channel_data?: string;
+    shared_secret?: string;
+};
+
+type AuthCallback = (error: Error | null, data: AuthData | null) => void;
 
 const AUTH_URL = '/broadcasting/auth';
 const XSRF_COOKIE = 'XSRF-TOKEN=';
@@ -77,7 +83,7 @@ export function liveUpdates(): Echo<'reverb'> | null {
                             throw new Error(String(response.status));
                         }
 
-                        callback(null, await response.json());
+                        callback(null, (await response.json()) as AuthData);
                     })
                     .catch((error: Error) => callback(error, null));
             },
