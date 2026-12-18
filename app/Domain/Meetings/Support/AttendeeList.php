@@ -18,13 +18,13 @@ use Illuminate\Support\Str;
 class AttendeeList
 {
     /**
-     * @param  list<int>  $memberIds
-     * @param  list<string>  $emails
+     * @param  array<mixed>  $memberIds
+     * @param  array<mixed>  $emails
      * @return array{members: list<int>, emails: list<string>}
      */
     public function resolve(Company $company, array $memberIds, array $emails): array
     {
-        $emails = array_values(array_unique(array_filter(array_map(fn ($e) => Str::lower(trim((string) $e)), $emails))));
+        $emails = array_values(array_unique(array_filter(array_map(fn ($e) => Str::lower(trim(is_scalar($e) ? (string) $e : '')), $emails))));
 
         $byEmail = $emails === [] ? [] : Membership::query()
             ->where('company_id', $company->id)
@@ -35,7 +35,7 @@ class AttendeeList
             ->mapWithKeys(fn (Membership $m) => [Str::lower($m->user->email) => $m->user_id])
             ->all();
 
-        $members = array_values(array_unique([...array_map('intval', $memberIds), ...array_values($byEmail)]));
+        $members = array_values(array_unique([...array_map(fn ($id) => (int) $id, array_values($memberIds)), ...array_values($byEmail)]));
 
         return [
             'members' => $members,

@@ -74,6 +74,7 @@ class MeetingWorkController extends Controller
     public function attendance(Request $request, Company $company, Meeting $meeting, RecordAttendance $attendance): RedirectResponse
     {
         Gate::authorize('update', $meeting);
+        /** @var array{attendees: array<int, array{id: int, attended: bool}>} $data */
         $data = $request->validate(MeetingRules::attendance());
 
         $attendance->mark($meeting, collect($data['attendees'])->mapWithKeys(fn ($row) => [(int) $row['id'] => (bool) $row['attended']])->all());

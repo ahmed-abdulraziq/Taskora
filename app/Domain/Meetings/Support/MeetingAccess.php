@@ -143,6 +143,7 @@ class MeetingAccess
                 ->when($departments !== [], fn ($q) => $q->orWhereIn('department_id', $departments)))
             ->pluck('user_id')
             ->map(fn ($id) => (int) $id)
+            ->values()
             ->all();
     }
 }

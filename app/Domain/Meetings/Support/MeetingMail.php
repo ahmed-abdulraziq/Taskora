@@ -5,6 +5,7 @@ namespace App\Domain\Meetings\Support;
 use App\Domain\Meetings\Enums\AttendeeResponse;
 use App\Domain\Meetings\Models\Meeting;
 use App\Domain\Meetings\Models\MeetingAttendee;
+use Carbon\CarbonImmutable;
 use Illuminate\Notifications\Notification;
 use Illuminate\Support\Facades\Notification as Notifier;
 use Illuminate\Support\Facades\URL;
@@ -24,7 +25,9 @@ class MeetingMail
         $meeting->loadMissing(['organizer', 'company']);
         $timezone = $meeting->company->timezone ?: (string) config('app.timezone');
         $locale = app()->getLocale();
+        /** @var CarbonImmutable $start */
         $start = $meeting->starts_at->setTimezone($timezone)->locale($locale);
+        /** @var CarbonImmutable $end */
         $end = $meeting->ends_at->setTimezone($timezone)->locale($locale);
 
         return [

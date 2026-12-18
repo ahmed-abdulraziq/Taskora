@@ -18,7 +18,7 @@ class SaveAgenda
         DB::transaction(function () use ($meeting, $items) {
             $meeting->agendaItems()->delete();
 
-            foreach (array_values($items) as $i => $item) {
+            foreach ($items as $i => $item) {
                 $meeting->agendaItems()->create([
                     'company_id' => $meeting->company_id,
                     'title' => trim($item['title']),
