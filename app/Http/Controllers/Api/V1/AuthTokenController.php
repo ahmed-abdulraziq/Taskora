@@ -13,7 +13,6 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\Contracts\TwoFactorAuthenticationProvider;
 use Laravel\Fortify\Fortify;
-use Laravel\Sanctum\PersonalAccessToken;
 
 class AuthTokenController extends Controller
 {
@@ -72,7 +71,7 @@ class AuthTokenController extends Controller
         $current = $request->user()->currentAccessToken();
 
         return response()->json([
-            'data' => DevicesController::list($request->user(), $current instanceof PersonalAccessToken ? (int) $current->getKey() : null),
+            'data' => DevicesController::list($request->user(), (int) $current->getKey()),
         ]);
     }
 
