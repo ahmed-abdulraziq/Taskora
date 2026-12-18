@@ -46,7 +46,7 @@ class MeetingMail
      */
     public function rsvpUrl(MeetingAttendee $attendee, string $response, bool $series = false): string
     {
-        return URL::signedRoute('meetings.rsvp', ['attendee' => $attendee->id, 'response' => $response, 'series' => (int) $series]);
+        return URL::signedRoute('meetings.rsvp.show', ['attendee' => $attendee->id, 'response' => $response, 'series' => (int) $series]);
     }
 
     /**

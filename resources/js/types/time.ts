@@ -62,7 +62,7 @@ export type TimeEntry = {
     ended_at: string | null;
     seconds: number;
     running: boolean;
-    source: 'timer' | 'manual';
+    source: 'timer' | 'manual' | 'meeting';
     note: string | null;
     billable: boolean;
     user?: Person;

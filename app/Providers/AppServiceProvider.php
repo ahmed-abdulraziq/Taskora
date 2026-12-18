@@ -11,6 +11,8 @@ use App\Domain\Files\Models\Folder;
 use App\Domain\Files\Policies\FileItemPolicy;
 use App\Domain\Files\Support\FileAccess;
 use App\Domain\Identity\Socialite\MicrosoftProvider;
+use App\Domain\Meetings\Models\Meeting;
+use App\Domain\Meetings\Policies\MeetingPolicy;
 use App\Domain\Projects\Models\Project;
 use App\Domain\Projects\Policies\ProjectPolicy;
 use App\Domain\Reports\Support\DashboardCache;
@@ -71,6 +73,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Timesheet::class, TimesheetPolicy::class);
         Gate::policy(Folder::class, FileItemPolicy::class);
         Gate::policy(File::class, FileItemPolicy::class);
+        Gate::policy(Meeting::class, MeetingPolicy::class);
 
         // Shares, requests and the file log point at a folder or a file.
         Relation::morphMap([Folder::MORPH => Folder::class, File::MORPH => File::class]);

@@ -23,6 +23,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $user_id
  * @property int $project_id
  * @property int $task_id
+ * @property int|null $meeting_id
  * @property CarbonImmutable $spent_on
  * @property CarbonImmutable|null $started_at
  * @property CarbonImmutable|null $ended_at
@@ -43,7 +44,7 @@ class TimeEntry extends Model
     use BelongsToCompany;
 
     protected $fillable = [
-        'company_id', 'user_id', 'project_id', 'task_id', 'spent_on', 'started_at', 'ended_at',
+        'company_id', 'user_id', 'project_id', 'task_id', 'meeting_id', 'spent_on', 'started_at', 'ended_at',
         'duration_seconds', 'running_user_id', 'source', 'note', 'billable',
     ];
 
@@ -60,6 +61,7 @@ class TimeEntry extends Model
             'user_id' => 'integer',
             'project_id' => 'integer',
             'task_id' => 'integer',
+            'meeting_id' => 'integer',
             'running_user_id' => 'integer',
             'spent_on' => 'date',
             'started_at' => 'datetime',

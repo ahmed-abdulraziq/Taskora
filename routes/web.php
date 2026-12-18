@@ -15,6 +15,9 @@ use App\Http\Controllers\Files\FileController;
 use App\Http\Controllers\Files\SharedLinkController;
 use App\Http\Controllers\Files\TaskAttachmentController;
 use App\Http\Controllers\LocaleController;
+use App\Http\Controllers\Meetings\MeetingController;
+use App\Http\Controllers\Meetings\MeetingWorkController;
+use App\Http\Controllers\Meetings\RsvpController;
 use App\Http\Controllers\Projects\MyTasksController;
 use App\Http\Controllers\Projects\ProjectController;
 use App\Http\Controllers\Projects\ProjectSettingsController;
@@ -68,6 +71,12 @@ Route::get('files/blob/{version}', FileBlobController::class)
     ->whereNumber('version')
     ->middleware('signed')
     ->name('files.blob');
+
+// Answering a meeting invite from the email, without signing in (T-310).
+Route::middleware(['signed', 'throttle:shared-links'])->group(function () {
+    Route::get('meetings/rsvp/{attendee}/{response}', [RsvpController::class, 'show'])->whereNumber('attendee')->name('meetings.rsvp.show');
+    Route::post('meetings/rsvp/{attendee}/{response}', [RsvpController::class, 'store'])->whereNumber('attendee')->name('meetings.rsvp.store');
+});
 
 // Share links for people outside the company: the token is the key.
 Route::middleware('throttle:shared-links')->group(function () {
@@ -206,6 +215,28 @@ Route::prefix('{company}')
 
         Route::post('tasks/{task}/attachments', [TaskAttachmentController::class, 'store'])
             ->middleware('throttle:uploads')->name('tasks.attachments.store');
+
+        // Meetings (T-310 to T-314): /acme/meetings/12.
+        Route::get('meetings', [MeetingController::class, 'index'])->name('meetings.index');
+        Route::post('meetings', [MeetingController::class, 'store'])->middleware('throttle:invitations')->name('meetings.store');
+        Route::post('meetings/settings', [MeetingController::class, 'settings'])->name('meetings.settings');
+        Route::get('meetings/{meeting}', [MeetingController::class, 'show'])->name('meetings.show');
+        Route::patch('meetings/{meeting}', [MeetingController::class, 'update'])->name('meetings.update');
+        Route::post('meetings/{meeting}/cancel', [MeetingController::class, 'cancel'])->name('meetings.cancel');
+        Route::post('meetings/{meeting}/files', [MeetingController::class, 'upload'])->middleware('throttle:uploads')->name('meetings.files.store');
+        Route::get('meetings/{meeting}/invite.ics', [MeetingController::class, 'ics'])->name('meetings.ics');
+        Route::post('meetings/{meeting}/respond', [MeetingWorkController::class, 'respond'])->name('meetings.respond');
+        Route::put('meetings/{meeting}/agenda', [MeetingWorkController::class, 'agenda'])->name('meetings.agenda.update');
+        Route::put('meetings/{meeting}/minutes', [MeetingWorkController::class, 'minutes'])->name('meetings.minutes.update');
+        Route::post('meetings/{meeting}/minutes/close', [MeetingWorkController::class, 'closeMinutes'])->name('meetings.minutes.close');
+        Route::put('meetings/{meeting}/attendance', [MeetingWorkController::class, 'attendance'])->name('meetings.attendance.update');
+        Route::post('meetings/{meeting}/attendance/confirm', [MeetingWorkController::class, 'confirmAttendance'])->name('meetings.attendance.confirm');
+        Route::post('meetings/{meeting}/action-items', [MeetingWorkController::class, 'storeActionItem'])->name('meetings.action-items.store');
+        Route::patch('meetings/{meeting}/action-items/{actionItem}', [MeetingWorkController::class, 'updateActionItem'])->name('meetings.action-items.update');
+        Route::delete('meetings/{meeting}/action-items/{actionItem}', [MeetingWorkController::class, 'destroyActionItem'])->name('meetings.action-items.destroy');
+        Route::post('meetings/{meeting}/action-items/{actionItem}/task', [MeetingWorkController::class, 'convertActionItem'])->name('meetings.action-items.convert');
+        Route::post('meetings/{meeting}/time', [MeetingWorkController::class, 'logTime'])->name('meetings.time.store');
+        Route::delete('meetings/{meeting}/time', [MeetingWorkController::class, 'dismissTime'])->name('meetings.time.destroy');
 
         // Placeholders for the main menu; each one is built in a later phase.
         Route::inertia('calendar', 'coming-soon', ['section' => 'calendar'])->name('calendar.index');
