@@ -38,12 +38,36 @@ class ChatRooms
      */
     public function syncFor(User $user): void
     {
-        foreach (Project::query()->whereIn('id', $this->access->projectIds($user->id))->get() as $project) {
-            $this->join($this->forProject($project), $user->id);
-        }
+        $projects = Project::query()->whereIn('id', $this->access->projectIds($user->id))->get(['id', 'name']);
+        $departments = Department::query()->whereIn('id', $this->access->departmentIds($user->id))->get(['id', 'name']);
 
-        foreach (Department::query()->whereIn('id', $this->access->departmentIds($user->id))->get() as $department) {
-            $this->join($this->forDepartment($department), $user->id);
+        // The rooms and the user's rows in them come in two queries; only
+        // what is missing gets made.
+        $rooms = Conversation::query()
+            ->where(fn ($q) => $q
+                ->where(fn ($q) => $q->where('source_type', RoomSource::Project)->whereIn('source_id', $projects->modelKeys()))
+                ->orWhere(fn ($q) => $q->where('source_type', RoomSource::Department)->whereIn('source_id', $departments->modelKeys())))
+            ->get()
+            ->keyBy(fn (Conversation $room) => $room->source_type?->value.':'.$room->source_id);
+
+        $joined = ConversationMember::query()
+            ->where('user_id', $user->id)
+            ->whereIn('conversation_id', $rooms->modelKeys())
+            ->pluck('conversation_id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+
+        $sources = [
+            ...$projects->map(fn (Project $p) => [RoomSource::Project, $p->id, $p->name]),
+            ...$departments->map(fn (Department $d) => [RoomSource::Department, $d->id, $d->name]),
+        ];
+
+        foreach ($sources as [$source, $id, $name]) {
+            $room = $this->auto($source, $id, $name, $rooms->get($source->value.':'.$id));
+
+            if (! in_array($room->id, $joined, true)) {
+                $this->join($room, $user->id);
+            }
         }
 
         ConversationMember::query()
@@ -63,7 +87,7 @@ class ChatRooms
     {
         $member = ConversationMember::query()->firstOrCreate(
             ['conversation_id' => $conversation->id, 'user_id' => $userId],
-            [
+            fn () => [
                 'company_id' => $conversation->company_id,
                 'role' => $role,
                 'last_read_message_id' => $conversation->messages()->withTrashed()->max('id'),
@@ -100,16 +124,21 @@ class ChatRooms
             ->delete();
     }
 
-    private function auto(RoomSource $source, int $id, string $name): Conversation
+    /**
+     * @param  Conversation|null  $room  the room, when already loaded
+     */
+    private function auto(RoomSource $source, int $id, string $name, ?Conversation $room = null): Conversation
     {
-        $room = Conversation::query()->firstOrCreate(
+        $name = mb_substr($name, 0, 80);
+
+        $room ??= Conversation::query()->firstOrCreate(
             ['source_type' => $source, 'source_id' => $id],
-            ['type' => ConversationType::Room, 'visibility' => RoomVisibility::Private, 'name' => mb_substr($name, 0, 80)],
+            ['type' => ConversationType::Room, 'visibility' => RoomVisibility::Private, 'name' => $name],
         );
 
         // Keep the name in step with the project or department.
-        if ($room->name !== mb_substr($name, 0, 80)) {
-            $room->update(['name' => mb_substr($name, 0, 80)]);
+        if ($room->name !== $name) {
+            $room->update(['name' => $name]);
         }
 
         return $room;

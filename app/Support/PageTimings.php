@@ -13,9 +13,10 @@ use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Application;
 use Illuminate\Http\Request;
-use Illuminate\Routing\Router;
+use Illuminate\Routing\Events\RouteMatched;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 
 /**
  * Times the main pages from inside the app and counts their database
@@ -150,14 +151,9 @@ class PageTimings
         $request = Request::create($url, 'GET', server: ['HTTP_ACCEPT' => 'text/html']);
 
         // Each request starts clean, the way it does in production where
-        // every request is a new PHP process: no request-scoped objects,
-        // and no controllers kept from the last request (they may hold
-        // the last request's company).
+        // every request is a new PHP process: no request-scoped objects
+        // (and no controllers kept from the last request: see listen()).
         $this->app->forgetScopedInstances();
-
-        foreach ($this->app->make(Router::class)->getRoutes()->getRoutes() as $route) {
-            $route->flushController();
-        }
 
         Auth::guard('web')->setUser($user);
 
@@ -181,6 +177,12 @@ class PageTimings
             $sql = (string) preg_replace('/\s+/', ' ', $query->sql);
             $this->statements[$sql] = ($this->statements[$sql] ?? 0) + 1;
         });
+
+        // A route keeps its controller from the last request, and that may
+        // hold the last request's company. With the route cache, the route
+        // list hands out copies rather than the routes that run, so drop
+        // the controller of the route each request matches.
+        Event::listen(RouteMatched::class, fn (RouteMatched $event) => $event->route->flushController());
     }
 
     private function reset(): void

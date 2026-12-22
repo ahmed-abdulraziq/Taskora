@@ -156,9 +156,12 @@ class FileAccess
 
     private function departmentDefault(User $user, Membership $membership, Folder $root): ?AccessLevel
     {
-        $department = $root->department_id
-            ? Department::withoutGlobalScopes()->find($root->department_id)
-            : null;
+        // The tree's roots come with their department (FolderRoots::forUser).
+        $department = match (true) {
+            $root->relationLoaded('department') => $root->department,
+            $root->department_id !== null => Department::withoutGlobalScopes()->find($root->department_id),
+            default => null,
+        };
 
         if (! $department) {
             return null;
@@ -173,7 +176,13 @@ class FileAccess
 
     private function projectDefault(User $user, Folder $root): ?AccessLevel
     {
-        $project = $root->project_id ? Project::withoutGlobalScopes()->find($root->project_id) : null;
+        // The tree's roots come with their project and the user's role in
+        // it (FolderRoots::forUser).
+        $project = match (true) {
+            $root->relationLoaded('project') => $root->project,
+            $root->project_id !== null => Project::withoutGlobalScopes()->find($root->project_id),
+            default => null,
+        };
 
         if (! $project) {
             return null;

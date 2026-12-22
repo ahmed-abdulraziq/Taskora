@@ -50,6 +50,9 @@ jobs:
       QUEUE_CONNECTION: sync
       MAIL_MAILER: array
       BROADCAST_CONNECTION: 'null'
+      # Inertia's DevTools record every prop of every page in local; that
+      # is a development cost, not what people get, so leave it out.
+      INERTIA_DEVTOOLS_ENABLED: 'false'
       SEED_COMPANIES: ${{ github.event.inputs.companies || '300' }}
 
     steps:

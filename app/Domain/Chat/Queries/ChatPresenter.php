@@ -277,16 +277,13 @@ class ChatPresenter
         $viewerIsGuest = $this->access->isGuest($viewer->id);
         $mine = $this->access->projectIds($viewer->id);
 
+        // A Guest on either side needs a shared project: look up the
+        // projects of everyone that applies to in one query.
+        $guestPair = fn (User $u) => $viewerIsGuest || $u->getRelationValue('membership')?->role === CompanyRole::Guest;
+        $theirs = $this->access->projectIdsOf($users->filter($guestPair)->map(fn (User $u) => $u->id)->values()->all());
+
         return $users
-            ->filter(function (User $u) use ($viewerIsGuest, $mine) {
-                $theyAreGuest = $u->getRelationValue('membership')?->role === CompanyRole::Guest;
-
-                if (! $viewerIsGuest && ! $theyAreGuest) {
-                    return true;
-                }
-
-                return array_intersect($mine, $this->access->projectIds($u->id)) !== [];
-            })
+            ->filter(fn (User $u) => ! $guestPair($u) || array_intersect($mine, $theirs[$u->id] ?? []) !== [])
             ->map(fn (User $u) => $this->person($u))
             ->values()
             ->all();

@@ -35,7 +35,7 @@ class TimeTrackerPage
             ->pluck('task_id')
             ->unique();
 
-        return Task::query()
+        $tasks = Task::query()
             ->with('project:id,company_id,key,name,color,archived_at')
             ->whereHas('project', fn ($q) => $q->whereNull('archived_at'))
             ->where(fn ($q) => $q
@@ -44,7 +44,11 @@ class TimeTrackerPage
             ->orderBy('project_id')
             ->orderBy('number')
             ->limit(300)
-            ->get()
+            ->get();
+
+        $this->access->loadRoles($user, $tasks->map(fn (Task $task) => $task->project));
+
+        return $tasks
             ->filter(fn (Task $task) => $this->access->canEdit($user, $task->project))
             ->map(fn (Task $task) => $this->task($task))
             ->values();
