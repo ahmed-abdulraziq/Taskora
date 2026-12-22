@@ -1,3 +1,4 @@
+import type { ActivityItem, CommentItem } from '@/types/collaboration';
 import type { FileItem } from '@/types/files';
 export type ColorName =
     | 'gray'
@@ -127,4 +128,7 @@ export type TaskDrawerData =
           canEdit: boolean;
           time: { logged_seconds: number; can_log: boolean };
           attachments: FileItem[];
+          comments: CommentItem[];
+          activity: ActivityItem[];
+          canComment: boolean;
       };

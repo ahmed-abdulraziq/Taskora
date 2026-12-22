@@ -1,6 +1,7 @@
 import { router, usePage } from '@inertiajs/react';
 import {
     CornerUpLeft,
+    History,
     Link2,
     MessageSquare,
     Plus,
@@ -11,6 +12,8 @@ import {
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ActivityList } from '@/components/collaboration/activity-list';
+import { CommentThread } from '@/components/collaboration/comment-thread';
 import { TaskAttachments } from '@/components/files/task-attachments';
 import { NativeSelect } from '@/components/native-select';
 import {
@@ -37,7 +40,9 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { useLocale } from '@/hooks/use-locale';
 import { useTaskDrawer } from '@/hooks/use-task-drawer';
+import { cn } from '@/lib/utils';
 import { complete, destroy, store as storeTask, update } from '@/routes/tasks';
+import { store as storeComment } from '@/routes/tasks/comments';
 import dependencyRoutes from '@/routes/tasks/dependencies';
 import type { Task, TaskDrawerData } from '@/types';
 
@@ -622,12 +627,7 @@ function DrawerBody({
                     canEdit={canEdit}
                 />
 
-                <section className="grid gap-2 rounded-xl border border-dashed p-4 text-sm text-muted-foreground">
-                    <p className="flex items-center gap-2">
-                        <MessageSquare className="size-4" />
-                        {t('tasks.commentsSoon')}
-                    </p>
-                </section>
+                <TaskConversation data={data} onOpen={onOpen} />
 
                 {canEdit && (
                     <div className="flex justify-end">
@@ -695,5 +695,79 @@ function SaveErrors() {
                 <p key={message}>{message}</p>
             ))}
         </div>
+    );
+}
+
+/**
+ * The task's comments and its history, side by side as two tabs (T-401,
+ * T-402).
+ */
+function TaskConversation({
+    data,
+    onOpen,
+}: {
+    data: Exclude<TaskDrawerData, { missing: true }>;
+    onOpen: (ref: string) => void;
+}) {
+    const { t } = useTranslation();
+    const [tab, setTab] = useState<'comments' | 'activity'>('comments');
+    const tabs = [
+        {
+            key: 'comments' as const,
+            icon: MessageSquare,
+            label: t('collaboration.comments.title'),
+            count: data.comments.length,
+        },
+        {
+            key: 'activity' as const,
+            icon: History,
+            label: t('collaboration.activity.title'),
+            count: null,
+        },
+    ];
+
+    return (
+        <section className="grid gap-3 rounded-xl border p-4">
+            <div className="flex gap-1 border-b pb-2 text-sm" role="tablist">
+                {tabs.map((item) => (
+                    <button
+                        key={item.key}
+                        type="button"
+                        role="tab"
+                        aria-selected={tab === item.key}
+                        onClick={() => setTab(item.key)}
+                        className={cn(
+                            'flex items-center gap-1.5 rounded-md px-2.5 py-1',
+                            tab === item.key
+                                ? 'bg-muted font-medium'
+                                : 'text-muted-foreground hover:text-foreground',
+                        )}
+                    >
+                        <item.icon className="size-4" />
+                        {item.label}
+                        {item.count !== null && item.count > 0 && (
+                            <span className="text-xs text-muted-foreground tabular-nums">
+                                {item.count}
+                            </span>
+                        )}
+                    </button>
+                ))}
+            </div>
+            {tab === 'comments' ? (
+                <CommentThread
+                    comments={data.comments}
+                    people={data.project.members}
+                    postUrl={
+                        data.canComment
+                            ? storeComment.url({ task: data.task.id })
+                            : null
+                    }
+                    allowFiles={data.canEdit}
+                    closedNotice={t('collaboration.comments.closed')}
+                />
+            ) : (
+                <ActivityList items={data.activity} onOpenTask={onOpen} />
+            )}
+        </section>
     );
 }
