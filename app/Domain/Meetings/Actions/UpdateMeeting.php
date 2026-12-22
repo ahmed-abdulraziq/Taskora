@@ -66,7 +66,7 @@ class UpdateMeeting
         }
 
         $meetings = $following && $meeting->series_id
-            ? Meeting::query()->where('series_id', $meeting->series_id)->where('starts_at', '>=', $meeting->starts_at)
+            ? Meeting::query()->with('company')->where('series_id', $meeting->series_id)->where('starts_at', '>=', $meeting->starts_at)
                 ->where('status', '!=', 'cancelled')->orderBy('starts_at')->get()->all()
             : [$meeting];
 
