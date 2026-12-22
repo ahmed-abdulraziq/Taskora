@@ -27,10 +27,13 @@ export function MilestonesPanel({
     project,
     milestones,
     canEdit,
+    date,
 }: {
     project: MilestoneProject & { color: ColorName };
     milestones: Milestone[];
     canEdit: boolean;
+    /** The date a new milestone starts on: the day being looked at. */
+    date?: string;
 }) {
     const { t } = useTranslation();
     const { locale } = useLocale();
@@ -129,6 +132,7 @@ export function MilestonesPanel({
                 projects={[project]}
                 projectId={project.id}
                 milestone={editing}
+                date={date}
             />
         </section>
     );

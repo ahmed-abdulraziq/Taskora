@@ -377,6 +377,7 @@ export function ProjectTimelineTab({
                 project={project}
                 milestones={milestones}
                 canEdit={canEdit}
+                date={timeline.date}
             />
             {schedule.element}
             <MilestoneDialog
