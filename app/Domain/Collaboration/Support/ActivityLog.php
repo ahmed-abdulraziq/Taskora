@@ -40,6 +40,8 @@ class ActivityLog
 
     public const MEMBER_ROLE = 'project.member_role';
 
+    public const MILESTONE = 'project.milestone';
+
     public function __construct(private LiveUpdates $live) {}
 
     /**

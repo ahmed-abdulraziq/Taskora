@@ -93,10 +93,25 @@ class ProjectRules
             'due_on' => ['nullable', 'date'],
             'status_id' => ['sometimes', 'nullable', 'integer'],
             'parent_id' => $partial ? ['prohibited'] : ['nullable', 'integer'],
+            'milestone_id' => ['sometimes', 'nullable', 'integer'],
             'assignee_ids' => ['sometimes', 'nullable', 'array', 'max:20'],
             'assignee_ids.*' => ['integer'],
             'label_ids' => ['sometimes', 'nullable', 'array', 'max:20'],
             'label_ids.*' => ['integer'],
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function milestone(bool $partial = false): array
+    {
+        $required = $partial ? 'sometimes' : 'required';
+
+        return [
+            'name' => [$required, 'string', 'max:120'],
+            'description' => ['sometimes', 'nullable', 'string', 'max:2000'],
+            'due_on' => [$required, 'date'],
         ];
     }
 

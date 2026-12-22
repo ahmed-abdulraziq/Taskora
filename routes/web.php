@@ -2,6 +2,7 @@
 
 use App\Domain\Companies\Support\CompanySlug;
 use App\Http\Controllers\Auth\SocialAuthController;
+use App\Http\Controllers\Calendar\CalendarController;
 use App\Http\Controllers\Chat\ChatController;
 use App\Http\Controllers\Chat\MessageController;
 use App\Http\Controllers\Collaboration\CommentController;
@@ -23,6 +24,7 @@ use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\Meetings\MeetingController;
 use App\Http\Controllers\Meetings\MeetingWorkController;
 use App\Http\Controllers\Meetings\RsvpController;
+use App\Http\Controllers\Projects\MilestoneController;
 use App\Http\Controllers\Projects\MyTasksController;
 use App\Http\Controllers\Projects\ProjectController;
 use App\Http\Controllers\Projects\ProjectSettingsController;
@@ -150,6 +152,7 @@ Route::prefix('{company}')
         Route::get('projects/{project}/files', [ProjectController::class, 'show'])->name('projects.files');
         Route::get('projects/{project}/members', [ProjectController::class, 'show'])->name('projects.members');
         Route::get('projects/{project}/activity', [ProjectController::class, 'show'])->name('projects.activity');
+        Route::get('projects/{project}/timeline', [ProjectController::class, 'show'])->name('projects.timeline');
         Route::patch('projects/{project}', [ProjectController::class, 'update'])->name('projects.update');
         Route::delete('projects/{project}', [ProjectController::class, 'destroy'])->name('projects.destroy');
         Route::post('projects/{project}/archive', [ProjectController::class, 'archive'])->name('projects.archive');
@@ -168,6 +171,11 @@ Route::prefix('{company}')
         Route::post('projects/{project}/labels', [ProjectSettingsController::class, 'storeLabel'])->name('projects.labels.store');
         Route::patch('projects/{project}/labels/{label}', [ProjectSettingsController::class, 'updateLabel'])->name('projects.labels.update');
         Route::delete('projects/{project}/labels/{label}', [ProjectSettingsController::class, 'destroyLabel'])->name('projects.labels.destroy');
+
+        // Milestones (T-304).
+        Route::post('projects/{project}/milestones', [MilestoneController::class, 'store'])->name('projects.milestones.store');
+        Route::patch('projects/{project}/milestones/{milestone}', [MilestoneController::class, 'update'])->name('projects.milestones.update');
+        Route::delete('projects/{project}/milestones/{milestone}', [MilestoneController::class, 'destroy'])->name('projects.milestones.destroy');
 
         // Tasks.
         Route::post('projects/{project}/tasks', [TaskController::class, 'store'])->name('tasks.store');
@@ -287,6 +295,6 @@ Route::prefix('{company}')
         Route::post('chat/messages/{message}/pin', [MessageController::class, 'pin'])->name('chat.messages.pin');
         Route::post('chat/messages/{message}/task', [MessageController::class, 'task'])->name('chat.messages.task');
 
-        // Placeholders for the main menu; each one is built in a later phase.
-        Route::inertia('calendar', 'coming-soon', ['section' => 'calendar'])->name('calendar.index');
+        // The Calendar (T-303): a month or a week of meetings, task dates and milestones.
+        Route::get('calendar', [CalendarController::class, 'index'])->name('calendar.index');
     });

@@ -32,6 +32,18 @@ class TaskRelations
     }
 
     /**
+     * A milestone must be one of the task's own project, or none.
+     */
+    public function milestoneId(Project $project, ?int $milestoneId): ?int
+    {
+        if ($milestoneId !== null && ! $project->milestones()->whereKey($milestoneId)->exists()) {
+            throw ValidationException::withMessages(['milestone_id' => __('tasks.errors.unknown_milestone')]);
+        }
+
+        return $milestoneId;
+    }
+
+    /**
      * Assignees must be active company members. Someone assigned who isn't
      * in the project yet joins it (Guests as Viewers).
      *

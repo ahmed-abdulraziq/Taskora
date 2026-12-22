@@ -4,7 +4,8 @@ import { settled, translator, verificationLink } from './support/app';
 /**
  * The main path, once in each language (H13): sign up, verify the email,
  * make a company, a project and a task, time the task, comment on it,
- * log time on the week's timesheet, and upload a file.
+ * plan a milestone and find it on the calendar, log time on the week's
+ * timesheet, and upload a file.
  */
 test('a new person gets from sign-up to tracked time and a file', async ({
     page,
@@ -130,6 +131,28 @@ test('a new person gets from sign-up to tracked time and a file', async ({
             page.getByText(t('collaboration.notifications.empty')),
         ).toBeVisible();
         await page.keyboard.press('Escape');
+    });
+
+    await test.step('plan a milestone and find it on the calendar', async () => {
+        const name = `Beta ${run}`;
+
+        await page.goto(`/${slug}/projects/WEB/timeline`);
+        await page.getByRole('button', { name: t('milestones.add') }).click();
+        const dialog = page.getByRole('dialog');
+        await dialog.locator('#milestone-name').fill(name);
+        // It starts on the day being looked at: today.
+        await expect(dialog.locator('#milestone-date')).not.toHaveValue('');
+        await dialog
+            .getByRole('button', { name: t('milestones.create') })
+            .click();
+        await expect(dialog).toBeHidden();
+        await expect(page.getByText(name).first()).toBeVisible();
+
+        await page.goto(`/${slug}/calendar`);
+        await expect(
+            page.getByRole('heading', { name: t('calendar.title') }),
+        ).toBeVisible();
+        await expect(page.getByText(name).first()).toBeVisible();
     });
 
     await test.step('log time on the timesheet', async () => {

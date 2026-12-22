@@ -17,6 +17,7 @@ use App\Domain\Files\Models\Folder;
 use App\Domain\Meetings\Models\Meeting;
 use App\Domain\Meetings\Models\MeetingActionItem;
 use App\Domain\Projects\Models\Label;
+use App\Domain\Projects\Models\Milestone;
 use App\Domain\TimeTracking\Models\TimeEntry;
 use App\Domain\TimeTracking\Models\Timesheet;
 use App\Http\Middleware\SetCurrentCompany;
@@ -139,6 +140,12 @@ function isolationFixture(Company $company, User $owner, string $key): array
             'user_id' => $owner->id,
             'body' => 'Comment '.$key,
         ]);
+        $milestone = Milestone::query()->create([
+            'company_id' => $company->id,
+            'project_id' => $project->id,
+            'name' => 'Beta '.$key,
+            'due_on' => '2027-01-15',
+        ]);
         $notification = DatabaseNotification::query()->create([
             'id' => (string) Str::uuid(),
             'type' => 'task.assigned',
@@ -178,6 +185,7 @@ function isolationFixture(Company $company, User $owner, string $key): array
             'conversation' => $conversation->id,
             'message' => $message->id,
             'comment' => $comment->id,
+            'milestone' => $milestone->id,
             'notification' => (string) $notification->getKey(),
         ];
     });

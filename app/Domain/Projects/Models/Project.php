@@ -41,6 +41,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property-read Collection<int, Team> $teams
  * @property-read Collection<int, TaskStatus> $statuses
  * @property-read Collection<int, Label> $labels
+ * @property-read Collection<int, Milestone> $milestones
  * @property-read Collection<int, Task> $tasks
  */
 #[UseFactory(ProjectFactory::class)]
@@ -112,6 +113,14 @@ class Project extends Model
     public function labels(): HasMany
     {
         return $this->hasMany(Label::class)->orderBy('name');
+    }
+
+    /**
+     * @return HasMany<Milestone, $this>
+     */
+    public function milestones(): HasMany
+    {
+        return $this->hasMany(Milestone::class)->orderBy('due_on')->orderBy('id');
     }
 
     /**

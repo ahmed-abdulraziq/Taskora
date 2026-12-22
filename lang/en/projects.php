@@ -14,6 +14,11 @@ return [
     'restored' => 'Project restored.',
     'deleted' => 'Project deleted.',
 
+    'milestones' => [
+        'created' => 'Milestone added.',
+        'deleted' => 'Milestone removed.',
+    ],
+
     'errors' => [
         'key_taken' => 'Another project in this company already uses this key.',
         'guest_viewer_only' => 'Guests can only be viewers in a project.',

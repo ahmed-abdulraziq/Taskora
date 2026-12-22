@@ -161,6 +161,27 @@ export function activitySentence(
                 member: str(p.name),
                 role: t(`projects.roles.${str(p.role)}`),
             });
+        case 'project.milestone':
+            switch (p.action) {
+                case 'created':
+                    return t('collaboration.activity.milestoneCreated', {
+                        name: str(p.name),
+                        date: formatDate(str(p.due_on)),
+                    });
+                case 'moved':
+                    return t('collaboration.activity.milestoneMoved', {
+                        name: str(p.name),
+                        date: formatDate(str(p.due_on)),
+                    });
+                case 'deleted':
+                    return t('collaboration.activity.milestoneDeleted', {
+                        name: str(p.name),
+                    });
+                default:
+                    return t('collaboration.activity.milestoneUpdated', {
+                        name: str(p.name),
+                    });
+            }
         default:
             return '';
     }

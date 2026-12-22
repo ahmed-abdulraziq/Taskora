@@ -8,3 +8,4 @@ export type * from './files';
 export type * from './meetings';
 export type * from './chat';
 export type * from './collaboration';
+export type * from './calendar';

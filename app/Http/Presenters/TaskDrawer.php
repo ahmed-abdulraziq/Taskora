@@ -5,6 +5,7 @@ namespace App\Http\Presenters;
 use App\Domain\Collaboration\Queries\ActivityFeed;
 use App\Domain\Collaboration\Queries\CommentThread;
 use App\Domain\Files\Queries\TaskAttachments;
+use App\Domain\Projects\Models\Milestone;
 use App\Domain\Projects\Support\ProjectAccess;
 use App\Domain\Tasks\Models\Task;
 use App\Http\Resources\V1\LabelResource;
@@ -48,7 +49,7 @@ class TaskDrawer
         }
 
         $project = $task->project;
-        $project->load(['statuses', 'labels', 'members']);
+        $project->load(['statuses', 'labels', 'members', 'milestones']);
 
         $subtasks = $task->subtasks()->withListData()->get();
         $blockers = $task->blockers()->with('project', 'status')->get();
@@ -70,6 +71,8 @@ class TaskDrawer
                 'statuses' => TaskStatusResource::collection($project->statuses)->resolve(),
                 'labels' => LabelResource::collection($project->labels)->resolve(),
                 'members' => $project->members->map(fn ($u) => ['id' => $u->id, 'name' => $u->name, 'avatar_url' => $u->avatar_url])->values(),
+                // For the milestone picker (T-304).
+                'milestones' => $project->milestones->map(fn (Milestone $m) => ['id' => $m->id, 'name' => $m->name, 'due_on' => $m->due_on->toDateString()])->values(),
             ],
             // Other tasks of the project, for the "blocked by" picker.
             'candidates' => Task::query()

@@ -24,6 +24,10 @@ class UpdateTask
     {
         $task->fill(array_intersect_key($data, array_flip(self::FIELDS)));
 
+        if (array_key_exists('milestone_id', $data)) {
+            $task->milestone_id = $this->relations->milestoneId($task->project, $data['milestone_id'] === null ? null : (int) $data['milestone_id']);
+        }
+
         if (array_key_exists('status_id', $data) && $data['status_id'] !== null) {
             $task->status_id = $this->relations->statusId($task->project, (int) $data['status_id']);
         }

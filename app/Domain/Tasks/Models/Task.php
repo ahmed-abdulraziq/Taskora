@@ -4,6 +4,7 @@ namespace App\Domain\Tasks\Models;
 
 use App\Domain\Companies\Support\BelongsToCompany;
 use App\Domain\Projects\Models\Label;
+use App\Domain\Projects\Models\Milestone;
 use App\Domain\Projects\Models\Project;
 use App\Domain\Projects\Models\TaskStatus;
 use App\Domain\Tasks\Enums\StatusCategory;
@@ -29,6 +30,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int $company_id
  * @property int $project_id
  * @property int|null $parent_id
+ * @property int|null $milestone_id
  * @property int $status_id
  * @property int $number
  * @property string $title
@@ -48,6 +50,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property-read Project $project
  * @property-read TaskStatus $status
  * @property-read Task|null $parent
+ * @property-read Milestone|null $milestone
  * @property-read Collection<int, Task> $subtasks
  * @property-read Collection<int, User> $assignees
  * @property-read Collection<int, Label> $labels
@@ -61,7 +64,7 @@ class Task extends Model
     use BelongsToCompany, HasFactory;
 
     protected $fillable = [
-        'company_id', 'project_id', 'parent_id', 'status_id', 'number', 'title', 'description',
+        'company_id', 'project_id', 'parent_id', 'milestone_id', 'status_id', 'number', 'title', 'description',
         'type', 'priority', 'story_points', 'estimate_minutes', 'starts_on', 'due_on',
         'position', 'created_by',
     ];
@@ -78,6 +81,7 @@ class Task extends Model
             'company_id' => 'integer',
             'project_id' => 'integer',
             'parent_id' => 'integer',
+            'milestone_id' => 'integer',
             'status_id' => 'integer',
             'number' => 'integer',
             'type' => TaskType::class,
@@ -116,6 +120,14 @@ class Task extends Model
     public function project(): BelongsTo
     {
         return $this->belongsTo(Project::class);
+    }
+
+    /**
+     * @return BelongsTo<Milestone, $this>
+     */
+    public function milestone(): BelongsTo
+    {
+        return $this->belongsTo(Milestone::class);
     }
 
     /**

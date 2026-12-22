@@ -35,7 +35,6 @@
         "settings": "Settings",
         "warning": "Warning",
         "somethingWentWrong": "Something went wrong.",
-        "comingSoon": "Coming soon",
         "navigationMenu": "Navigation menu",
         "toggleSidebar": "Toggle sidebar",
         "more": "More",
@@ -117,9 +116,6 @@
             },
             "acrossProjects_one": "Across 1 project"
         }
-    },
-    "comingSoon": {
-        "body": "This section is being built and will arrive in a later phase."
     },
     "auth": {
         "login": {
@@ -321,7 +317,13 @@
             "confirmBody": "Export the data first if you might need it. To confirm, type the company’s name.",
             "typeName": "Type “{{name}}”",
             "confirm": "Delete for good"
-        }
+        },
+        "workHours": "Working hours",
+        "workHoursHint": "The Timeline’s day view spans these hours and shades the break.",
+        "dayStart": "Day starts",
+        "dayEnd": "Day ends",
+        "breakStart": "Break starts",
+        "breakEnd": "Break ends"
     },
     "members": {
         "title": "Members",
@@ -479,7 +481,8 @@
             "board": "Board",
             "files": "Files",
             "members": "Members",
-            "activity": "Activity"
+            "activity": "Activity",
+            "timeline": "Timeline"
         },
         "settings": "Settings",
         "settingsTitle": "{{name}} settings",
@@ -594,7 +597,8 @@
             "storyPoints": "Story points",
             "estimate": "Estimate",
             "description": "Description",
-            "project": "Project"
+            "project": "Project",
+            "milestone": "Milestone"
         },
         "assign": "Assign",
         "addLabel": "Add label",
@@ -1214,8 +1218,13 @@
                 "estimate_minutes": "estimate",
                 "starts_on": "start date",
                 "due_on": "due date",
-                "status": "status"
-            }
+                "status": "status",
+                "milestone": "milestone"
+            },
+            "milestoneCreated": "added the milestone “{{name}}” for {{date}}",
+            "milestoneMoved": "moved the milestone “{{name}}” to {{date}}",
+            "milestoneUpdated": "updated the milestone “{{name}}”",
+            "milestoneDeleted": "removed the milestone “{{name}}”"
         },
         "notifications": {
             "title": "Notifications",
@@ -1248,5 +1257,69 @@
                 }
             }
         }
+    },
+    "calendar": {
+        "title": "Calendar",
+        "description": "Meetings, task dates and milestones in one place.",
+        "today": "Today",
+        "previous": "Previous",
+        "next": "Next",
+        "month": "Month",
+        "week": "Week",
+        "day": "Day",
+        "allProjects": "All projects",
+        "onlyMine": "Only my tasks",
+        "addSchedule": "Add schedule",
+        "chooseTitle": "What do you want to add?",
+        "chooseDescription": "On {{date}}.",
+        "kinds": {
+            "meeting": "Meeting",
+            "milestone": "Milestone",
+            "task": "Task with a due date"
+        },
+        "kindHelp": {
+            "meeting": "Invite people, in person or online.",
+            "milestone": "A dated goal that the project’s tasks work towards.",
+            "task": "Something to deliver by that day."
+        },
+        "more": "+{{count}} more",
+        "join": "Join",
+        "due": "Due",
+        "starts": "Starts",
+        "milestone": "Milestone",
+        "dragHint": "Drag an item to another day to move it.",
+        "empty": "Nothing planned.",
+        "moveFailed": "This couldn’t be moved.",
+        "timeline": {
+            "title": "Timeline",
+            "subtitle": "Tasks, meetings and milestones on one line.",
+            "mine": "Your day: your meetings and tasks.",
+            "break": "Break",
+            "tasks": "Tasks",
+            "now": "Now",
+            "dragHint": "Drag a meeting to change its time, or a task to change its dates."
+        },
+        "chooseDate": "Pick a date"
+    },
+    "milestones": {
+        "title": "Milestones",
+        "add": "Add milestone",
+        "new": "New milestone",
+        "edit": "Edit milestone",
+        "description": "A milestone is a dated goal. Link tasks to it from the task, and its progress follows them.",
+        "name": "Name",
+        "dueOn": "Date",
+        "notes": "Notes",
+        "project": "Project",
+        "none": "No milestone",
+        "progress": "{{done}} of {{total}} tasks done",
+        "noTasks": "No tasks linked yet",
+        "empty": "No milestones yet.",
+        "overdue": "Overdue",
+        "reached": "Reached",
+        "save": "Save",
+        "create": "Add milestone",
+        "delete": "Delete",
+        "confirmDelete": "Delete the milestone “{{name}}”? Its tasks stay."
     }
 }

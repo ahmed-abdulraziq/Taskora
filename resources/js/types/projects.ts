@@ -78,6 +78,7 @@ export type Task = {
     number: number;
     project_id: number;
     parent_id: number | null;
+    milestone_id: number | null;
     status_id: number;
     title: string;
     description: string | null;
@@ -123,6 +124,7 @@ export type TaskDrawerData =
               statuses: TaskStatus[];
               labels: Label[];
               members: Person[];
+              milestones: { id: number; name: string; due_on: string }[];
           };
           candidates: { id: number; ref: string; title: string }[];
           canEdit: boolean;

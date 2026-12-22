@@ -2,6 +2,7 @@ import { Head, Link, router } from '@inertiajs/react';
 import {
     Archive,
     FolderOpen,
+    GanttChart,
     History,
     KanbanSquare,
     List,
@@ -23,6 +24,7 @@ import {
     ProjectActivityTab,
     ProjectFilesTab,
     ProjectMembersTab,
+    ProjectTimelineTab,
 } from '@/components/projects/project-tabs';
 import {
     SortableTaskRows,
@@ -37,6 +39,7 @@ import { dashboard } from '@/routes';
 import {
     activity as activityTab,
     board,
+    timeline as timelineTab,
     files as filesTab,
     index,
     members as membersTab,
@@ -47,13 +50,16 @@ import type {
     ActivityPage,
     CommentItem,
     FileItem,
+    MeetingFormOptions,
+    Milestone,
     Project,
     Task,
     TaskDrawerData,
+    TimelineData,
 } from '@/types';
 import { TASK_TYPES } from '@/lib/task-options';
 
-type View = 'list' | 'board' | 'files' | 'members' | 'activity';
+type View = 'list' | 'board' | 'timeline' | 'files' | 'members' | 'activity';
 
 type Props = {
     project: Project &
@@ -65,12 +71,16 @@ type Props = {
     files: { folder_id: number; files: FileItem[] } | null;
     discussion: CommentItem[] | null;
     activity: ActivityPage | null;
+    timeline: TimelineData | null;
+    milestones: Milestone[] | null;
+    meetingForm: MeetingFormOptions | null;
 };
 
 /** What each tab shows that others' changes can make stale. */
 const LIVE_PROPS: Record<View, string[]> = {
     list: ['tasks', 'project'],
     board: ['tasks', 'project'],
+    timeline: ['timeline', 'milestones', 'project'],
     files: ['files', 'project'],
     members: ['project'],
     activity: ['discussion', 'activity', 'project'],
@@ -85,6 +95,9 @@ export default function ProjectShow({
     files,
     discussion,
     activity,
+    timeline,
+    milestones,
+    meetingForm,
 }: Props) {
     const { t } = useTranslation();
     const [newTaskStatus, setNewTaskStatus] = useState<number | null>(null);
@@ -141,6 +154,11 @@ export default function ProjectShow({
             key: 'board',
             icon: KanbanSquare,
             href: board({ project: project.key }),
+        },
+        {
+            key: 'timeline',
+            icon: GanttChart,
+            href: timelineTab({ project: project.key }),
         },
         {
             key: 'files',
@@ -301,6 +319,16 @@ export default function ProjectShow({
                         members={project.members}
                         teams={project.teams ?? []}
                         canManage={can.manage}
+                    />
+                )}
+
+                {view === 'timeline' && timeline && (
+                    <ProjectTimelineTab
+                        project={project}
+                        timeline={timeline}
+                        milestones={milestones ?? []}
+                        meetingForm={meetingForm}
+                        canEdit={can.edit}
                     />
                 )}
 

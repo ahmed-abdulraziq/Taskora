@@ -259,6 +259,34 @@ Pages: `/acme/meetings` (upcoming and past, by project) and
 - **Reminders.** `meetings:remind` (every 5 minutes) emails attendees 15
   minutes before the start.
 
+## Calendar, timeline and milestones
+
+Pages: `/acme/calendar` (month and week), the **Timeline** tab of each
+project (`/acme/projects/WEB/timeline`, day and week), and a day timeline
+of the person's own work on the dashboard.
+
+- **What shows.** Meetings, task dates (a task runs from its start date
+  to its due date) and milestones, each in its project's colour. Without
+  a project filter the calendar shows the person's own meetings and the
+  tasks of every project they can see; **Only mine** narrows tasks to
+  theirs. A project's timeline shows all its meetings to Owners and
+  Admins, and the ones they're invited to for everyone else.
+- **Adding.** **Add schedule**, or a click on an empty day, offers a
+  meeting (with that date), a milestone or a task due that day.
+- **Moving.** Drag a task, a meeting or a milestone to another day, or a
+  meeting along the day's hours (15 minutes at a time). Only people who
+  can edit the item can move it; a repeating meeting moves this time
+  only. In Arabic, time runs right to left.
+- **Milestones.** Each project has dated milestones, added from the
+  Timeline tab by anyone who edits the project's tasks. A task is linked
+  to one from its drawer (a subtask follows its parent), and the
+  milestone shows how many of its tasks are done.
+- **Working hours.** Company settings hold the working day and an
+  optional break; the day timeline covers those hours and shades the
+  break.
+- **Times.** Meetings are stored in UTC and shown in the company's time
+  zone; dates are plain days.
+
 ## Chat
 
 Page: `/acme/chat`. The sidebar's Chat item shows how many messages are
