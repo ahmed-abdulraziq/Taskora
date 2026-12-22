@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Settings;
 
+use App\Domain\Identity\Actions\DeleteAccount;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\ProfileDeleteRequest;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
@@ -46,13 +47,15 @@ class ProfileController extends Controller
     /**
      * Delete the user's profile.
      */
-    public function destroy(ProfileDeleteRequest $request): RedirectResponse
+    /**
+     * Deletes the account (H16). It's refused, with the reason under the
+     * password, while the user alone owns a company others are in.
+     */
+    public function destroy(ProfileDeleteRequest $request, DeleteAccount $delete): RedirectResponse
     {
-        $user = $request->user();
+        $delete->handle($request->user());
 
         Auth::logout();
-
-        $user->delete();
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();

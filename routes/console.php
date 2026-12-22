@@ -1,7 +1,9 @@
 <?php
 
 use App\Domain\Chat\Actions\ChatHousekeeping;
+use App\Domain\Companies\Jobs\ExportCompany;
 use App\Domain\Files\Actions\FileLifecycle;
+use App\Domain\Files\Support\FileStorage;
 use App\Domain\Identity\Models\SecurityEvent;
 use App\Domain\Meetings\Actions\RemindMeetings;
 use App\Domain\TimeTracking\Actions\NotifyLongRunningTimers;
@@ -96,7 +98,23 @@ Artisan::command('taskora:perf {--companies=3 : How many companies to measure, f
     return collect($rows)->contains(fn (array $r) => ! in_array($r['status'], [200, 403], true)) ? 1 : 0;
 })->purpose('Time the main pages and count their queries (after LoadTestSeeder)');
 
+Artisan::command('companies:prune-exports', function (FileStorage $storage) {
+    $disk = $storage->disk();
+    $cutoff = now()->subHours(ExportCompany::LINK_HOURS)->getTimestamp();
+    $removed = 0;
+
+    foreach ($disk->allFiles('exports') as $path) {
+        if ($disk->lastModified($path) < $cutoff) {
+            $disk->delete($path);
+            $removed++;
+        }
+    }
+
+    $this->info("Removed {$removed} company exports.");
+})->purpose('Delete company exports whose download link has run out');
+
 Schedule::command('sanctum:prune-expired --hours=24')->daily()->withoutOverlapping();
+Schedule::command('companies:prune-exports')->dailyAt('03:15')->withoutOverlapping();
 Schedule::command('model:prune', ['--model' => [SecurityEvent::class]])->dailyAt('02:30')->withoutOverlapping();
 Schedule::command('chat:digest')->everyFiveMinutes()->withoutOverlapping();
 Schedule::command('chat:prune')->dailyAt('03:30')->withoutOverlapping();

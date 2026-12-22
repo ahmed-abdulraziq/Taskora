@@ -3,6 +3,7 @@ export type CompanyRole = 'owner' | 'admin' | 'manager' | 'member' | 'guest';
 export type CompanyPermission =
     | 'company.update'
     | 'company.delete'
+    | 'company.export'
     | 'company.transfer'
     | 'members.view'
     | 'members.invite'

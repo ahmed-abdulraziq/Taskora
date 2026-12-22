@@ -30,6 +30,7 @@ use Laravel\Sanctum\HasApiTokens;
  * @property string|null $avatar_url
  * @property string|null $locale
  * @property int|null $current_company_id
+ * @property Carbon|null $anonymized_at When the account was deleted (H16)
  * @property Carbon|null $email_verified_at
  * @property string|null $password
  * @property string|null $two_factor_secret
@@ -61,6 +62,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             'current_company_id' => 'integer',
             'password' => 'hashed',
             'two_factor_confirmed_at' => 'datetime',
+            'anonymized_at' => 'datetime',
         ];
     }
 

@@ -3,19 +3,25 @@
 namespace App\Http\Controllers\Companies;
 
 use App\Domain\Companies\Actions\CreateCompany;
+use App\Domain\Companies\Actions\DeleteCompany;
 use App\Domain\Companies\Actions\UpdateCompany;
+use App\Domain\Companies\Jobs\ExportCompany;
+use App\Domain\Companies\Models\AuditLog;
 use App\Domain\Companies\Models\Company;
 use App\Domain\Companies\Models\Invitation;
 use App\Domain\Companies\Support\CompanySlug;
 use App\Domain\Companies\Support\UsageLimits;
+use App\Domain\Files\Support\FileStorage;
 use App\Domain\Shared\Enums\Locale;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class CompanyController extends Controller
 {
@@ -57,7 +63,7 @@ class CompanyController extends Controller
         return redirect()->route('company.dashboard', $company);
     }
 
-    public function edit(Company $company, UsageLimits $limits): Response
+    public function edit(Request $request, Company $company, UsageLimits $limits): Response
     {
         Gate::authorize('update', $company);
 
@@ -65,7 +71,65 @@ class CompanyController extends Controller
             'company' => $company->only(['name', 'slug', 'logo_url', 'domain', 'industry', 'size', 'country', 'timezone', 'locale', 'work_week', 'week_starts_on']),
             'usage' => Gate::allows('viewUsage', $company) ? $limits->usageFor($company) : null,
             'timezones' => \DateTimeZone::listIdentifiers(),
+            'hasPassword' => $request->user()->hasPassword(),
         ]);
+    }
+
+    /**
+     * Deletes the company for good (H16): the Owner types its name, and
+     * their password when they have one.
+     */
+    public function destroy(Request $request, Company $company, DeleteCompany $delete): RedirectResponse
+    {
+        Gate::authorize('delete', $company);
+
+        $request->validate([
+            'name' => ['required', 'string', Rule::in([$company->name])],
+            'password' => $request->user()->hasPassword() ? ['required', 'string', 'current_password'] : ['nullable'],
+        ], ['name.in' => __('companies.delete.name_mismatch')]);
+
+        $delete->handle($company, $request->user());
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('companies.delete.done', ['company' => $company->name])]);
+
+        return redirect()->route('dashboard');
+    }
+
+    /**
+     * Starts the company's data export; a link comes by email (H16).
+     */
+    public function export(Request $request, Company $company): RedirectResponse
+    {
+        Gate::authorize('export', $company);
+
+        ExportCompany::dispatch($company->id, $request->user()->id);
+        AuditLog::record($request->user(), 'company.exported');
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('companies.export.started')]);
+
+        return back();
+    }
+
+    /**
+     * The export's ZIP, from the signed link in the email, for an Owner.
+     */
+    public function download(Company $company, string $export, FileStorage $storage): StreamedResponse
+    {
+        Gate::authorize('export', $company);
+        abort_unless(Str::isUuid($export), 404);
+
+        $path = 'exports/'.$company->id.'/'.$export.'.zip';
+        $disk = $storage->disk();
+        abort_unless($disk->exists($path), 404);
+
+        return response()->streamDownload(function () use ($disk, $path) {
+            $stream = $disk->readStream($path);
+
+            if (is_resource($stream)) {
+                fpassthru($stream);
+                fclose($stream);
+            }
+        }, 'taskora-'.$company->slug.'-export.zip', ['Content-Type' => 'application/zip']);
     }
 
     public function update(Request $request, Company $company, UpdateCompany $updateCompany): RedirectResponse

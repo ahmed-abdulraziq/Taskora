@@ -13,6 +13,8 @@ enum CompanyPermission: string
 {
     case UpdateCompany = 'company.update';
     case DeleteCompany = 'company.delete';
+    // Download everything the company holds as a ZIP (H16).
+    case ExportData = 'company.export';
     case TransferOwnership = 'company.transfer';
     case ViewMembers = 'members.view';
     case InviteMembers = 'members.invite';

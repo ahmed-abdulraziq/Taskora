@@ -100,7 +100,7 @@ it('shows people their own recent activity on the security page', function () {
 
 it('forgets account events after the kept days', function () {
     $user = User::factory()->create();
-    $this->post(route('login.store'), ['email' => $user->email, 'password' => 'password']);
+    SecurityEvent::record(SecurityEventType::SignedIn, $user);
     SecurityEvent::query()->update(['created_at' => now()->subDays(181)]);
     $this->post(route('login.store'), ['email' => $user->email, 'password' => 'wrong']);
 

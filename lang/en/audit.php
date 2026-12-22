@@ -9,6 +9,7 @@ return [
         ],
         'company' => [
             'ownership_transferred' => 'Handed over the company',
+            'exported' => 'Exported the company’s data',
         ],
         'project' => [
             'deleted' => 'Deleted a project',

@@ -28,9 +28,10 @@ it('keeps the permission table as agreed', function () {
     ]);
 });
 
-it('keeps company deletion and ownership with the Owner', function () {
+it('keeps company deletion, export and ownership with the Owner', function () {
     foreach (CompanyRole::cases() as $role) {
         expect($role->can(P::DeleteCompany))->toBe($role === CompanyRole::Owner)
+            ->and($role->can(P::ExportData))->toBe($role === CompanyRole::Owner)
             ->and($role->can(P::TransferOwnership))->toBe($role === CompanyRole::Owner)
             ->and($role->canAssign(CompanyRole::Owner))->toBeFalse();
     }

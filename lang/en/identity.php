@@ -12,4 +12,8 @@ return [
     'captcha_failed' => 'Please complete the security check.',
     'device_signed_out' => 'Device signed out.',
     'devices_signed_out' => 'All devices signed out.',
+
+    'deleted_user' => 'Deleted user',
+    'delete_owned_companies' => 'You’re the only Owner of :companies, and other people work there. Make someone else Owner, or delete the company, first.',
+    'list_separator' => ', ',
 ];

@@ -9,6 +9,7 @@ return [
         ],
         'company' => [
             'ownership_transferred' => 'نقل ملكية الشركة',
+            'exported' => 'تصدير بيانات الشركة',
         ],
         'project' => [
             'deleted' => 'حذف مشروع',

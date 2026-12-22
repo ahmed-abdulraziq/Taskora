@@ -12,4 +12,8 @@ return [
     'captcha_failed' => 'من فضلك أكمل التحقق الأمني.',
     'device_signed_out' => 'تم تسجيل خروج الجهاز.',
     'devices_signed_out' => 'تم تسجيل خروج كل الأجهزة.',
+
+    'deleted_user' => 'مستخدم محذوف',
+    'delete_owned_companies' => 'أنت المالك الوحيد لـ :companies وفيها أشخاص آخرون. انقل الملكية لشخص آخر أو احذف الشركة أولًا.',
+    'list_separator' => '، ',
 ];
