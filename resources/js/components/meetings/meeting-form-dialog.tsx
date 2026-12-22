@@ -71,6 +71,7 @@ export function MeetingFormDialog({
     defaultProvider,
     timezone,
     projectId,
+    startsAt,
 }: {
     open: boolean;
     onOpenChange: (open: boolean) => void;
@@ -81,6 +82,8 @@ export function MeetingFormDialog({
     defaultProvider: MeetingProvider;
     timezone: string;
     projectId?: number | null;
+    /** A start to begin with ("2026-12-20T10:00"), as from the Calendar. */
+    startsAt?: string;
 }) {
     const { t } = useTranslation();
     const editing = !!meeting;
@@ -91,7 +94,7 @@ export function MeetingFormDialog({
         project_id: projectId ? String(projectId) : '',
         starts_at: meeting
             ? toLocalInput(meeting.starts_at, timezone)
-            : defaultStart(timezone),
+            : (startsAt ?? defaultStart(timezone)),
         duration_minutes: meeting?.duration_minutes ?? 30,
         provider: meeting?.provider ?? defaultProvider,
         location: meeting?.location ?? '',
