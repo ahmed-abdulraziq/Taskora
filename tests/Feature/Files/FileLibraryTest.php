@@ -89,7 +89,7 @@ it('enforces the file size and storage limits of the plan', function () {
     $this->actingAs($this->owner)->post(route('files.upload', $this->company), [
         'folder_id' => $this->root->id,
         'files' => [UploadedFile::fake()->create('big.zip', 1500)],
-    ])->assertSessionHasErrors('file');
+    ])->assertSessionHasErrors('files');
 
     upload($this->root, $this->owner, 'a.bin', str_repeat('a', 1000 * 1024));
     upload($this->root, $this->owner, 'b.bin', str_repeat('b', 1000 * 1024));

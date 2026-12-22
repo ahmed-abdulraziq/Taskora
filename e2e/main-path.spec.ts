@@ -1,0 +1,125 @@
+import { expect, test } from '@playwright/test';
+import { settled, translator, verificationLink } from './support/app';
+
+/**
+ * The main path, once in each language (H13): sign up, verify the email,
+ * make a company, a project and a task, time the task, log time on the
+ * week's timesheet, and upload a file.
+ */
+test('a new person gets from sign-up to tracked time and a file', async ({
+    page,
+}, testInfo) => {
+    const language = testInfo.project.name === 'arabic' ? 'ar' : 'en';
+    const direction = language === 'ar' ? 'rtl' : 'ltr';
+    const t = translator(language);
+    const run = `${language}${Date.now().toString(36)}`;
+    const email = `e2e-${run}@example.test`;
+    const password = 'Correct-Horse-Battery-9';
+    const slug = `e2e-${run}`;
+
+    await test.step('sign up', async () => {
+        await page.goto('/register');
+        await expect(page.locator('html')).toHaveAttribute('lang', language);
+        await expect(page.locator('html')).toHaveAttribute('dir', direction);
+
+        await page.locator('#name').fill(`E2E ${run}`);
+        await page.locator('#email').fill(email);
+        await page.locator('#password').fill(password);
+        await page.locator('#password_confirmation').fill(password);
+        await page.locator('[data-test="register-user-button"]').click();
+
+        await expect(page).toHaveURL(/\/(email\/verify|verify-email)/);
+    });
+
+    await test.step('verify the email', async () => {
+        await page.goto(await verificationLink(email));
+        await expect(page).not.toHaveURL(/\/(email\/verify|verify-email)/);
+    });
+
+    await test.step('make a company', async () => {
+        await page.goto('/onboarding');
+        await page.locator('#name').fill(`Company ${run}`);
+        await page.locator('#slug').fill(slug);
+        await page.locator('[data-test="create-company-button"]').click();
+
+        await expect(page).toHaveURL(new RegExp(`/${slug}(/|$)`));
+        await expect(page.locator('html')).toHaveAttribute('dir', direction);
+    });
+
+    await test.step('make a project', async () => {
+        await page.goto(`/${slug}/projects`);
+        // The header and the empty list both offer it.
+        await page
+            .getByRole('button', { name: t('projects.new') })
+            .first()
+            .click();
+        await page.locator('#new-project-name').fill('Launch site');
+        await page.locator('#new-project-key').fill('WEB');
+        await page.getByRole('button', { name: t('projects.create') }).click();
+
+        await expect(page).toHaveURL(new RegExp(`/${slug}/projects/WEB`));
+    });
+
+    await test.step('add a task', async () => {
+        await page.getByRole('button', { name: t('tasks.new') }).click();
+        await page.locator('#new-task-title').fill('Write the copy');
+        await page.getByRole('button', { name: t('tasks.create') }).click();
+
+        await expect(
+            page.getByRole('button', { name: /WEB-1\s*Write the copy/ }),
+        ).toBeVisible();
+    });
+
+    await test.step('time the task', async () => {
+        await page
+            .getByRole('button', { name: /WEB-1\s*Write the copy/ })
+            .click();
+
+        const drawer = page.getByRole('dialog');
+        const start = drawer.getByRole('button', {
+            name: t('time.startTimer'),
+        });
+        const stop = drawer.getByRole('button', { name: t('time.stopTimer') });
+
+        await start.click();
+        await expect(stop).toBeVisible();
+        await page.waitForTimeout(1_500);
+        await stop.click();
+        await expect(start).toBeVisible();
+        await page.keyboard.press('Escape');
+    });
+
+    await test.step('log time on the timesheet', async () => {
+        await page.goto(`/${slug}/time-tracker`);
+
+        const row = page.locator('tr', { hasText: 'WEB-1' });
+        const today = row.locator('input.border-primary\\/40');
+
+        await today.fill('1:30');
+        await today.press('Enter');
+        await settled(page);
+
+        await page.reload();
+        await expect(
+            page
+                .locator('tr', { hasText: 'WEB-1' })
+                .locator('input.border-primary\\/40'),
+        ).toHaveValue('1:30');
+    });
+
+    await test.step('upload a file', async () => {
+        await page.goto(`/${slug}/files`);
+
+        const chooser = page.waitForEvent('filechooser');
+        await page.getByRole('button', { name: t('files.upload') }).click();
+        await (
+            await chooser
+        ).setFiles({
+            name: `brief-${run}.txt`,
+            mimeType: 'text/plain',
+            buffer: Buffer.from('The launch brief.\n'),
+        });
+
+        await expect(page.getByText(`brief-${run}.txt`).first()).toBeVisible();
+    });
+});

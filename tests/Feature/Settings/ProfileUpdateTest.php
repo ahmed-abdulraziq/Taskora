@@ -118,8 +118,10 @@ class ProfileUpdateTest extends TestCase
             ->assertSessionHasNoErrors()
             ->assertRedirect(route('home'));
 
+        // The account is erased, not removed, so what it did in companies stays (H16).
         $this->assertGuest();
-        $this->assertNull($user->fresh());
+        $this->assertNotNull($user->fresh()->anonymized_at);
+        $this->assertSame('deleted-'.$user->id.'@deleted.invalid', $user->fresh()->email);
     }
 
     public function test_correct_password_must_be_provided_to_delete_account()

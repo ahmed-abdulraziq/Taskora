@@ -111,11 +111,11 @@ class ProjectController extends Controller
         return redirect()->route('projects.show', $project);
     }
 
-    public function destroy(Company $company, Project $project, DeleteProject $delete): RedirectResponse
+    public function destroy(Request $request, Company $company, Project $project, DeleteProject $delete): RedirectResponse
     {
         Gate::authorize('delete', $project);
 
-        $delete->handle($project);
+        $delete->handle($project, $request->user());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('projects.deleted')]);
 

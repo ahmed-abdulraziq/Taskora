@@ -30,6 +30,11 @@ class CompanyPolicy
         return $this->allows($user, $company, CompanyPermission::DeleteCompany);
     }
 
+    public function export(User $user, Company $company): bool
+    {
+        return $this->allows($user, $company, CompanyPermission::ExportData);
+    }
+
     public function transferOwnership(User $user, Company $company): bool
     {
         return $this->allows($user, $company, CompanyPermission::TransferOwnership);

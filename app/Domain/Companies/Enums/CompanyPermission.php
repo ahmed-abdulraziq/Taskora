@@ -13,6 +13,8 @@ enum CompanyPermission: string
 {
     case UpdateCompany = 'company.update';
     case DeleteCompany = 'company.delete';
+    // Download everything the company holds as a ZIP (H16).
+    case ExportData = 'company.export';
     case TransferOwnership = 'company.transfer';
     case ViewMembers = 'members.view';
     case InviteMembers = 'members.invite';
@@ -36,4 +38,6 @@ enum CompanyPermission: string
     // Chat settings, archiving any public room and removing messages in public rooms.
     // Never reading direct messages or private rooms.
     case ManageChat = 'chat.manage';
+    // The audit log: role changes, removed members, deleted projects, shares (H10).
+    case ViewAuditLog = 'audit.view';
 }

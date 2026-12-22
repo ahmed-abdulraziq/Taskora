@@ -53,6 +53,7 @@ This repository is the web app and the API for the future mobile app.
 
 - رابط تأكيد الإيميل بعد التسجيل بيتكتب في `storage/logs/laravel.log` لأن `MAIL_MAILER=log`. افتحه من هناك، أو غيّر إعدادات الإيميل في `.env`.
 - الاختبارات: `php artisan test` للـ backend و `npm test` للواجهة. وكل الفحوصات مرة واحدة: `composer ci:check`.
+- اختبارات المتصفح (Playwright): `npx playwright install chromium` مرة واحدة، وبعدين `npm run build` و `npm run e2e`. بتمشي المسار الأساسي بالعربي والإنجليزي على داتابيز لوحدها (`database/e2e.sqlite`) ومش بتلمس داتا التطوير.
 - تذكيرات الـ Timesheet وتنبيه التايمر اللي شغال أكتر من 12 ساعة وتذكير الاجتماعات قبلها بربع ساعة وملخص رسايل الشات بالإيميل بيشتغلوا من الـ scheduler. وانت بتطوّر شغّل `php artisan schedule:work` في Terminal لوحده. على السيرفر اعمل Task في Windows Task Scheduler (أو cron على Linux) يشغّل `php artisan schedule:run` كل دقيقة.
 
 ## Project layout
@@ -311,6 +312,11 @@ unread.
   API) against people from other companies, the roles' permissions, the
   headers and the sign-in rules. A new route parameter fails the
   isolation test until it is added there.
+- **Running it.** [docs/deploy.md](docs/deploy.md) covers the queue
+  worker (Supervisor), the scheduler (cron), `/up` for an uptime monitor,
+  Sentry for errors, ClamAV, and the daily encrypted backup with
+  `php artisan taskora:restore`. The `backup` workflow restores a backup
+  on MySQL every week to prove it works.
 
 ## Sign in with Google and Microsoft
 
@@ -473,14 +479,18 @@ Company endpoints take the company's slug in `X-Company`.
 
 ## Scripts
 
-| Command                     | What it does                                                                                                       |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `composer dev`              | Laravel server, queue, logs and Vite together (outside Laragon)                                                    |
-| `npm run dev`               | Vite dev server                                                                                                    |
-| `php artisan schedule:work` | Runs the scheduler (timesheet reminders, long timer alerts, file trash cleanup, meeting reminders, expired tokens) |
-| `npm run build`             | Production build of the frontend                                                                                   |
-| `php artisan test`          | Pest + PHPUnit tests                                                                                               |
-| `npm test`                  | Vitest tests                                                                                                       |
-| `npm run check`             | Format, lint (incl. the translation rule)                                                                          |
-| `npm run check:rtl`         | Physical left/right utility check                                                                                  |
-| `composer ci:check`         | Everything CI runs                                                                                                 |
+| Command                       | What it does                                                                                                       |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `composer dev`                | Laravel server, queue, logs and Vite together (outside Laragon)                                                    |
+| `npm run dev`                 | Vite dev server                                                                                                    |
+| `php artisan schedule:work`   | Runs the scheduler (timesheet reminders, long timer alerts, file trash cleanup, meeting reminders, expired tokens) |
+| `npm run build`               | Production build of the frontend                                                                                   |
+| `php artisan test`            | Pest + PHPUnit tests                                                                                               |
+| `npm test`                    | Vitest tests                                                                                                       |
+| `npm run e2e`                 | Playwright browser tests of the main path, in Arabic and English (build the frontend first)                        |
+| `npm run check`               | Format, lint (incl. the translation rule)                                                                          |
+| `npm run check:rtl`           | Physical left/right utility check                                                                                  |
+| `composer ci:check`           | Everything CI runs                                                                                                 |
+| `php artisan taskora:backup`  | Backs up the database and the stored files (daily in production)                                                   |
+| `php artisan taskora:restore` | Restores the newest backup, or the one named                                                                       |
+| `php artisan taskora:health`  | Checks the database, cache, files disk, heartbeats and the newest backup                                           |

@@ -1,15 +1,29 @@
-import { Form, Head } from '@inertiajs/react';
+import { Form, Head, router } from '@inertiajs/react';
+import { Download } from 'lucide-react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import CompanyController from '@/actions/App/Http/Controllers/Companies/CompanyController';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { NativeSelect } from '@/components/native-select';
+import PasswordInput from '@/components/password-input';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import {
+    Dialog,
+    DialogClose,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogTitle,
+    DialogTrigger,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
+import { useCompany } from '@/hooks/use-company';
 import { dashboard } from '@/routes';
+import { exportMethod } from '@/routes/company';
 import type { Usage } from '@/types';
 
 type Props = {
@@ -31,6 +45,7 @@ type Props = {
         Usage
     > | null;
     timezones: string[];
+    hasPassword: boolean;
 };
 
 // Saturday first: the usual week start in Egypt and the Gulf.
@@ -50,8 +65,17 @@ const USAGE_LABELS = {
     storage_mb: 'company.usageStorage',
 } as const;
 
-export default function CompanySettings({ company, usage, timezones }: Props) {
+export default function CompanySettings({
+    company,
+    usage,
+    timezones,
+    hasPassword,
+}: Props) {
     const { t } = useTranslation();
+    const { can } = useCompany();
+    const canExport = can('company.export');
+    const canDelete = can('company.delete');
+    const [exporting, setExporting] = useState(false);
 
     return (
         <>
@@ -299,8 +323,160 @@ export default function CompanySettings({ company, usage, timezones }: Props) {
                         })}
                     </section>
                 )}
+
+                {canExport && (
+                    <section className="grid gap-4">
+                        <Heading
+                            variant="small"
+                            title={t('company.export.title')}
+                            description={t('company.export.description')}
+                        />
+                        <div>
+                            <Button
+                                variant="outline"
+                                disabled={exporting}
+                                onClick={() =>
+                                    router.post(
+                                        exportMethod.url(),
+                                        {},
+                                        {
+                                            preserveScroll: true,
+                                            onStart: () => setExporting(true),
+                                            onFinish: () => setExporting(false),
+                                        },
+                                    )
+                                }
+                            >
+                                <Download className="size-4" />
+                                {t('company.export.button')}
+                            </Button>
+                        </div>
+                    </section>
+                )}
+
+                {canDelete && (
+                    <DeleteCompany
+                        name={company.name}
+                        hasPassword={hasPassword}
+                    />
+                )}
             </div>
         </>
+    );
+}
+
+/**
+ * Deleting the company for good (H16): the Owner types its name, and
+ * their password when they have one.
+ */
+function DeleteCompany({
+    name,
+    hasPassword,
+}: {
+    name: string;
+    hasPassword: boolean;
+}) {
+    const { t } = useTranslation();
+    const [typed, setTyped] = useState('');
+
+    return (
+        <section className="grid gap-4">
+            <Heading
+                variant="small"
+                title={t('company.delete.title')}
+                description={t('company.delete.description')}
+            />
+            <div className="space-y-4 rounded-lg border border-red-100 bg-red-50 p-4 dark:border-red-200/10 dark:bg-red-700/10">
+                <div className="space-y-0.5 text-red-600 dark:text-red-100">
+                    <p className="font-medium">{t('common.warning')}</p>
+                    <p className="text-sm">{t('company.delete.caution')}</p>
+                </div>
+
+                <Dialog>
+                    <DialogTrigger asChild>
+                        <Button variant="destructive">
+                            {t('company.delete.title')}
+                        </Button>
+                    </DialogTrigger>
+                    <DialogContent>
+                        <DialogTitle>
+                            {t('company.delete.confirmTitle', { name })}
+                        </DialogTitle>
+                        <DialogDescription>
+                            {t('company.delete.confirmBody')}
+                        </DialogDescription>
+
+                        <Form
+                            {...CompanyController.destroy.form()}
+                            resetOnError={['password']}
+                            className="space-y-6"
+                        >
+                            {({ processing, errors, resetAndClearErrors }) => (
+                                <>
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="delete-company-name">
+                                            {t('company.delete.typeName', {
+                                                name,
+                                            })}
+                                        </Label>
+                                        <Input
+                                            id="delete-company-name"
+                                            name="name"
+                                            value={typed}
+                                            onChange={(e) =>
+                                                setTyped(e.target.value)
+                                            }
+                                            autoComplete="off"
+                                            dir="auto"
+                                        />
+                                        <InputError message={errors.name} />
+                                    </div>
+
+                                    {hasPassword && (
+                                        <div className="grid gap-2">
+                                            <Label htmlFor="delete-company-password">
+                                                {t('common.password')}
+                                            </Label>
+                                            <PasswordInput
+                                                id="delete-company-password"
+                                                name="password"
+                                                autoComplete="current-password"
+                                            />
+                                            <InputError
+                                                message={errors.password}
+                                            />
+                                        </div>
+                                    )}
+
+                                    <DialogFooter className="gap-2">
+                                        <DialogClose asChild>
+                                            <Button
+                                                variant="secondary"
+                                                onClick={() => {
+                                                    resetAndClearErrors();
+                                                    setTyped('');
+                                                }}
+                                            >
+                                                {t('common.cancel')}
+                                            </Button>
+                                        </DialogClose>
+                                        <Button
+                                            variant="destructive"
+                                            type="submit"
+                                            disabled={
+                                                processing || typed !== name
+                                            }
+                                        >
+                                            {t('company.delete.confirm')}
+                                        </Button>
+                                    </DialogFooter>
+                                </>
+                            )}
+                        </Form>
+                    </DialogContent>
+                </Dialog>
+            </div>
+        </section>
     );
 }
 

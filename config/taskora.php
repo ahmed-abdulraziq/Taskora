@@ -51,6 +51,8 @@ return [
         // "*" when only the proxy (Cloudflare, nginx) can reach the app, or
         // a comma-separated list of proxy addresses.
         'trusted_proxies' => env('TRUSTED_PROXIES'),
+        // How long sign-ins and other account events are kept (H10).
+        'events_days' => (int) env('TASKORA_SECURITY_EVENTS_DAYS', 180),
     ],
 
     'invitations' => [
@@ -85,6 +87,61 @@ return [
         'disk' => env('TASKORA_FILES_DISK', 'local'),
         'link_minutes' => (int) env('TASKORA_FILE_LINK_MINUTES', 5),
         'trash_days' => (int) env('TASKORA_FILE_TRASH_DAYS', 30),
+
+        // Scan every upload with ClamAV before it's stored: clamd's address,
+        // such as tcp://127.0.0.1:3310 or unix:///run/clamav/clamd.ctl.
+        // Empty turns the scan off. Set clamd's StreamMaxLength at least as
+        // big as the largest file a plan allows.
+        'clamav' => env('TASKORA_CLAMAV'),
+        'clamav_timeout' => (int) env('TASKORA_CLAMAV_TIMEOUT', 30),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Health checks
+    |--------------------------------------------------------------------------
+    |
+    | /up answers 500 when the database, the cache or the files disk fails.
+    | With heartbeats on, it also fails when the scheduler or the queue
+    | worker hasn't run for max_minutes: turn them on once both run.
+    |
+    */
+
+    'health' => [
+        'heartbeats' => (bool) env('TASKORA_HEALTH_HEARTBEATS', false),
+        'max_minutes' => (int) env('TASKORA_HEALTH_MAX_MINUTES', 5),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Backups
+    |--------------------------------------------------------------------------
+    |
+    | A daily ZIP of the database and the stored files (on by default in
+    | production), kept for keep_days on the backups disk. Point that disk
+    | at another provider or region. A password encrypts each backup, file
+    | names included; without it, a backup can't be restored, so keep it
+    | somewhere other than this server.
+    |
+    */
+
+    'backup' => [
+        'enabled' => (bool) env('TASKORA_BACKUP_ENABLED', env('APP_ENV') === 'production'),
+        'at' => env('TASKORA_BACKUP_AT', '01:30'),
+        'disk' => env('TASKORA_BACKUP_DISK', 'backups'),
+        'keep_days' => (int) env('TASKORA_BACKUP_KEEP_DAYS', 14),
+        'password' => env('TASKORA_BACKUP_PASSWORD'),
+
+        // The database connection to back up; empty means the default one.
+        'connection' => env('TASKORA_BACKUP_CONNECTION'),
+
+        // The MySQL tools, and extra mysqldump options (for example
+        // --set-gtid-purged=OFF on a managed MySQL with GTIDs).
+        'mysqldump' => env('TASKORA_BACKUP_MYSQLDUMP', 'mysqldump'),
+        'mysqldump_options' => env('TASKORA_BACKUP_MYSQLDUMP_OPTIONS', ''),
+        'mysql' => env('TASKORA_BACKUP_MYSQL', 'mysql'),
+        'mysql_ssl_ca' => env('MYSQL_ATTR_SSL_CA'),
+        'timeout' => (int) env('TASKORA_BACKUP_TIMEOUT', 3600),
     ],
 
     /*

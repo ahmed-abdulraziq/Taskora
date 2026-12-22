@@ -1,0 +1,75 @@
+<?php
+
+return [
+    'actions' => [
+        'member' => [
+            'role_changed' => 'Changed a role',
+            'removed' => 'Removed a member',
+            'left' => 'Left the company',
+        ],
+        'company' => [
+            'ownership_transferred' => 'Handed over the company',
+            'exported' => 'Exported the company’s data',
+        ],
+        'project' => [
+            'deleted' => 'Deleted a project',
+        ],
+        'files' => [
+            'shared' => 'Shared a file or folder',
+            'unshared' => 'Stopped sharing',
+            'access_reclaimed' => 'Took back access',
+            'external_sharing' => 'Sharing outside the company',
+        ],
+        'chat' => [
+            'message_removed' => 'Removed a chat message',
+            'room_updated' => 'Changed a room',
+            'member_removed' => 'Removed someone from a room',
+            'room_archived' => 'Archived a room',
+            'room_restored' => 'Restored a room',
+        ],
+        'timesheet' => [
+            'reopened' => 'Reopened a timesheet',
+        ],
+    ],
+
+    'details' => [
+        'member' => [
+            'role_changed' => ':member: :from to :to',
+            'removed' => ':member (:role)',
+            'left' => ':member',
+        ],
+        'company' => [
+            'ownership_transferred' => 'From :from to :to',
+        ],
+        'project' => [
+            'deleted' => ':name (:key)',
+        ],
+        'files' => [
+            'shared' => '“:name” with :with, :level',
+            'unshared' => '“:name” with :with',
+            'access_reclaimed' => '“:name”',
+            'external_sharing' => ':state',
+        ],
+        'chat' => [
+            'message_removed' => '#:room: “:excerpt”',
+            'room_updated' => '#:room',
+            'member_removed' => '#:room: :user',
+            'room_archived' => '#:room',
+            'room_restored' => '#:room',
+        ],
+        'timesheet' => [
+            'reopened' => ':user, week of :week_start: :reason',
+        ],
+    ],
+
+    'on' => 'Turned on',
+    'off' => 'Turned off',
+
+    'csv' => [
+        'when' => 'When',
+        'person' => 'Person',
+        'action' => 'Action',
+        'details' => 'Details',
+        'ip' => 'IP',
+    ],
+];

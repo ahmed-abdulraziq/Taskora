@@ -3,6 +3,7 @@
 namespace App\Domain\Files\Actions;
 
 use App\Domain\Companies\Enums\CompanyRole;
+use App\Domain\Companies\Models\AuditLog;
 use App\Domain\Companies\Models\Company;
 use App\Domain\Companies\Models\Membership;
 use App\Domain\Files\Enums\AccessLevel;
@@ -101,6 +102,13 @@ class ShareItem
             'level' => $level->value,
             'expires_at' => $expires?->toDateString(),
         ]);
+        AuditLog::record($actor, 'files.shared', $item, [
+            'name' => $item->name,
+            'with' => $membership?->user->name ?? $grant->email,
+            'level' => $level->value,
+            'external' => $membership === null,
+            'expires_at' => $expires?->toDateString(),
+        ]);
 
         $link = $token ? FileLinks::shared($token) : FileLinks::item($company->slug, $item);
 
@@ -122,7 +130,9 @@ class ShareItem
         $this->access->flush();
 
         if ($item instanceof Folder || $item instanceof File) {
-            $this->log->record($actor, FileAction::Unshared, $item, ['with' => $grant->user->name ?? $grant->email]);
+            $with = $grant->user->name ?? $grant->email;
+            $this->log->record($actor, FileAction::Unshared, $item, ['with' => $with]);
+            AuditLog::record($actor, 'files.unshared', $item, ['name' => $item->name, 'with' => $with]);
         }
     }
 

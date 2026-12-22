@@ -6,6 +6,7 @@ use App\Domain\Files\Enums\AccessLevel;
 use App\Domain\Files\Enums\FileType;
 use App\Domain\Files\Models\File;
 use App\Domain\Files\Models\Folder;
+use App\Rules\FileSizeLimit;
 use Illuminate\Validation\Rule;
 
 /**
@@ -23,8 +24,8 @@ class FileRules
     public static function upload(bool $many = true): array
     {
         return $many
-            ? ['files' => ['required', 'array', 'min:1', 'max:'.self::MAX_FILES], 'files.*' => ['required', 'file']]
-            : ['file' => ['required', 'file']];
+            ? ['files' => ['required', 'array', 'min:1', 'max:'.self::MAX_FILES, FileSizeLimit::forCurrentCompany()], 'files.*' => ['required', 'file']]
+            : ['file' => ['required', 'file', FileSizeLimit::forCurrentCompany()]];
     }
 
     /**

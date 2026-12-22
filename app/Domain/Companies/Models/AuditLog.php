@@ -9,8 +9,9 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * A record of a sensitive change in a company, such as reopening an
- * approved timesheet. The full audit log screen comes with T-510.
+ * A record of a sensitive change in a company, such as a role change, a
+ * deleted project or a file shared outside the company. Owners and Admins
+ * read them on the audit log page (H10).
  *
  * @property int $id
  * @property int $company_id
@@ -19,6 +20,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string|null $subject_type
  * @property int|null $subject_id
  * @property array<string, mixed>|null $data
+ * @property string|null $ip
  * @property CarbonImmutable|null $created_at
  * @property-read User|null $user
  */
@@ -28,7 +30,7 @@ class AuditLog extends Model
 
     public const UPDATED_AT = null;
 
-    protected $fillable = ['company_id', 'user_id', 'action', 'subject_type', 'subject_id', 'data'];
+    protected $fillable = ['company_id', 'user_id', 'action', 'subject_type', 'subject_id', 'data', 'ip'];
 
     protected function casts(): array
     {
@@ -49,16 +51,19 @@ class AuditLog extends Model
     }
 
     /**
+     * @param  User|int|null  $user  who did it, or their id
      * @param  array<string, mixed>  $data
      */
-    public static function record(?User $user, string $action, ?Model $subject = null, array $data = []): self
+    public static function record(User|int|null $user, string $action, ?Model $subject = null, array $data = []): self
     {
         return self::query()->create([
-            'user_id' => $user?->id,
+            'user_id' => $user instanceof User ? $user->id : $user,
             'action' => $action,
             'subject_type' => $subject ? class_basename($subject) : null,
             'subject_id' => $subject?->getKey(),
             'data' => $data ?: null,
+            // Queued jobs and commands have no visitor.
+            'ip' => app()->runningInConsole() && ! app()->runningUnitTests() ? null : request()->ip(),
         ]);
     }
 }

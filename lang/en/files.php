@@ -70,6 +70,9 @@ return [
     'errors' => [
         'too_big' => 'This file is too big. The limit is :limit MB per file.',
         'storage_full' => 'Your company’s storage (:limit MB) is full. Empty the trash or delete files to make room.',
+        'file_too_big' => '“:name” is too big. The limit is :limit MB per file.',
+        'infected' => '“:name” has a virus, so it wasn’t uploaded.',
+        'scan_failed' => 'Files can’t be checked for viruses right now, so nothing was uploaded. Try again in a few minutes.',
         'bad_name' => 'Enter a name.',
         'in_trash' => 'This is in the trash. Restore it first.',
         'name_taken' => 'Something in this folder already has that name.',

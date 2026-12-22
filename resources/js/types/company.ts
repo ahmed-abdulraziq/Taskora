@@ -3,6 +3,7 @@ export type CompanyRole = 'owner' | 'admin' | 'manager' | 'member' | 'guest';
 export type CompanyPermission =
     | 'company.update'
     | 'company.delete'
+    | 'company.export'
     | 'company.transfer'
     | 'members.view'
     | 'members.invite'
@@ -18,7 +19,8 @@ export type CompanyPermission =
     | 'usage.view'
     | 'files.manage'
     | 'meetings.manage'
-    | 'chat.manage';
+    | 'chat.manage'
+    | 'audit.view';
 
 export type CurrentCompany = {
     id: number;

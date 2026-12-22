@@ -1,0 +1,4 @@
+# Taskora's scheduler (docs/deploy.md): reminders, clean-ups, the daily
+# backup and the /up heartbeats. Copy to /etc/cron.d/taskora and change
+# the user and path to yours.
+* * * * * www-data cd /var/www/taskora && php artisan schedule:run >> /dev/null 2>&1

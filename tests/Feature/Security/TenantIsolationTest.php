@@ -130,8 +130,12 @@ function isolationFixture(Company $company, User $owner, string $key): array
             'body' => 'Hello '.$key,
         ]);
 
+        $export = (string) Str::uuid();
+        Storage::disk('local')->put('exports/'.$company->id.'/'.$export.'.zip', 'zip');
+
         return [
             'company' => $company->slug,
+            'export' => $export,
             'project' => $project->key,
             'task' => $task->id,
             'blocker' => $blocker->id,

@@ -43,3 +43,7 @@ yarn-error.log
 /boost.json
 /opencode.json
 /opencode.jsonc
+/build
+/playwright-report
+/test-results
+/blob-report

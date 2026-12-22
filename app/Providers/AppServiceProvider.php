@@ -11,6 +11,7 @@ use App\Domain\Files\Models\File;
 use App\Domain\Files\Models\Folder;
 use App\Domain\Files\Policies\FileItemPolicy;
 use App\Domain\Files\Support\FileAccess;
+use App\Domain\Identity\Listeners\RecordSecurityEvents;
 use App\Domain\Identity\Socialite\MicrosoftProvider;
 use App\Domain\Meetings\Models\Meeting;
 use App\Domain\Meetings\Policies\MeetingPolicy;
@@ -26,9 +27,12 @@ use App\Domain\TimeTracking\Models\TimeEntry;
 use App\Domain\TimeTracking\Models\Timesheet;
 use App\Domain\TimeTracking\Policies\TimeEntryPolicy;
 use App\Domain\TimeTracking\Policies\TimesheetPolicy;
+use App\Support\Health\Health;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Foundation\Events\DiagnosingHealth;
 use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Events\RouteMatched;
@@ -36,6 +40,7 @@ use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
@@ -96,6 +101,11 @@ class AppServiceProvider extends ServiceProvider
         }
 
         Event::listen(TaskChanged::class, UpdateProjectProgress::class);
+        Event::subscribe(RecordSecurityEvents::class);
+
+        // /up answers 500 when the database, cache, files disk or a
+        // heartbeat fails, for an uptime monitor to notice (H15).
+        Event::listen(DiagnosingHealth::class, fn () => app(Health::class)->ensureHealthy());
 
         // Any change to a task, a project or a time entry makes the
         // company's cached dashboard numbers stale.
@@ -156,6 +166,17 @@ class AppServiceProvider extends ServiceProvider
     protected function configureDefaults(): void
     {
         Date::use(CarbonImmutable::class);
+
+        // A relation loaded one row at a time inside a list (N+1) fails the
+        // tests (H14). In local and staging it is logged instead, so a path
+        // the tests miss doesn't break the page; production is left alone.
+        Model::preventLazyLoading(! app()->isProduction());
+
+        if (! app()->runningUnitTests()) {
+            Model::handleLazyLoadingViolationUsing(function (Model $model, string $relation): void {
+                Log::warning('Lazy loading ['.$relation.'] on ['.$model::class.'].');
+            });
+        }
 
         // Behind Cloudflare or a load balancer, trust it for HTTPS and the
         // visitor's IP, and always build https links in production (H4).

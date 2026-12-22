@@ -13,6 +13,7 @@ use App\Domain\Files\Support\FileAccess;
 use App\Domain\Files\Support\FileLog;
 use App\Domain\Files\Support\FileNames;
 use App\Domain\Files\Support\FileStorage;
+use App\Domain\Files\Support\VirusScan;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\UploadedFile;
@@ -23,7 +24,8 @@ use Throwable;
 /**
  * Puts an uploaded file in a folder (T-406). A file with the same name in
  * the same folder gets a new version instead of a second copy. The size
- * and the company's storage are checked against its plan.
+ * and the company's storage are checked against its plan, and the file is
+ * scanned for viruses when ClamAV is set up.
  */
 class UploadFile
 {
@@ -32,6 +34,7 @@ class UploadFile
         private UsageLimits $limits,
         private FileStorage $storage,
         private FileLog $log,
+        private VirusScan $scan,
     ) {}
 
     public function handle(Folder $folder, User $user, UploadedFile $upload, ?int $taskId = null): File
@@ -47,6 +50,7 @@ class UploadFile
         $name = FileNames::clean($upload->getClientOriginalName(), 'file');
         $size = (int) $upload->getSize();
         $this->limits->ensureCanStore(Company::query()->findOrFail($folder->company_id), $size);
+        $this->scan->check($upload);
 
         $existing = File::query()->where('folder_id', $folder->id)->where('name', $name)->first();
 
@@ -67,6 +71,12 @@ class UploadFile
 
         try {
             DB::transaction(function () use ($file, $user, $upload, $size, $stored) {
+                // Uploads to one company take turns from here to the new
+                // version, so two at once can't both fit in the space that
+                // was left for one (H9).
+                $company = Company::query()->lockForUpdate()->findOrFail($file->company_id);
+                $this->limits->ensureCanStore($company, $size);
+
                 $version = FileVersion::create([
                     'company_id' => $file->company_id,
                     'file_id' => $file->id,

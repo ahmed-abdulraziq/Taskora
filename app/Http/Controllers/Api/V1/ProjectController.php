@@ -86,11 +86,11 @@ class ProjectController extends Controller
         return new ProjectResource($archive->handle($project, false));
     }
 
-    public function destroy(Project $project, DeleteProject $delete): Response
+    public function destroy(Request $request, Project $project, DeleteProject $delete): Response
     {
         Gate::authorize('delete', $project);
 
-        $delete->handle($project);
+        $delete->handle($project, $request->user());
 
         return response()->noContent();
     }

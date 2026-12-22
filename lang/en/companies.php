@@ -46,4 +46,19 @@ return [
         'action' => 'Accept invitation',
         'expiry' => 'This invitation expires in :days days. If you weren’t expecting it, you can ignore this email.',
     ],
+
+    'delete' => [
+        'name_mismatch' => 'Type the company’s name exactly as it is.',
+        'done' => ':company and everything in it were deleted.',
+    ],
+
+    'export' => [
+        'started' => 'We’re packing your company’s data. You’ll get an email with a link when it’s ready.',
+        'mail' => [
+            'subject' => 'Your :company export is ready',
+            'body' => 'The data of :company is packed in a ZIP file: its projects, tasks, time, meetings, files and audit log.',
+            'download' => 'Download the export',
+            'expires' => 'The link works for 48 hours, for the company’s Owners.',
+        ],
+    ],
 ];

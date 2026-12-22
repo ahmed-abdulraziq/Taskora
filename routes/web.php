@@ -4,6 +4,7 @@ use App\Domain\Companies\Support\CompanySlug;
 use App\Http\Controllers\Auth\SocialAuthController;
 use App\Http\Controllers\Chat\ChatController;
 use App\Http\Controllers\Chat\MessageController;
+use App\Http\Controllers\Companies\AuditLogController;
 use App\Http\Controllers\Companies\CompanyController;
 use App\Http\Controllers\Companies\DashboardController;
 use App\Http\Controllers\Companies\DepartmentController;
@@ -125,6 +126,13 @@ Route::prefix('{company}')
 
         Route::get('company', [CompanyController::class, 'edit'])->name('company.edit');
         Route::post('company', [CompanyController::class, 'update'])->name('company.update');
+        Route::delete('company', [CompanyController::class, 'destroy'])->middleware('throttle:6,1')->name('company.destroy');
+        Route::post('company/export', [CompanyController::class, 'export'])->middleware('throttle:3,60')->name('company.export');
+        Route::get('company/exports/{export}', [CompanyController::class, 'download'])
+            ->middleware('signed')->name('company.exports.download');
+
+        Route::get('audit', [AuditLogController::class, 'index'])->name('audit.index');
+        Route::get('audit/export', [AuditLogController::class, 'export'])->name('audit.export');
 
         // Teams and workload.
         Route::get('teams', [TeamController::class, 'index'])->name('teams.index');
