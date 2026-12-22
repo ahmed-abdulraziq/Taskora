@@ -13,6 +13,7 @@ use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Application;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
@@ -105,7 +106,7 @@ class PageTimings
      * Requests each page as the user: once to warm up, then $runs times.
      *
      * @param  array<string, string>  $pages
-     * @return array<int, array{page: string, status: int, ms: float, queries: int, query_ms: float, repeated: int, repeated_sql: string}>
+     * @return array<int, array{page: string, status: int, ms: float, queries: int, query_ms: float, repeated: int, repeated_sql: string, top: array<string, int>}>
      */
     public function measure(User $user, array $pages, int $runs = 3): array
     {
@@ -136,6 +137,7 @@ class PageTimings
                 'query_ms' => round($this->queryMs, 1),
                 'repeated' => $top !== null ? $this->statements[$top] : 0,
                 'repeated_sql' => (string) $top,
+                'top' => array_slice($this->statements, 0, 5, true),
             ];
         }
 
@@ -147,8 +149,16 @@ class PageTimings
         $kernel = $this->app->make(Kernel::class);
         $request = Request::create($url, 'GET', server: ['HTTP_ACCEPT' => 'text/html']);
 
-        // Each request starts clean, the way it would in production.
+        // Each request starts clean, the way it does in production where
+        // every request is a new PHP process: no request-scoped objects,
+        // and no controllers kept from the last request (they may hold
+        // the last request's company).
         $this->app->forgetScopedInstances();
+
+        foreach ($this->app->make(Router::class)->getRoutes()->getRoutes() as $route) {
+            $route->flushController();
+        }
+
         Auth::guard('web')->setUser($user);
 
         $response = $kernel->handle($request);

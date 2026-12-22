@@ -47,7 +47,7 @@ it('keeps the main pages within their query budget', function () {
                 if (! in_array($row['status'], $role === 'owner' ? [200] : [200, 403], true)) {
                     $failures[] = "{$where}: status {$row['status']}";
                 } elseif ($row['queries'] > 60) {
-                    $failures[] = "{$where}: {$row['queries']} queries";
+                    $failures[] = "{$where}: {$row['queries']} queries, most run: ".json_encode($row['top'], JSON_UNESCAPED_SLASHES);
                 } elseif ($row['repeated'] >= 10) {
                     $failures[] = "{$where}: same query {$row['repeated']} times: {$row['repeated_sql']}";
                 }

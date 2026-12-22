@@ -93,6 +93,8 @@ class ApprovalQueue
             ->get(['company_user.user_id', 'company_user.job_title', 'departments.name as department'])
             ->keyBy('user_id');
 
+        $billable = $this->billableByDay($timesheets);
+
         foreach ($timesheets as $timesheet) {
             $member = $members->get($timesheet->user_id);
             $timesheet->user->setAttribute('job_title', $member->job_title ?? null);
@@ -100,14 +102,53 @@ class ApprovalQueue
 
             $start = $timesheet->week_start->toDateString();
             $end = $timesheet->week_start->addDays(7)->toDateString();
-            $timesheet->setAttribute('billable_seconds', (int) TimeEntry::query()
-                ->where('user_id', $timesheet->user_id)
-                ->where('billable', true)
-                ->where('spent_on', '>=', $start)
-                ->where('spent_on', '<', $end)
-                ->sum('duration_seconds'));
+            $seconds = 0;
+
+            foreach ($billable[$timesheet->user_id] ?? [] as $day => $daySeconds) {
+                if ($day >= $start && $day < $end) {
+                    $seconds += $daySeconds;
+                }
+            }
+
+            $timesheet->setAttribute('billable_seconds', $seconds);
         }
 
         return $timesheets;
+    }
+
+    /**
+     * Billable time per person and day over all the weeks shown, in one
+     * query rather than one per week (T-415).
+     *
+     * @param  Collection<int, Timesheet>  $timesheets
+     * @return array<int, array<string, int>> user id => Y-m-d => seconds
+     */
+    private function billableByDay(Collection $timesheets): array
+    {
+        if ($timesheets->isEmpty()) {
+            return [];
+        }
+
+        $from = (string) $timesheets->min(fn (Timesheet $t) => $t->week_start->toDateString());
+        $to = (string) $timesheets->max(fn (Timesheet $t) => $t->week_start->addDays(7)->toDateString());
+
+        $rows = TimeEntry::query()
+            ->whereIn('user_id', $timesheets->pluck('user_id')->unique()->values()->all())
+            ->where('billable', true)
+            ->where('spent_on', '>=', $from)
+            ->where('spent_on', '<', $to)
+            ->groupBy('user_id', 'spent_on')
+            ->selectRaw('user_id, spent_on, sum(duration_seconds) as seconds')
+            ->toBase()
+            ->get();
+
+        $days = [];
+
+        foreach ($rows as $row) {
+            $day = substr((string) $row->spent_on, 0, 10);
+            $days[(int) $row->user_id][$day] = ($days[(int) $row->user_id][$day] ?? 0) + (int) $row->seconds;
+        }
+
+        return $days;
     }
 }
