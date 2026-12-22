@@ -30,6 +30,7 @@ use App\Http\Controllers\Projects\ProjectController;
 use App\Http\Controllers\Projects\ProjectSettingsController;
 use App\Http\Controllers\Projects\SprintController;
 use App\Http\Controllers\Projects\TaskController;
+use App\Http\Controllers\Reports\ReportController;
 use App\Http\Controllers\Time\ApprovalController;
 use App\Http\Controllers\Time\TimeEntryController;
 use App\Http\Controllers\Time\TimeTrackerController;
@@ -221,6 +222,12 @@ Route::prefix('{company}')
         Route::delete('time/entries/{timeEntry}', [TimeEntryController::class, 'destroy'])->name('time.entries.destroy');
         Route::put('time/timesheet/cell', [TimeEntryController::class, 'cell'])->name('time.timesheet.cell');
         Route::post('time/timesheet/submit', [TimeEntryController::class, 'submit'])->name('time.timesheet.submit');
+
+        // Reports (T-507, T-511): projects, people and departments, with CSV and PDF.
+        Route::get('reports', [ReportController::class, 'index'])->name('reports.index');
+        Route::get('reports/export', [ReportController::class, 'export'])->middleware('throttle:10,1')->name('reports.export');
+        Route::get('reports/exports/{report}', [ReportController::class, 'download'])
+            ->middleware('signed')->name('reports.exports.download');
 
         Route::get('approvals', [ApprovalController::class, 'index'])->name('approvals.index');
         Route::post('timesheets/{timesheet}/approve', [ApprovalController::class, 'approve'])->name('timesheets.approve');

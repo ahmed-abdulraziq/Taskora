@@ -6,9 +6,9 @@ use App\Domain\Tasks\Models\Task;
 use App\Domain\TimeTracking\Models\TimeEntry;
 use App\Domain\TimeTracking\Support\Approvers;
 use App\Domain\TimeTracking\Support\CompanyCalendar;
+use App\Domain\TimeTracking\Support\EntrySeconds;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Hours per project, per member and per task (estimate against actual)
@@ -72,8 +72,8 @@ class TimeReport
     {
         $filters = $this->normalize($filters);
         $base = $this->query($viewer, $filters);
-        $seconds = $this->secondsSql();
-        $now = [now()->utc()->format('Y-m-d H:i:s')];
+        $seconds = EntrySeconds::sql();
+        $now = EntrySeconds::binding();
 
         $byProject = (clone $base)
             ->join('projects', 'projects.id', '=', 'time_entries.project_id')
@@ -176,22 +176,5 @@ class TimeReport
                 (string) $entry->note,
             ];
         }
-    }
-
-    /**
-     * Seconds of an entry, counting a running timer up to now. Takes one
-     * binding: the current UTC time.
-     *
-     * @return literal-string
-     */
-    private function secondsSql(): string
-    {
-        $running = match (DB::connection()->getDriverName()) {
-            'sqlite' => "CAST(strftime('%s', ?) AS INTEGER) - CAST(strftime('%s', time_entries.started_at) AS INTEGER)",
-            'pgsql' => 'CAST(EXTRACT(EPOCH FROM (CAST(? AS timestamp) - time_entries.started_at)) AS INTEGER)',
-            default => 'TIMESTAMPDIFF(SECOND, time_entries.started_at, ?)',
-        };
-
-        return '(CASE WHEN time_entries.running_user_id IS NOT NULL THEN '.$running.' ELSE time_entries.duration_seconds END)';
     }
 }

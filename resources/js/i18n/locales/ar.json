@@ -68,7 +68,8 @@
         "files": "الملفات",
         "meetings": "الاجتماعات",
         "chat": "المحادثات",
-        "auditLog": "سجل المراجعة"
+        "auditLog": "سجل المراجعة",
+        "reports": "التقارير"
     },
     "welcome": {
         "title": "مرحبًا",
@@ -467,7 +468,7 @@
             "due": "الاستحقاق",
             "assigned": "المسند إليهم",
             "status": "الحالة",
-            "progress": "الأولوية"
+            "progress": "الإنجاز"
         },
         "statuses": {
             "active": "نشط",
@@ -1425,5 +1426,51 @@
             "committedValue": "الملتزم به: {{value}} من {{unit}}",
             "completedValue": "المنجز: {{value}} من {{unit}}"
         }
+    },
+    "reports": {
+        "title": "التقارير",
+        "intro": "الإنجاز والمهام المتأخرة والساعات في المشاريع والأشخاص والأقسام.",
+        "from": "من",
+        "to": "إلى",
+        "department": "القسم",
+        "allDepartments": "كل الأقسام",
+        "apply": "تطبيق",
+        "downloadPdf": "تنزيل PDF",
+        "downloadCsv": "تنزيل CSV",
+        "pdfHint": "ملف PDF يضم التقرير كله، وملف CSV يضم الجدول المعروض فقط.",
+        "managerNote": "تظهر لك أقسامك: أشخاصها والأشخاص التابعون لك ومشاريعهم. الساعات تشمل هؤلاء الأشخاص فقط.",
+        "tabs": {
+            "projects": "المشاريع",
+            "members": "الأشخاص",
+            "departments": "الأقسام"
+        },
+        "summary": {
+            "hours": "الساعات المسجلة",
+            "billable": "الساعات المدفوعة",
+            "utilization": "نسبة الاستغلال",
+            "utilizationHint": "الساعات المسجلة مقارنة بساعات العمل",
+            "completed": "المهام المنجزة",
+            "overdue": "المهام المتأخرة",
+            "overdueHint": "المهام المفتوحة التي فات موعدها حتى اليوم"
+        },
+        "columns": {
+            "project": "المشروع",
+            "status": "الحالة",
+            "progress": "الإنجاز",
+            "open": "مفتوحة",
+            "overdue": "متأخرة",
+            "completed": "منجزة",
+            "hours": "الساعات",
+            "billable": "مدفوعة",
+            "due": "الاستحقاق",
+            "member": "الشخص",
+            "department": "القسم",
+            "capacity": "ساعات العمل",
+            "utilization": "الاستغلال",
+            "people": "الأشخاص"
+        },
+        "sortBy": "ترتيب حسب {{column}}",
+        "noDepartment": "بدون قسم",
+        "empty": "لا يوجد ما يُعرض في هذه الفترة."
     }
 }
