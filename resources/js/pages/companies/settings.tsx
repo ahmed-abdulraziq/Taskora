@@ -24,7 +24,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { useCompany } from '@/hooks/use-company';
 import { dashboard } from '@/routes';
 import { exportMethod } from '@/routes/company';
-import type { Usage } from '@/types';
+import type { Usage, WorkHours } from '@/types';
 
 type Props = {
     company: {
@@ -39,6 +39,7 @@ type Props = {
         locale: string;
         work_week: number[] | null;
         week_starts_on: number;
+        work_hours: WorkHours;
     };
     usage: Record<
         'members' | 'departments' | 'projects' | 'storage_mb',
@@ -57,6 +58,13 @@ const WEEK_STARTS = [
     [1, 1],
 ] as const;
 const SIZES = ['1-10', '11-50', '51-200', '201-500', '500+'];
+// The working day's fields: [key saved, label].
+const WORK_HOURS = [
+    ['start', 'dayStart'],
+    ['end', 'dayEnd'],
+    ['break_start', 'breakStart'],
+    ['break_end', 'breakEnd'],
+] as const;
 
 const USAGE_LABELS = {
     members: 'company.usageMembers',
@@ -255,6 +263,45 @@ export default function CompanySettings({
                                     ))}
                                 </div>
                                 <InputError message={errors.work_week} />
+                            </fieldset>
+
+                            <fieldset className="grid gap-2">
+                                <legend className="mb-1 text-sm font-medium">
+                                    {t('company.workHours')}
+                                </legend>
+                                <p className="text-xs text-muted-foreground">
+                                    {t('company.workHoursHint')}
+                                </p>
+                                <div className="grid gap-3 sm:grid-cols-4">
+                                    {WORK_HOURS.map(([key, label]) => (
+                                        <div key={key} className="grid gap-1">
+                                            <Label
+                                                htmlFor={`work-hours-${key}`}
+                                            >
+                                                {t(`company.${label}`)}
+                                            </Label>
+                                            <Input
+                                                id={`work-hours-${key}`}
+                                                type="time"
+                                                step={900}
+                                                name={`work_hours[${key}]`}
+                                                required={
+                                                    key === 'start' ||
+                                                    key === 'end'
+                                                }
+                                                defaultValue={
+                                                    company.work_hours[key] ??
+                                                    ''
+                                                }
+                                            />
+                                            <InputError
+                                                message={
+                                                    errors[`work_hours.${key}`]
+                                                }
+                                            />
+                                        </div>
+                                    ))}
+                                </div>
                             </fieldset>
 
                             <Button

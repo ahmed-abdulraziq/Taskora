@@ -1,19 +1,24 @@
-import { Head, usePage } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Timeline } from '@/components/calendar/timeline';
 import { NewProjectDialog } from '@/components/projects/new-project-dialog';
 import { StatsCards } from '@/components/dashboard/stats-cards';
 import { ProjectList } from '@/components/projects/project-list';
 import { TaskDrawer } from '@/components/projects/task-drawer';
 import { Button } from '@/components/ui/button';
+import { useTaskDrawer } from '@/hooks/use-task-drawer';
 import { dashboard } from '@/routes';
+import { index as calendar } from '@/routes/calendar';
+import { dashboard as companyDashboard } from '@/routes/company';
 import type {
     DashboardStats,
     Project,
     Task,
     TaskDrawerData,
     TeamSummary,
+    TimelineData,
 } from '@/types';
 
 type Props = {
@@ -23,6 +28,7 @@ type Props = {
     teams: TeamSummary[];
     canCreate: boolean;
     drawer: TaskDrawerData | null;
+    timeline: TimelineData;
 };
 
 /**
@@ -36,10 +42,12 @@ export default function Dashboard({
     teams,
     canCreate,
     drawer,
+    timeline,
 }: Props) {
     const { t } = useTranslation();
     const { auth } = usePage().props;
     const [creating, setCreating] = useState(false);
+    const taskDrawer = useTaskDrawer();
 
     const newButton = canCreate && (
         <Button onClick={() => setCreating(true)}>
@@ -65,6 +73,45 @@ export default function Dashboard({
                 </div>
 
                 <StatsCards stats={stats} projects={projects} />
+
+                <Timeline
+                    data={timeline}
+                    title={t('calendar.timeline.title')}
+                    subtitle={t('calendar.timeline.mine')}
+                    showProject
+                    onNavigate={(mode, date) =>
+                        mode === 'week'
+                            ? router.visit(
+                                  calendar.url(
+                                      {},
+                                      { query: { view: 'week', date } },
+                                  ),
+                              )
+                            : router.get(
+                                  companyDashboard.url(
+                                      {},
+                                      {
+                                          query:
+                                              date === timeline.today
+                                                  ? {}
+                                                  : { timeline_date: date },
+                                      },
+                                  ),
+                                  {},
+                                  {
+                                      only: ['timeline'],
+                                      preserveState: true,
+                                      preserveScroll: true,
+                                  },
+                              )
+                    }
+                    onOpenTask={taskDrawer.open}
+                    actions={
+                        <Button variant="outline" size="sm" asChild>
+                            <Link href={calendar()}>{t('nav.calendar')}</Link>
+                        </Button>
+                    }
+                />
 
                 <ProjectList
                     projects={projects}

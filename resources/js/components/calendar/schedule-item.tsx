@@ -3,11 +3,7 @@ import type { CSSProperties, PointerEvent, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { COLORS } from '@/lib/colors';
 import { cn } from '@/lib/utils';
-import type {
-    CalendarMeeting,
-    CalendarMilestone,
-    CalendarTask,
-} from '@/types';
+import type { CalendarMeeting, CalendarMilestone, CalendarTask } from '@/types';
 
 export type ScheduleEntry =
     | { kind: 'task'; key: string; item: CalendarTask }

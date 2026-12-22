@@ -28,6 +28,13 @@ const SHOWN = 3;
 /** Join opens this long before a meeting starts. */
 const JOIN_EARLY_MS = 15 * 60 * 1000;
 
+const LONG_DAY: Intl.DateTimeFormatOptions = {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+};
+const DAY_NUMBER: Intl.DateTimeFormatOptions = { day: 'numeric' };
+
 type DayEntry = ScheduleEntry & { time?: string; sort: number };
 
 /**
@@ -171,11 +178,7 @@ export function MonthGrid({
                         <div
                             key={day}
                             role="group"
-                            aria-label={formatDay(day, locale, {
-                                weekday: 'long',
-                                day: 'numeric',
-                                month: 'long',
-                            })}
+                            aria-label={formatDay(day, locale, LONG_DAY)}
                             className={cn(
                                 'flex min-w-0 flex-col gap-1 rounded-lg border p-1.5',
                                 tall ? 'min-h-64' : 'min-h-28',
@@ -216,11 +219,13 @@ export function MonthGrid({
                                 )}
                                 onClick={() => onShowDay(day)}
                             >
-                                {formatDay(day, locale, { day: 'numeric' })}
+                                {formatDay(day, locale, DAY_NUMBER)}
                             </button>
                             {shown.map((entry) => {
                                 const meeting =
-                                    entry.kind === 'meeting' ? entry.item : null;
+                                    entry.kind === 'meeting'
+                                        ? entry.item
+                                        : null;
                                 const joinable =
                                     meeting?.join_url &&
                                     now >=
@@ -229,7 +234,10 @@ export function MonthGrid({
                                     now <= new Date(meeting.ends_at).getTime();
 
                                 return (
-                                    <div key={entry.key} className="grid gap-0.5">
+                                    <div
+                                        key={entry.key}
+                                        className="grid gap-0.5"
+                                    >
                                         <ScheduleItem
                                             entry={entry}
                                             time={entry.time}

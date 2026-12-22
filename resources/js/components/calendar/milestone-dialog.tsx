@@ -18,11 +18,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
-import {
-    destroy,
-    store,
-    update,
-} from '@/routes/projects/milestones';
+import { destroy, store, update } from '@/routes/projects/milestones';
 import type { Milestone } from '@/types';
 
 export type MilestoneProject = { id: number; key: string; name: string };
@@ -69,9 +65,7 @@ export function MilestoneDialog({
         // Only when the dialog opens.
     }, [open]);
 
-    const project = projects.find(
-        (p) => String(p.id) === form.data.project_id,
-    );
+    const project = projects.find((p) => String(p.id) === form.data.project_id);
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
@@ -161,7 +155,9 @@ export function MilestoneDialog({
                             maxLength={120}
                             dir="auto"
                             value={form.data.name}
-                            onChange={(e) => form.setData('name', e.target.value)}
+                            onChange={(e) =>
+                                form.setData('name', e.target.value)
+                            }
                         />
                         <InputError message={form.errors.name} />
                     </div>

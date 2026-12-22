@@ -60,7 +60,9 @@ describe('lanes', () => {
 
 describe('task dates', () => {
     it('spans a task from its start to its due date', () => {
-        expect(taskDays({ starts_on: '2026-12-20', due_on: '2026-12-24' })).toEqual({
+        expect(
+            taskDays({ starts_on: '2026-12-20', due_on: '2026-12-24' }),
+        ).toEqual({
             first: '2026-12-20',
             last: '2026-12-24',
         });
@@ -72,11 +74,15 @@ describe('task dates', () => {
     });
 
     it('moves both dates together', () => {
-        expect(shiftTask({ starts_on: '2026-12-20', due_on: '2026-12-24' }, 2)).toEqual({
+        expect(
+            shiftTask({ starts_on: '2026-12-20', due_on: '2026-12-24' }, 2),
+        ).toEqual({
             starts_on: '2026-12-22',
             due_on: '2026-12-26',
         });
-        expect(shiftTask({ starts_on: null, due_on: '2026-12-24' }, -1)).toEqual({
+        expect(
+            shiftTask({ starts_on: null, due_on: '2026-12-24' }, -1),
+        ).toEqual({
             due_on: '2026-12-23',
         });
     });
@@ -85,14 +91,14 @@ describe('task dates', () => {
 describe('moving meetings', () => {
     it('moves the wall-clock start in the company’s zone, across days', () => {
         // 08:00 UTC is 10:00 in Cairo.
-        expect(movedStart('2026-12-20T08:00:00+00:00', 'Africa/Cairo', 90)).toBe(
-            '2026-12-20T11:30',
-        );
-        expect(movedStart('2026-12-20T08:00:00+00:00', 'Africa/Cairo', 15 * 60)).toBe(
-            '2026-12-21T01:00',
-        );
-        expect(movedStart('2026-12-20T08:00:00+00:00', 'Africa/Cairo', -2 * 1440)).toBe(
-            '2026-12-18T10:00',
-        );
+        expect(
+            movedStart('2026-12-20T08:00:00+00:00', 'Africa/Cairo', 90),
+        ).toBe('2026-12-20T11:30');
+        expect(
+            movedStart('2026-12-20T08:00:00+00:00', 'Africa/Cairo', 15 * 60),
+        ).toBe('2026-12-21T01:00');
+        expect(
+            movedStart('2026-12-20T08:00:00+00:00', 'Africa/Cairo', -2 * 1440),
+        ).toBe('2026-12-18T10:00');
     });
 });

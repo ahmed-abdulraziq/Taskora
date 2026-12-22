@@ -134,7 +134,7 @@ export function packLanes(spans: Span[]): { lanes: number[]; count: number } {
         .map((span, index) => ({ ...span, index }))
         .sort((a, b) => a.start - b.start || b.end - a.end);
     const ends: number[] = [];
-    const lanes: number[] = new Array(spans.length).fill(0);
+    const lanes: number[] = Array.from({ length: spans.length }, () => 0);
 
     for (const item of order) {
         let lane = ends.findIndex((end) => end <= item.start);

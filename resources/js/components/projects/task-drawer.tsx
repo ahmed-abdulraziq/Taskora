@@ -368,6 +368,30 @@ function DrawerBody({
                             )}
                         </div>
                     </Field>
+                    {(project.milestones.length > 0 ||
+                        task.milestone_id !== null) && (
+                        <Field label={t('tasks.fields.milestone')}>
+                            <NativeSelect
+                                value={task.milestone_id ?? ''}
+                                disabled={!canEdit}
+                                aria-label={t('tasks.fields.milestone')}
+                                onChange={(e) =>
+                                    save({
+                                        milestone_id: e.target.value
+                                            ? Number(e.target.value)
+                                            : null,
+                                    })
+                                }
+                            >
+                                <option value="">{t('milestones.none')}</option>
+                                {project.milestones.map((m) => (
+                                    <option key={m.id} value={m.id}>
+                                        {m.name}
+                                    </option>
+                                ))}
+                            </NativeSelect>
+                        </Field>
+                    )}
                     <Field label={t('tasks.fields.storyPoints')}>
                         <InlineInput
                             type="number"

@@ -30,6 +30,11 @@ import { show as showMeeting } from '@/routes/meetings';
 import type { CalendarMilestone, TimelineData } from '@/types';
 
 const LANE = 32;
+const MODES = ['day', 'week'] as const;
+const SHORT_DAY: Intl.DateTimeFormatOptions = {
+    weekday: 'short',
+    day: 'numeric',
+};
 const STEP_MINUTES = 15;
 
 type Props = {
@@ -147,7 +152,7 @@ export function Timeline({
                     className="flex rounded-md border p-0.5 text-sm"
                     role="group"
                 >
-                    {(['day', 'week'] as const).map((mode) => (
+                    {MODES.map((mode) => (
                         <button
                             key={mode}
                             type="button"
@@ -268,7 +273,8 @@ function WeekView({ data, showProject, onOpen, onAdd }: ViewProps) {
             return;
         }
 
-        const stepPx = track.current.getBoundingClientRect().width / days.length;
+        const stepPx =
+            track.current.getBoundingClientRect().width / days.length;
         begin(event, entry.key, stepPx, (steps) => {
             if (entry.kind === 'task') {
                 moves.task(entry.item, steps);
@@ -293,10 +299,7 @@ function WeekView({ data, showProject, onOpen, onAdd }: ViewProps) {
                                 : 'text-muted-foreground',
                         )}
                     >
-                        {formatDay(day, locale, {
-                            weekday: 'short',
-                            day: 'numeric',
-                        })}
+                        {formatDay(day, locale, SHORT_DAY)}
                     </div>
                 ))}
             </div>
@@ -358,8 +361,10 @@ function DayView({ data, showProject, onOpen, onAdd }: ViewProps) {
         for (const meeting of data.feed.meetings) {
             const start = toLocalInput(meeting.starts_at, data.timezone);
             const end = toLocalInput(meeting.ends_at, data.timezone);
-            const a = start.slice(0, 10) < data.date ? 0 : minutesOf(start.slice(11));
-            const b = end.slice(0, 10) > data.date ? 1440 : minutesOf(end.slice(11));
+            const a =
+                start.slice(0, 10) < data.date ? 0 : minutesOf(start.slice(11));
+            const b =
+                end.slice(0, 10) > data.date ? 1440 : minutesOf(end.slice(11));
 
             list.push({
                 kind: 'meeting',
@@ -401,14 +406,13 @@ function DayView({ data, showProject, onOpen, onAdd }: ViewProps) {
     const span = Math.max(60, to - from);
     const at = (minutes: number) => ((minutes - from) / span) * 100;
     const lanes = packLanes(meetings);
-    const ticks = Array.from(
-        { length: span / 60 },
-        (_, i) => from + i * 60,
-    );
+    const ticks = Array.from({ length: span / 60 }, (_, i) => from + i * 60);
     const now =
         data.date === data.today
             ? minutesOf(
-                  toLocalInput(new Date().toISOString(), data.timezone).slice(11),
+                  toLocalInput(new Date().toISOString(), data.timezone).slice(
+                      11,
+                  ),
               )
             : null;
 
@@ -460,7 +464,9 @@ function DayView({ data, showProject, onOpen, onAdd }: ViewProps) {
                 ref={track}
                 className={cn('relative', onAdd && 'cursor-copy')}
                 style={{ height: Math.max(lanes.count, 2) * (LANE + 4) + 8 }}
-                onClick={(e) => e.target === e.currentTarget && onAdd?.(data.date)}
+                onClick={(e) =>
+                    e.target === e.currentTarget && onAdd?.(data.date)
+                }
             >
                 {ticks.map((minute) => (
                     <span

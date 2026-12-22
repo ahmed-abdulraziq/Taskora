@@ -4,11 +4,7 @@ import { toLocalInput } from '@/lib/meetings';
 import { update as updateMeeting } from '@/routes/meetings';
 import { update as updateMilestone } from '@/routes/projects/milestones';
 import { update as updateTask } from '@/routes/tasks';
-import type {
-    CalendarMeeting,
-    CalendarMilestone,
-    CalendarTask,
-} from '@/types';
+import type { CalendarMeeting, CalendarMilestone, CalendarTask } from '@/types';
 
 const OPTIONS = { preserveScroll: true, preserveState: true } as const;
 
@@ -54,7 +50,10 @@ export const moves = {
     meeting(meeting: CalendarMeeting, timezone: string, minutes: number) {
         router.patch(
             updateMeeting.url({ meeting: meeting.id }),
-            { starts_at: movedStart(meeting.starts_at, timezone, minutes), scope: 'one' },
+            {
+                starts_at: movedStart(meeting.starts_at, timezone, minutes),
+                scope: 'one',
+            },
             OPTIONS,
         );
     },

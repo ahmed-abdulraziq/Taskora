@@ -1,6 +1,14 @@
-import { Link, usePage } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import { Download, FolderOpen, Settings, Users } from 'lucide-react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import {
+    AddScheduleButton,
+    useAddSchedule,
+} from '@/components/calendar/add-schedule';
+import { MilestoneDialog } from '@/components/calendar/milestone-dialog';
+import { MilestonesPanel } from '@/components/calendar/milestones-panel';
+import { Timeline } from '@/components/calendar/timeline';
 import { ActivityList } from '@/components/collaboration/activity-list';
 import { CommentThread } from '@/components/collaboration/comment-thread';
 import { ItemIcon } from '@/components/files/file-icon';
@@ -12,15 +20,24 @@ import { useTaskDrawer } from '@/hooks/use-task-drawer';
 import { formatBytes } from '@/lib/files';
 import { index as files } from '@/routes/files';
 import { download } from '@/routes/files/items';
-import { activity as activityTab, settings } from '@/routes/projects';
+import {
+    activity as activityTab,
+    settings,
+    timeline as timelineTab,
+} from '@/routes/projects';
 import { store as storeComment } from '@/routes/projects/comments';
 import type {
     ActivityPage,
+    CalendarMilestone,
+    ColorName,
     CommentItem,
     FileItem,
+    MeetingFormOptions,
+    Milestone,
     Person,
     ProjectRole,
     TeamSummary,
+    TimelineData,
 } from '@/types';
 
 /** The most files the Files tab lists; the library has the rest. */
@@ -285,6 +302,89 @@ export function ProjectActivityTab({
                     )}
                 </div>
             </section>
+        </div>
+    );
+}
+
+/**
+ * The Timeline tab (T-302, T-304): the project's week or day, its
+ * milestones with their progress, and Add Schedule for the project.
+ */
+export function ProjectTimelineTab({
+    project,
+    timeline,
+    milestones,
+    meetingForm,
+    canEdit,
+}: {
+    project: { id: number; key: string; name: string; color: ColorName };
+    timeline: TimelineData;
+    milestones: Milestone[];
+    meetingForm: MeetingFormOptions | null;
+    canEdit: boolean;
+}) {
+    const { t } = useTranslation();
+    const drawer = useTaskDrawer();
+    const [milestone, setMilestone] = useState<CalendarMilestone | null>(null);
+    const schedule = useAddSchedule({
+        projects: canEdit ? [project] : [],
+        meetingForm,
+        projectId: project.id,
+        defaultDate: timeline.date,
+    });
+
+    const navigate = (mode: TimelineData['mode'], date: string) =>
+        router.get(
+            timelineTab.url(
+                { project: project.key },
+                {
+                    query: {
+                        ...(mode === 'week' ? {} : { mode }),
+                        ...(date === timeline.today ? {} : { date }),
+                    },
+                },
+            ),
+            {},
+            {
+                only: ['timeline', 'milestones'],
+                preserveState: true,
+                preserveScroll: true,
+            },
+        );
+
+    return (
+        <div className="grid gap-4">
+            <Timeline
+                data={timeline}
+                title={t('calendar.timeline.title')}
+                subtitle={t('calendar.timeline.subtitle')}
+                onNavigate={navigate}
+                onOpenTask={drawer.open}
+                onOpenMilestone={(m) => m.can_edit && setMilestone(m)}
+                onAdd={
+                    schedule.kinds.length > 0
+                        ? (date) => schedule.start(date)
+                        : undefined
+                }
+                actions={
+                    <AddScheduleButton
+                        kinds={schedule.kinds}
+                        onPick={(kind) => schedule.start(timeline.date, kind)}
+                    />
+                }
+            />
+            <MilestonesPanel
+                project={project}
+                milestones={milestones}
+                canEdit={canEdit}
+            />
+            {schedule.element}
+            <MilestoneDialog
+                open={milestone !== null}
+                onOpenChange={(open) => !open && setMilestone(null)}
+                projects={[project]}
+                milestone={milestone}
+            />
         </div>
     );
 }

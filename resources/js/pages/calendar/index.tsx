@@ -26,6 +26,8 @@ import type {
     WorkHours,
 } from '@/types';
 
+const VIEWS = ['month', 'week'] as const;
+
 type Props = {
     view: 'month' | 'week';
     date: string;
@@ -64,9 +66,7 @@ export default function CalendarPage({
     const { t } = useTranslation();
     const { locale } = useLocale();
     const taskDrawer = useTaskDrawer();
-    const [milestone, setMilestone] = useState<CalendarMilestone | null>(
-        null,
-    );
+    const [milestone, setMilestone] = useState<CalendarMilestone | null>(null);
 
     const projects = meetingForm.projects;
     const editable = projects.filter((p) => editableProjectIds.includes(p.id));
@@ -77,12 +77,14 @@ export default function CalendarPage({
         defaultDate: date,
     });
 
-    const go = (changes: Partial<{
-        view: Props['view'];
-        date: string;
-        project: number | null;
-        mine: boolean;
-    }>) => {
+    const go = (
+        changes: Partial<{
+            view: Props['view'];
+            date: string;
+            project: number | null;
+            mine: boolean;
+        }>,
+    ) => {
         const next = { view, date, ...filters, ...changes };
         const query: Record<string, string | number> = {};
 
@@ -200,7 +202,7 @@ export default function CalendarPage({
                         className="flex rounded-md border p-0.5 text-sm"
                         role="group"
                     >
-                        {(['month', 'week'] as const).map((mode) => (
+                        {VIEWS.map((mode) => (
                             <button
                                 key={mode}
                                 type="button"
