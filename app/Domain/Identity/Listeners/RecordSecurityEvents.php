@@ -82,22 +82,16 @@ class RecordSecurityEvents
 
     public function twoFactorEnabled(TwoFactorAuthenticationConfirmed $event): void
     {
-        if ($event->user instanceof User) {
-            SecurityEvent::record(SecurityEventType::TwoFactorEnabled, $event->user);
-        }
+        SecurityEvent::record(SecurityEventType::TwoFactorEnabled, $event->user);
     }
 
     public function twoFactorDisabled(TwoFactorAuthenticationDisabled $event): void
     {
-        if ($event->user instanceof User) {
-            SecurityEvent::record(SecurityEventType::TwoFactorDisabled, $event->user);
-        }
+        SecurityEvent::record(SecurityEventType::TwoFactorDisabled, $event->user);
     }
 
     public function twoFactorFailed(TwoFactorAuthenticationFailed $event): void
     {
-        if ($event->user instanceof User) {
-            SecurityEvent::record(SecurityEventType::SignInFailed, $event->user, ['step' => 'two_factor']);
-        }
+        SecurityEvent::record(SecurityEventType::SignInFailed, $event->user, ['step' => 'two_factor']);
     }
 }

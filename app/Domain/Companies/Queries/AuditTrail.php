@@ -30,7 +30,7 @@ class AuditTrail
     /**
      * The actions the company's log has, to filter by.
      *
-     * @return list<array{value: string, label: string}>
+     * @return array<int, array{value: string, label: string}>
      */
     public function actions(): array
     {
@@ -128,19 +128,22 @@ class AuditTrail
             __('audit.csv.when'), __('audit.csv.person'), __('audit.csv.action'), __('audit.csv.details'), __('audit.csv.ip'),
         ]]);
 
-        $rows = $this->query($filters)->with('user')->orderByDesc('id')->lazyById(500)
-            ->chunk(500)
-            ->flatMap(function (LazyCollection $chunk) {
+        $rows = LazyCollection::make(function () use ($filters) {
+            // Newest first, 500 at a time, with the names each batch needs.
+            foreach ($this->query($filters)->with('user')->lazyByIdDesc(500)->chunk(500) as $chunk) {
                 $names = $this->namesFor($chunk);
 
-                return $chunk->map(fn (AuditLog $log) => [
-                    (string) $log->created_at?->toDateTimeString(),
-                    (string) ($log->user->name ?? ''),
-                    $this->label($log->action),
-                    $this->details($log, $names),
-                    (string) $log->ip,
-                ]);
-            });
+                foreach ($chunk as $log) {
+                    yield [
+                        (string) $log->created_at?->toDateTimeString(),
+                        (string) ($log->user->name ?? ''),
+                        $this->label($log->action),
+                        $this->details($log, $names),
+                        (string) $log->ip,
+                    ];
+                }
+            }
+        });
 
         /** @var LazyCollection<int, array<int, string>> $all */
         $all = $header->concat($rows);
