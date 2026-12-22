@@ -9,9 +9,9 @@ use App\Domain\Companies\Support\CurrentCompany;
 use App\Domain\Meetings\Models\Meeting;
 use App\Domain\Projects\Models\Project;
 use App\Models\User;
-use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Foundation\Application;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -72,12 +72,14 @@ class PageTimings
      */
     public function pagesFor(Company $company): array
     {
-        return $this->app->make(CurrentCompany::class)->runAs($company, function () use ($company) {
+        $pages = [];
+
+        $this->app->make(CurrentCompany::class)->runAs($company, function () use ($company, &$pages) {
             $project = Project::query()->whereNull('archived_at')->withCount('tasks')->orderByDesc('tasks_count')->first();
             $meeting = Meeting::query()->orderByDesc('starts_at')->first();
             $room = Conversation::query()->whereNotNull('source_type')->orderByDesc('last_message_at')->first();
 
-            return array_filter([
+            $pages = array_filter([
                 'dashboard' => route('company.dashboard', $company),
                 'projects' => route('projects.index', $company),
                 'project list' => $project ? route('projects.show', [$company, $project]) : null,
@@ -95,6 +97,8 @@ class PageTimings
                 'teams' => route('teams.index', $company),
             ]);
         });
+
+        return $pages;
     }
 
     /**

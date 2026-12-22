@@ -85,11 +85,14 @@ Artisan::command('taskora:perf {--companies=3 : How many companies to measure, f
         }
     }
 
-    if ($path = $this->option('json')) {
-        file_put_contents((string) $path, json_encode($rows, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
+    $path = $this->option('json');
+
+    if (is_string($path) && $path !== '') {
+        file_put_contents($path, json_encode($rows, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
     }
 
-    return collect($rows)->contains(fn (array $r) => $r['status'] >= 400) ? 1 : 0;
+    // 403 is fine: not every page is open to a Member (approvals, say).
+    return collect($rows)->contains(fn (array $r) => ! in_array($r['status'], [200, 403], true)) ? 1 : 0;
 })->purpose('Time the main pages and count their queries (after LoadTestSeeder)');
 
 Schedule::command('sanctum:prune-expired --hours=24')->daily()->withoutOverlapping();

@@ -87,4 +87,16 @@ return [
         'trash_days' => (int) env('TASKORA_FILE_TRASH_DAYS', 30),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Demo data
+    |--------------------------------------------------------------------------
+    |
+    | How many companies the seeders make: DemoSeeder makes 3 unless this
+    | is set, LoadTestSeeder 300.
+    |
+    */
+
+    'seed_companies' => env('SEED_COMPANIES'),
+
 ];

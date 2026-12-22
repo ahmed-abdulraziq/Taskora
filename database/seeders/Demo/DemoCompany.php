@@ -117,18 +117,16 @@ class DemoCompany
             'created_by' => $this->owner->id,
         ]);
 
-        return $this->current->runAs($this->company, function () use ($plan, $words) {
-            DB::transaction(function () use ($plan, $words) {
-                $this->staff($plan, $words);
-                $this->buildProjects($plan, $words);
-                $this->time();
-                $this->files($plan, $words);
-                $this->meetings($plan, $words);
-                $this->chat($plan, $words);
-            });
+        $this->current->runAs($this->company, fn () => DB::transaction(function () use ($plan, $words) {
+            $this->staff($plan, $words);
+            $this->buildProjects($plan, $words);
+            $this->time();
+            $this->files($plan, $words);
+            $this->meetings($plan, $words);
+            $this->chat($plan, $words);
+        }));
 
-            return $this->company;
-        });
+        return $this->company;
     }
 
     private function reset(int $index, string $locale): void
@@ -411,7 +409,8 @@ class DemoCompany
                 continue;
             }
 
-            for ($day = $start->copy(); $day->lt(now()->startOfDay()); $day->addDay()) {
+            // Dates are immutable in this app: every change makes a new one.
+            for ($day = $start; $day->lt(now()->startOfDay()); $day = $day->addDay()) {
                 if ($day->isFriday() || $day->isSaturday() || mt_rand(0, 9) === 0) {
                     continue;
                 }
@@ -437,7 +436,7 @@ class DemoCompany
                         'created_at' => $day->copy()->setTime(18, 0),
                         'updated_at' => $day->copy()->setTime(18, 0),
                     ];
-                    $clock->addSeconds($seconds + 600);
+                    $clock = $clock->addSeconds($seconds + 600);
                     $week = $day->copy()->startOfWeek(Carbon::SUNDAY)->toDateString();
                     $weeks[$user->id][$week] = ($weeks[$user->id][$week] ?? 0) + $seconds;
                 }
@@ -513,7 +512,7 @@ class DemoCompany
             $project = $this->projects[$n % count($this->projects)];
             $members = $this->projectMembers[$project->id];
             $organizer = $members[0];
-            $starts = now()->startOfDay()->addDays(mt_rand(-30, 21))->setTime(mt_rand(9, 15), $this->faker->randomElement([0, 30]));
+            $starts = now()->startOfDay()->addDays(mt_rand(-30, 21))->setTime(mt_rand(9, 15), mt_rand(0, 1) * 30);
             $past = $starts->isPast();
 
             $meeting = Meeting::query()->forceCreate([
@@ -522,7 +521,7 @@ class DemoCompany
                 'organizer_id' => $organizer,
                 'title' => $words->meeting($n),
                 'starts_at' => $starts,
-                'ends_at' => $starts->copy()->addMinutes($this->faker->randomElement([30, 45, 60])),
+                'ends_at' => $starts->copy()->addMinutes(15 * mt_rand(2, 4)),
                 'provider' => $n % 2 === 0 ? 'link' : 'in_person',
                 'location' => $n % 2 === 0 ? null : $words->room(),
                 'join_url' => $n % 2 === 0 ? 'https://meet.example.com/'.Str::lower(Str::random(10)) : null,
@@ -636,6 +635,6 @@ class DemoCompany
 
         $keys = (array) array_rand($items, min($count, count($items)));
 
-        return array_values(array_map(fn ($key) => $items[$key], $keys));
+        return array_map(fn ($key) => $items[$key], $keys);
     }
 }

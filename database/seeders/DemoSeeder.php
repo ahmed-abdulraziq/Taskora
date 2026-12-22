@@ -48,7 +48,7 @@ class DemoSeeder extends Seeder
             }
         });
 
-        $extra = max(0, (int) env('SEED_COMPANIES', 3) - 2);
+        $extra = max(0, (int) (config('taskora.seed_companies') ?? 3) - 2);
 
         for ($i = 0; $i < $extra; $i++) {
             $builder->build(3 + $i, ['small', 'medium', 'large'][$i % 3], $i % 3 === 1 ? 'en' : 'ar');

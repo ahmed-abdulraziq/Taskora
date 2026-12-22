@@ -42,7 +42,9 @@ it('keeps the main pages within their query budget', function () {
             foreach ($timings->measure($user, $pages, 1) as $row) {
                 $where = "{$row['page']} as {$role} in {$sample['company']->slug}";
 
-                if ($row['status'] !== 200) {
+                // The Owner opens everything; some pages are closed to a
+                // Member (approvals, say).
+                if (! in_array($row['status'], $role === 'owner' ? [200] : [200, 403], true)) {
                     $failures[] = "{$where}: status {$row['status']}";
                 } elseif ($row['queries'] > 60) {
                     $failures[] = "{$where}: {$row['queries']} queries";

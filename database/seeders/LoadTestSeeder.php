@@ -18,7 +18,7 @@ class LoadTestSeeder extends Seeder
 
     public function run(DemoCompany $builder): void
     {
-        $count = max(1, (int) env('SEED_COMPANIES', 300));
+        $count = max(1, (int) (config('taskora.seed_companies') ?? 300));
         $bar = $this->command->getOutput()->createProgressBar($count);
         $started = microtime(true);
 

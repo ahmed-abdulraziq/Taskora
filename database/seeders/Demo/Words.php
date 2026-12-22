@@ -81,7 +81,7 @@ class Words
 
     public function task(Generator $faker): string
     {
-        return $faker->randomElement($this->list('verbs')).' '.$faker->randomElement($this->list('things'));
+        return $this->any($faker, 'verbs').' '.$this->any($faker, 'things');
     }
 
     public function sentence(Generator $faker): string
@@ -91,7 +91,7 @@ class Words
 
     public function message(Generator $faker): string
     {
-        return (string) $faker->randomElement($this->list('messages'));
+        return $this->any($faker, 'messages');
     }
 
     public function meeting(int $n): string
@@ -106,12 +106,19 @@ class Words
 
     public function generalRoom(): string
     {
-        return (string) $this->words['general'];
+        return $this->list('general')[0];
     }
 
     public function fileName(int $n): string
     {
         return $this->nth('files', $n);
+    }
+
+    private function any(Generator $faker, string $key): string
+    {
+        $list = $this->list($key);
+
+        return $list[$faker->numberBetween(0, count($list) - 1)];
     }
 
     /** @return array<int, string> */
