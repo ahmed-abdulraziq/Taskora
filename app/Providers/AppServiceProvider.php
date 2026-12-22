@@ -3,6 +3,13 @@
 namespace App\Providers;
 
 use App\Domain\Chat\Support\ChatAccess;
+use App\Domain\Collaboration\Events\NotificationsChanged;
+use App\Domain\Collaboration\Models\Comment;
+use App\Domain\Collaboration\Notifications\WorkNotification;
+use App\Domain\Collaboration\Observers\ProjectObserver;
+use App\Domain\Collaboration\Observers\TaskObserver;
+use App\Domain\Collaboration\Policies\CommentPolicy;
+use App\Domain\Collaboration\Support\LiveUpdates;
 use App\Domain\Companies\Models\Company;
 use App\Domain\Companies\Policies\CompanyPolicy;
 use App\Domain\Companies\Support\CurrentCompany;
@@ -14,6 +21,7 @@ use App\Domain\Files\Support\FileAccess;
 use App\Domain\Identity\Listeners\RecordSecurityEvents;
 use App\Domain\Identity\Socialite\MicrosoftProvider;
 use App\Domain\Meetings\Models\Meeting;
+use App\Domain\Meetings\Notifications\MeetingInvitation;
 use App\Domain\Meetings\Policies\MeetingPolicy;
 use App\Domain\Projects\Models\Project;
 use App\Domain\Projects\Policies\ProjectPolicy;
@@ -27,6 +35,7 @@ use App\Domain\TimeTracking\Models\TimeEntry;
 use App\Domain\TimeTracking\Models\Timesheet;
 use App\Domain\TimeTracking\Policies\TimeEntryPolicy;
 use App\Domain\TimeTracking\Policies\TimesheetPolicy;
+use App\Models\User;
 use App\Support\Health\Health;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -35,6 +44,7 @@ use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Foundation\Events\DiagnosingHealth;
 use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Http\Request;
+use Illuminate\Notifications\Events\NotificationSent;
 use Illuminate\Routing\Events\RouteMatched;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -62,6 +72,8 @@ class AppServiceProvider extends ServiceProvider
         // call flush().
         $this->app->scoped(FileAccess::class);
         $this->app->scoped(ChatAccess::class);
+        // Live updates are gathered per request or job and sent once.
+        $this->app->scoped(LiveUpdates::class);
     }
 
     /**
@@ -85,6 +97,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Folder::class, FileItemPolicy::class);
         Gate::policy(File::class, FileItemPolicy::class);
         Gate::policy(Meeting::class, MeetingPolicy::class);
+        Gate::policy(Comment::class, CommentPolicy::class);
 
         // Shares, requests and the file log point at a folder or a file.
         Relation::morphMap([Folder::MORPH => Folder::class, File::MORPH => File::class]);
@@ -101,6 +114,28 @@ class AppServiceProvider extends ServiceProvider
         }
 
         Event::listen(TaskChanged::class, UpdateProjectProgress::class);
+
+        // The activity log and live Boards follow every change to a task or
+        // a project, wherever it's made (T-402, T-404).
+        Task::observe(TaskObserver::class);
+        Project::observe(ProjectObserver::class);
+
+        // The bell refreshes when a notification lands (T-403).
+        Event::listen(NotificationSent::class, function (NotificationSent $event) {
+            if ($event->channel !== 'database' || ! $event->notifiable instanceof User) {
+                return;
+            }
+
+            $companyId = match (true) {
+                $event->notification instanceof WorkNotification => $event->notification->data()['company_id'] ?? null,
+                $event->notification instanceof MeetingInvitation => $event->notification->meeting->company_id,
+                default => null,
+            };
+
+            if (is_int($companyId)) {
+                NotificationsChanged::dispatch($companyId, $event->notifiable->id);
+            }
+        });
         Event::subscribe(RecordSecurityEvents::class);
 
         // /up answers 500 when the database, cache, files disk or a

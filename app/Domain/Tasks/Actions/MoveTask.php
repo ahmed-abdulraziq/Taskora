@@ -2,6 +2,8 @@
 
 namespace App\Domain\Tasks\Actions;
 
+use App\Domain\Collaboration\Support\LiveUpdates;
+use App\Domain\Companies\Support\CurrentCompany;
 use App\Domain\Tasks\Models\Task;
 use Illuminate\Support\Facades\DB;
 
@@ -11,7 +13,7 @@ use Illuminate\Support\Facades\DB;
  */
 class MoveTask
 {
-    public function __construct(private TaskRelations $relations) {}
+    public function __construct(private TaskRelations $relations, private LiveUpdates $live) {}
 
     public function handle(Task $task, int $statusId, ?int $index = null): Task
     {
@@ -40,6 +42,9 @@ class MoveTask
             }
         });
 
+        // A move inside its column saves only positions: no task event.
+        $this->live->project($task->company_id, $task->project_id, 'task', $task->id);
+
         return $task->refresh();
     }
 
@@ -55,5 +60,11 @@ class MoveTask
                 Task::query()->where('project_id', $projectId)->whereKey($id)->update(['position' => $i + 1]);
             }
         });
+
+        $companyId = app(CurrentCompany::class)->id();
+
+        if ($companyId !== null) {
+            $this->live->project($companyId, $projectId, 'task');
+        }
     }
 }

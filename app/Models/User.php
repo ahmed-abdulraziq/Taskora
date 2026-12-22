@@ -31,6 +31,7 @@ use Laravel\Sanctum\HasApiTokens;
  * @property string|null $locale
  * @property int|null $current_company_id
  * @property Carbon|null $anonymized_at When the account was deleted (H16)
+ * @property array<string, mixed>|null $notification_preferences Which notifications they get (T-403)
  * @property Carbon|null $email_verified_at
  * @property string|null $password
  * @property string|null $two_factor_secret
@@ -44,7 +45,7 @@ use Laravel\Sanctum\HasApiTokens;
  * @property-read Company|null $currentCompany
  */
 #[Fillable(['name', 'email', 'password', 'avatar_url'])]
-#[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
+#[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token', 'notification_preferences'])]
 class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 {
     /** @use HasFactory<UserFactory> */
@@ -63,6 +64,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             'password' => 'hashed',
             'two_factor_confirmed_at' => 'datetime',
             'anonymized_at' => 'datetime',
+            'notification_preferences' => 'array',
         ];
     }
 

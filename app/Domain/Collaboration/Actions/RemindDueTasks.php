@@ -1,0 +1,63 @@
+<?php
+
+namespace App\Domain\Collaboration\Actions;
+
+use App\Domain\Collaboration\Notifications\TaskDueSoon;
+use App\Domain\Companies\Models\Company;
+use App\Domain\Companies\Support\CurrentCompany;
+use App\Domain\Tasks\Models\Task;
+use App\Domain\TimeTracking\Support\CompanyCalendar;
+
+/**
+ * Tells the people assigned to an open task that it's due soon: today or
+ * within the next due_soon_days in the company's time zone (T-403). Once
+ * per due date: moving the date sends a new reminder.
+ */
+class RemindDueTasks
+{
+    public function __construct(private CurrentCompany $current, private CompanyCalendar $calendar) {}
+
+    /**
+     * @return int reminders sent
+     */
+    public function handle(): int
+    {
+        $sent = 0;
+
+        Company::query()->orderBy('id')->chunkById(100, function ($companies) use (&$sent) {
+            foreach ($companies as $company) {
+                $sent += (int) $this->current->runAs($company, fn () => $this->remindIn());
+            }
+        });
+
+        return $sent;
+    }
+
+    private function remindIn(): int
+    {
+        $today = $this->calendar->today();
+        $until = $today->addDays(max(0, (int) config('taskora.notifications.due_soon_days', 1)));
+        $sent = 0;
+
+        $tasks = Task::query()
+            ->with(['project', 'assignees'])
+            ->whereNull('completed_at')
+            ->whereBetween('due_on', [$today->toDateString(), $until->toDateString()])
+            ->where(fn ($q) => $q->whereNull('due_reminded_on')->orWhereColumn('due_reminded_on', '!=', 'due_on'))
+            ->whereHas('assignees')
+            ->whereHas('project', fn ($q) => $q->whereNull('archived_at'))
+            ->get();
+
+        foreach ($tasks as $task) {
+            foreach ($task->assignees as $person) {
+                $person->notify(new TaskDueSoon($task, $task->project->key));
+                $sent++;
+            }
+
+            // Quietly: a reminder is not a change to the task.
+            $task->forceFill(['due_reminded_on' => $task->due_on])->saveQuietly();
+        }
+
+        return $sent;
+    }
+}

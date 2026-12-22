@@ -98,6 +98,26 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Notifications
+    |--------------------------------------------------------------------------
+    |
+    | In-app notifications still unread after digest_minutes are emailed
+    | together, one email per person. Push goes to the mobile app once a
+    | sender for it exists: until then leave it off.
+    |
+    */
+
+    'notifications' => [
+        'digest_minutes' => (int) env('TASKORA_NOTIFICATION_DIGEST_MINUTES', 10),
+        'due_soon_days' => (int) env('TASKORA_DUE_SOON_DAYS', 1),
+    ],
+
+    'push' => [
+        'enabled' => (bool) env('TASKORA_PUSH', false),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Health checks
     |--------------------------------------------------------------------------
     |

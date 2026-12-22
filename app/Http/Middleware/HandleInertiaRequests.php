@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Domain\Chat\Queries\ChatPresenter;
+use App\Domain\Collaboration\Queries\NotificationCenter;
 use App\Domain\Companies\Support\CurrentCompany;
 use App\Domain\Files\Queries\AccessReviewers;
 use App\Domain\Identity\Enums\SocialProvider;
@@ -14,6 +15,7 @@ use App\Domain\TimeTracking\Support\Approvers;
 use App\Http\Presenters\TimerState;
 use App\Rules\Turnstile;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -73,6 +75,10 @@ class HandleInertiaRequests extends Middleware
             'chatUnread' => fn () => $request->user() && app(CurrentCompany::class)->check()
                 ? app(ChatPresenter::class)->totalUnread($request->user())
                 : 0,
+            // The bell (T-403): the unread count on every page, the latest
+            // ones only when it opens.
+            'notificationsUnread' => fn () => $this->notificationsUnread($request),
+            'notificationFeed' => Inertia::optional(fn () => $this->notificationFeed($request)),
             'socialProviders' => fn () => array_map(
                 fn (SocialProvider $p) => ['key' => $p->value, 'label' => $p->label()],
                 SocialProvider::enabled(),
@@ -80,6 +86,25 @@ class HandleInertiaRequests extends Middleware
             'turnstileSiteKey' => fn () => Turnstile::enabled() ? config('services.turnstile.site_key') : null,
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
+    }
+
+    private function notificationsUnread(Request $request): int
+    {
+        $company = app(CurrentCompany::class)->get();
+
+        return $request->user() && $company ? app(NotificationCenter::class)->unread($request->user(), $company) : 0;
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    private function notificationFeed(Request $request): array
+    {
+        $company = app(CurrentCompany::class)->get();
+
+        return $request->user() && $company
+            ? app(NotificationCenter::class)->page($request->user(), $company, null, 10)['items']
+            : [];
     }
 
     /**

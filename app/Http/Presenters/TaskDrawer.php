@@ -2,6 +2,8 @@
 
 namespace App\Http\Presenters;
 
+use App\Domain\Collaboration\Queries\ActivityFeed;
+use App\Domain\Collaboration\Queries\CommentThread;
 use App\Domain\Files\Queries\TaskAttachments;
 use App\Domain\Projects\Support\ProjectAccess;
 use App\Domain\Tasks\Models\Task;
@@ -23,6 +25,8 @@ class TaskDrawer
         private ProjectAccess $access,
         private TimeTrackerPage $timePage,
         private TaskAttachments $attachments,
+        private CommentThread $comments,
+        private ActivityFeed $activity,
     ) {}
 
     /**
@@ -78,6 +82,10 @@ class TaskDrawer
             'canEdit' => $this->access->canEdit($user, $project),
             // Files on the task, kept in the project's folder (T-115).
             'attachments' => $this->attachments->for($task, $user),
+            // The conversation and the history of the task (T-401, T-402).
+            'comments' => $this->comments->forTask($task, $user),
+            'activity' => $this->activity->forTask($task, $project->key),
+            'canComment' => Gate::forUser($user)->allows('comment', $project),
             // Estimate against time logged, and whether this user can track
             // time on the task (T-202).
             'time' => [
