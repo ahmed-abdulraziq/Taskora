@@ -7,6 +7,7 @@ use App\Domain\Chat\Enums\RoomCreators;
 use App\Domain\Chat\Enums\RoomVisibility;
 use App\Domain\Chat\Models\MessageReaction;
 use App\Domain\Chat\Support\ChatSettings;
+use App\Rules\FileSizeLimit;
 use Illuminate\Validation\Rule;
 
 /**
@@ -82,7 +83,7 @@ class ChatRules
             'mentions' => ['sometimes', 'array', 'max:50'],
             'mentions.*' => ['integer'],
             'mention_room' => ['sometimes', 'boolean'],
-            'files' => ['sometimes', 'array', 'max:10'],
+            'files' => ['sometimes', 'array', 'max:10', FileSizeLimit::forCurrentCompany()],
             'files.*' => ['file'],
         ];
     }

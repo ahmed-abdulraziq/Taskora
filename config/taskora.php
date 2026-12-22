@@ -85,6 +85,13 @@ return [
         'disk' => env('TASKORA_FILES_DISK', 'local'),
         'link_minutes' => (int) env('TASKORA_FILE_LINK_MINUTES', 5),
         'trash_days' => (int) env('TASKORA_FILE_TRASH_DAYS', 30),
+
+        // Scan every upload with ClamAV before it's stored: clamd's address,
+        // such as tcp://127.0.0.1:3310 or unix:///run/clamav/clamd.ctl.
+        // Empty turns the scan off. Set clamd's StreamMaxLength at least as
+        // big as the largest file a plan allows.
+        'clamav' => env('TASKORA_CLAMAV'),
+        'clamav_timeout' => (int) env('TASKORA_CLAMAV_TIMEOUT', 30),
     ],
 
     /*
