@@ -6,3 +6,4 @@ export type * from './projects';
 export type * from './time';
 export type * from './files';
 export type * from './meetings';
+export type * from './chat';

@@ -2,6 +2,7 @@
 
 namespace App\Domain\Companies\Actions;
 
+use App\Domain\Chat\Support\ChatRooms;
 use App\Domain\Companies\Enums\CompanyRole;
 use App\Domain\Companies\Models\Membership;
 use App\Domain\Files\Actions\FileLifecycle;
@@ -15,7 +16,7 @@ use Illuminate\Validation\ValidationException;
  */
 class RemoveMember
 {
-    public function __construct(private FileLifecycle $files) {}
+    public function __construct(private FileLifecycle $files, private ChatRooms $chat) {}
 
     public function handle(Membership $member, Membership $actor): void
     {
@@ -30,6 +31,7 @@ class RemoveMember
         }
 
         $this->files->memberLeaving($member);
+        $this->chat->memberLeft($member->company_id, $member->user_id);
 
         DB::transaction(function () use ($member) {
             Membership::query()

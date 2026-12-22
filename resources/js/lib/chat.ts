@@ -1,0 +1,127 @@
+/**
+ * Helpers for chat messages: finding the @mention being typed, which
+ * people a message mentions, and splitting text so mentions and task
+ * references can be shown apart.
+ */
+
+/** Typed as "@room" to notify everyone in a room or group. */
+export const ROOM_MENTION = 'room';
+
+type Named = { id: number; name: string };
+
+export type Segment =
+    | { kind: 'text'; text: string }
+    | { kind: 'mention'; text: string };
+
+/** The "@na" being typed just before the caret, if any. */
+export function mentionQuery(
+    text: string,
+    caret: number,
+): { start: number; query: string } | null {
+    const before = text.slice(0, caret);
+    const match = /(^|\s)@([^\s@]{0,30})$/u.exec(before);
+
+    if (!match) {
+        return null;
+    }
+
+    return { start: caret - match[2].length - 1, query: match[2] };
+}
+
+/** People whose name matches the query, best matches first. */
+export function matchPeople<T extends Named>(
+    people: T[],
+    query: string,
+    limit = 6,
+): T[] {
+    const q = query.toLocaleLowerCase();
+
+    if (q === '') {
+        return people.slice(0, limit);
+    }
+
+    const starts = people.filter((p) =>
+        p.name.toLocaleLowerCase().startsWith(q),
+    );
+    const contains = people.filter(
+        (p) => !starts.includes(p) && p.name.toLocaleLowerCase().includes(q),
+    );
+
+    return [...starts, ...contains].slice(0, limit);
+}
+
+/** The people still mentioned by name ("@Mona Ali") in the text. */
+export function mentionedIds(text: string, people: Named[]): number[] {
+    return people.filter((p) => text.includes(`@${p.name}`)).map((p) => p.id);
+}
+
+/** Whether the text mentions the whole room. */
+export function mentionsRoom(text: string): boolean {
+    return new RegExp(`(^|\\s)@${ROOM_MENTION}(?![\\p{L}\\p{N}_])`, 'u').test(
+        text,
+    );
+}
+
+function escape(text: string): string {
+    return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/** Splits a message so mentions of the given names stand out. */
+export function splitMentions(text: string, names: string[]): Segment[] {
+    const tokens = [...names, ROOM_MENTION]
+        .filter(Boolean)
+        .sort((a, b) => b.length - a.length)
+        .map((name) => `@${escape(name)}`);
+    const pattern = new RegExp(`(${tokens.join('|')})`, 'gu');
+    const segments: Segment[] = [];
+    let last = 0;
+
+    for (const match of text.matchAll(pattern)) {
+        const index = match.index ?? 0;
+
+        if (index > last) {
+            segments.push({ kind: 'text', text: text.slice(last, index) });
+        }
+
+        segments.push({ kind: 'mention', text: match[0] });
+        last = index + match[0].length;
+    }
+
+    if (last < text.length) {
+        segments.push({ kind: 'text', text: text.slice(last) });
+    }
+
+    return segments;
+}
+
+/** "10:42", or "Mon 10:42" / "3 Dec" for older messages. */
+export function formatMessageTime(
+    iso: string,
+    locale: string,
+    now: Date = new Date(),
+): string {
+    const date = new Date(iso);
+    const tag = locale === 'ar' ? 'ar-EG' : 'en-GB';
+    const sameDay = date.toDateString() === now.toDateString();
+    const days = (now.getTime() - date.getTime()) / 86_400_000;
+
+    if (sameDay) {
+        return new Intl.DateTimeFormat(tag, {
+            hour: '2-digit',
+            minute: '2-digit',
+        }).format(date);
+    }
+
+    if (days < 6) {
+        return new Intl.DateTimeFormat(tag, {
+            weekday: 'short',
+            hour: '2-digit',
+            minute: '2-digit',
+        }).format(date);
+    }
+
+    return new Intl.DateTimeFormat(tag, {
+        day: 'numeric',
+        month: 'short',
+    }).format(date);
+}

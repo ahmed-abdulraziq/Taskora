@@ -1,5 +1,10 @@
 <?php
 
+use App\Domain\Chat\Enums\ConversationType;
+use App\Domain\Chat\Enums\RoomVisibility;
+use App\Domain\Chat\Models\Conversation;
+use App\Domain\Chat\Models\Message;
+use App\Domain\Chat\Support\ChatRooms;
 use App\Domain\Companies\Enums\CompanyRole;
 use App\Domain\Companies\Models\Company;
 use App\Domain\Companies\Models\Department;
@@ -111,6 +116,19 @@ function isolationFixture(Company $company, User $owner, string $key): array
             'title' => 'Follow up',
             'created_by' => $owner->id,
         ]);
+        $conversation = Conversation::query()->create([
+            'type' => ConversationType::Room,
+            'name' => 'Room '.$key,
+            'visibility' => RoomVisibility::Private,
+            'created_by' => $owner->id,
+        ]);
+        app(ChatRooms::class)->join($conversation, $owner->id);
+        app(ChatRooms::class)->join($conversation, $other->id);
+        $message = Message::query()->create([
+            'conversation_id' => $conversation->id,
+            'user_id' => $owner->id,
+            'body' => 'Hello '.$key,
+        ]);
 
         return [
             'company' => $company->slug,
@@ -136,6 +154,8 @@ function isolationFixture(Company $company, User $owner, string $key): array
             'meeting' => $meeting->id,
             'actionItem' => $item->id,
             'item' => $item->id,
+            'conversation' => $conversation->id,
+            'message' => $message->id,
         ];
     });
 }

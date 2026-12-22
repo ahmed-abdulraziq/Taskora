@@ -1,5 +1,6 @@
 <?php
 
+use App\Domain\Chat\Actions\ChatHousekeeping;
 use App\Domain\Files\Actions\FileLifecycle;
 use App\Domain\Meetings\Actions\RemindMeetings;
 use App\Domain\TimeTracking\Actions\NotifyLongRunningTimers;
@@ -30,6 +31,14 @@ Artisan::command('meetings:remind', function (RemindMeetings $remind) {
     $this->info('Sent '.$remind->handle().' meeting reminders.');
 })->purpose('Email attendees 15 minutes before their meetings');
 
+Artisan::command('chat:digest', function (ChatHousekeeping $chat) {
+    $this->info('Sent '.$chat->digest().' chat digests.');
+})->purpose('Email unread direct messages and mentions as one digest');
+
+Artisan::command('chat:prune', function (ChatHousekeeping $chat) {
+    $this->info('Deleted '.$chat->prune().' messages past their company\'s retention.');
+})->purpose('Delete chat messages older than each company keeps them');
+
 Artisan::command('taskora:prod-check', function (ProductionCheck $check) {
     $result = $check->run();
 
@@ -51,6 +60,8 @@ Artisan::command('taskora:prod-check', function (ProductionCheck $check) {
 })->purpose('Fail if the settings are not safe for production');
 
 Schedule::command('sanctum:prune-expired --hours=24')->daily()->withoutOverlapping();
+Schedule::command('chat:digest')->everyFiveMinutes()->withoutOverlapping();
+Schedule::command('chat:prune')->dailyAt('03:30')->withoutOverlapping();
 Schedule::command('meetings:remind')->everyFiveMinutes()->withoutOverlapping();
 Schedule::command('files:prune')->dailyAt('03:00')->withoutOverlapping();
 Schedule::command('time:long-timers')->everyFifteenMinutes()->withoutOverlapping();

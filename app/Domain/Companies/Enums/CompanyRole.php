@@ -26,7 +26,7 @@ enum CompanyRole: string
             self::Admin => [
                 P::UpdateCompany, P::ViewMembers, P::InviteMembers, P::ManageMembers,
                 P::ManageDepartments, P::CreateProjects, P::ViewAllProjects, P::ManageAllProjects,
-                P::DeleteProjects, P::ManageTeams, P::ViewReports, P::ViewUsage, P::ManageTimesheets, P::ManageFiles, P::ManageMeetings,
+                P::DeleteProjects, P::ManageTeams, P::ViewReports, P::ViewUsage, P::ManageTimesheets, P::ManageFiles, P::ManageMeetings, P::ManageChat,
             ],
             self::Manager => [P::ViewMembers, P::InviteMembers, P::CreateProjects, P::ManageTeams, P::ViewReports],
             self::Member => [P::ViewMembers],

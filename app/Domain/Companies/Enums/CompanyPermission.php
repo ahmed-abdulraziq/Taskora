@@ -33,4 +33,7 @@ enum CompanyPermission: string
     case ManageFiles = 'files.manage';
     // Organize meetings with anyone, and edit or cancel any meeting.
     case ManageMeetings = 'meetings.manage';
+    // Chat settings, archiving any public room and removing messages in public rooms.
+    // Never reading direct messages or private rooms.
+    case ManageChat = 'chat.manage';
 }

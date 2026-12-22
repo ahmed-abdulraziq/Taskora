@@ -26,6 +26,7 @@ declare module '@inertiajs/core' {
             turnstileSiteKey: string | null;
             timer: TimerState | null;
             approvals: ApprovalsBadge | null;
+            chatUnread: number;
             [key: string]: unknown;
         };
     }
