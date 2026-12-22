@@ -64,7 +64,7 @@ class CalendarFeed
         $start = CarbonImmutable::parse($from, $timezone)->utc();
         $end = CarbonImmutable::parse($after, $timezone)->utc();
 
-        return Meeting::query()
+        return array_values(Meeting::query()
             ->with('project')
             ->where('status', '!=', MeetingStatus::Cancelled->value)
             ->where('starts_at', '<', $end)
@@ -90,8 +90,7 @@ class CalendarFeed
                 'project' => $this->projectOf($m->project),
                 'can_edit' => $this->meetings->canEdit($user, $m),
             ])
-            ->values()
-            ->all();
+            ->all());
     }
 
     /**
@@ -117,7 +116,7 @@ class CalendarFeed
 
         $this->loadAccess($user, $tasks->pluck('project'));
 
-        return $tasks->map(fn (Task $t) => [
+        return array_values($tasks->map(fn (Task $t) => [
             'id' => $t->id,
             'ref' => $t->ref,
             'title' => $t->title,
@@ -129,7 +128,7 @@ class CalendarFeed
             'project' => $this->projectOf($t->project),
             'assignees' => $t->assignees->map(fn (User $u) => ['id' => $u->id, 'name' => $u->name, 'avatar_url' => $u->avatar_url])->values()->all(),
             'can_edit' => $this->canEdit($user, $t->project),
-        ])->values()->all();
+        ])->all());
     }
 
     /**
@@ -149,11 +148,11 @@ class CalendarFeed
 
         $this->loadAccess($user, $milestones->pluck('project'));
 
-        return $milestones->map(fn (Milestone $m) => [
+        return array_values($milestones->map(fn (Milestone $m) => [
             ...$this->milestoneList->present($m),
             'project' => $this->projectOf($m->project),
             'can_edit' => $this->canEdit($user, $m->project),
-        ])->values()->all();
+        ])->all());
     }
 
     /**

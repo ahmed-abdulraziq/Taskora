@@ -32,7 +32,7 @@ class MeetingFormOptions
     {
         return [
             'canOrganize' => $this->access->canOrganizeAny(),
-            'providers' => array_values(array_map(fn (MeetingProvider $p) => $p->value, $this->providers->available($company))),
+            'providers' => array_map(fn (MeetingProvider $p) => $p->value, $this->providers->available($company)),
             'defaultProvider' => $this->providers->default($company)->value,
             'timezone' => $this->schedule->timezone($company),
             'projects' => $this->projects($user),

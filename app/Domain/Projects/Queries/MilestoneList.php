@@ -18,10 +18,9 @@ class MilestoneList
      */
     public function for(Project $project): array
     {
-        return $project->milestones()->withProgress()->get()
+        return array_values($project->milestones()->withProgress()->get()
             ->map(fn (Milestone $m) => $this->present($m))
-            ->values()
-            ->all();
+            ->all());
     }
 
     /**
