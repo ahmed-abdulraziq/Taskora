@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Domain\Chat\Support\ChatAccess;
 use App\Domain\Companies\Models\Company;
 use App\Domain\Companies\Policies\CompanyPolicy;
 use App\Domain\Companies\Support\CurrentCompany;
@@ -52,8 +53,10 @@ class AppServiceProvider extends ServiceProvider
     {
         // One per request or queued job (scoped), never shared between them.
         $this->app->scoped(CurrentCompany::class);
-        // File access is worked out once per request; changes call flush().
+        // File and chat access are worked out once per request; changes
+        // call flush().
         $this->app->scoped(FileAccess::class);
+        $this->app->scoped(ChatAccess::class);
     }
 
     /**
@@ -83,7 +86,10 @@ class AppServiceProvider extends ServiceProvider
 
         // Each request starts afresh, and anything that changes who reaches
         // what forgets the worked-out access.
-        Event::listen(RouteMatched::class, fn () => app(FileAccess::class)->flush());
+        Event::listen(RouteMatched::class, function () {
+            app(FileAccess::class)->flush();
+            app(ChatAccess::class)->flush();
+        });
         foreach ([AccessGrant::class, Folder::class, File::class] as $model) {
             $model::saved(fn () => app(FileAccess::class)->flush());
             $model::deleted(fn () => app(FileAccess::class)->flush());

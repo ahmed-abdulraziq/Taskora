@@ -81,6 +81,11 @@ class ChatController extends Controller
         }
 
         $manage = $this->access()->managesChat();
+        $open = $projects->visibleProjects($user)
+            ->whereNull('archived_at')
+            ->orderBy('name')
+            ->get(['id', 'company_id', 'name', 'key', 'color', 'archived_at']);
+        $projects->loadRoles($user, $open);
 
         return Inertia::render('chat/index', [
             'conversations' => $presenter->list($user),
@@ -93,10 +98,7 @@ class ChatController extends Controller
             'settings' => $manage ? $settings->present($company) : null,
             'retentionChoices' => ChatSettings::RETENTION_DAYS,
             'emojis' => MessageReaction::EMOJIS,
-            'projects' => $projects->visibleProjects($user)
-                ->whereNull('archived_at')
-                ->orderBy('name')
-                ->get(['id', 'company_id', 'name', 'key', 'color'])
+            'projects' => $open
                 ->filter(fn (Project $p) => $projects->canEdit($user, $p))
                 ->map(fn (Project $p) => ['id' => $p->id, 'name' => $p->name, 'key' => $p->key, 'color' => $p->color])
                 ->values()

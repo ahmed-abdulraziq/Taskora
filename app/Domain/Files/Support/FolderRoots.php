@@ -13,6 +13,7 @@ use App\Domain\Projects\Models\Project;
 use App\Domain\Projects\Support\ProjectAccess;
 use App\Domain\Tasks\Models\Task;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
 
 /**
@@ -74,16 +75,20 @@ class FolderRoots
     /**
      * The roots a member sees in the tree, in order: company files, their
      * departments (all of them for admins), their projects, then My files.
+     * The roots that exist come in one query, with the user's project roles
+     * for the access checks that follow.
      *
      * @return Collection<int, Folder>
      */
     public function forUser(Company $company, User $user, Membership $membership): Collection
     {
-        $roots = collect();
+        $guest = $membership->role === CompanyRole::Guest;
+        /** @var EloquentCollection<int, Department> $departments */
+        $departments = new EloquentCollection;
+        /** @var EloquentCollection<int, Project> $projects */
+        $projects = new EloquentCollection;
 
-        if ($membership->role !== CompanyRole::Guest) {
-            $roots->push($this->company($company));
-
+        if (! $guest) {
             $departments = Department::query()
                 ->when(
                     ! $membership->can(CompanyPermission::ManageFiles),
@@ -92,39 +97,74 @@ class FolderRoots
                 ->orderBy('name')
                 ->get();
 
-            foreach ($departments as $department) {
-                $roots->push($this->department($department)->setRelation('department', $department));
-            }
-
             $projects = $this->projects->visibleProjects($user)
                 ->whereNull('archived_at')
                 ->orderBy('position')
                 ->orderBy('id')
                 ->get();
 
+            $this->projects->loadRoles($user, $projects);
+        }
+
+        $existing = Folder::withoutGlobalScopes()->withTrashed()
+            ->where('company_id', $company->id)
+            ->whereNull('parent_id')
+            ->where(fn ($q) => $q
+                ->where('kind', FolderKind::Company->value)
+                ->orWhere(fn ($q) => $q->where('kind', FolderKind::Department->value)->whereIn('department_id', $departments->modelKeys()))
+                ->orWhere(fn ($q) => $q->where('kind', FolderKind::Project->value)->whereIn('project_id', $projects->modelKeys()))
+                ->orWhere(fn ($q) => $q->where('kind', FolderKind::Personal->value)->where('owner_id', $user->id)))
+            ->get();
+
+        $roots = collect();
+
+        if (! $guest) {
+            $roots->push($this->root($company->id, FolderKind::Company, [], $existing));
+
+            foreach ($departments as $department) {
+                $roots->push($this->root($department->company_id, FolderKind::Department, ['department_id' => $department->id], $existing)->setRelation('department', $department));
+            }
+
             foreach ($projects as $project) {
-                $roots->push($this->project($project)->setRelation('project', $project));
+                $roots->push($this->root($project->company_id, FolderKind::Project, ['project_id' => $project->id], $existing)->setRelation('project', $project));
             }
         }
 
-        $roots->push($this->personal($company, $user));
+        $roots->push($this->root($company->id, FolderKind::Personal, ['owner_id' => $user->id], $existing));
 
         return $roots;
     }
 
     /**
      * @param  array<string, int>  $keys
+     * @param  Collection<int, Folder>|null  $loaded  the company's roots, already loaded: looked through instead of the database
      */
-    private function root(int $companyId, FolderKind $kind, array $keys): Folder
+    private function root(int $companyId, FolderKind $kind, array $keys, ?Collection $loaded = null): Folder
     {
         $attributes = ['company_id' => $companyId, 'kind' => $kind->value, 'parent_id' => null, ...$keys];
 
-        $folder = Folder::withoutGlobalScopes()->withTrashed()->where($attributes)->first();
+        $folder = $loaded !== null
+            ? $loaded->first(fn (Folder $f) => (int) $f->company_id === $companyId && $f->kind === $kind && $this->matches($f, $keys))
+            : Folder::withoutGlobalScopes()->withTrashed()->where($attributes)->first();
 
         if ($folder?->trashed()) {
             $folder->restore();
         }
 
         return $folder ?? Folder::withoutGlobalScopes()->create([...$attributes, 'name' => $kind->value]);
+    }
+
+    /**
+     * @param  array<string, int>  $keys
+     */
+    private function matches(Folder $folder, array $keys): bool
+    {
+        foreach ($keys as $column => $id) {
+            if ((int) $folder->getAttribute($column) !== $id) {
+                return false;
+            }
+        }
+
+        return true;
     }
 }

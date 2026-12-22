@@ -10,6 +10,7 @@ use App\Domain\Companies\Support\CurrentCompany;
 use App\Domain\Projects\Models\Project;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 
 /**
  * What a user may do in a project: their project role, raised or capped by
@@ -71,6 +72,36 @@ class ProjectAccess
     public function canManage(User $user, Project $project): bool
     {
         return (bool) $this->roleFor($user, $project)?->canManage();
+    }
+
+    /**
+     * Looks up the user's own role in each of these projects in one query,
+     * so that roleFor(), canView() and canEdit() on them ask nothing more.
+     * It loads a members relation holding only this user: use it on
+     * projects loaded for access checks, never on ones whose members are
+     * shown.
+     *
+     * @param  iterable<Project>  $projects
+     */
+    public function loadRoles(User $user, iterable $projects): void
+    {
+        $membership = $this->current->membership();
+
+        // Owners and Admins are Leads everywhere: roleFor() doesn't look.
+        if ($membership?->user_id === $user->id && $membership->can(CompanyPermission::ManageAllProjects)) {
+            return;
+        }
+
+        /** @var EloquentCollection<int, Project> $missing */
+        $missing = new EloquentCollection;
+
+        foreach ($projects as $project) {
+            if (! $project->relationLoaded('members')) {
+                $missing->push($project);
+            }
+        }
+
+        $missing->load(['members' => fn ($q) => $q->where('users.id', $user->id)]);
     }
 
     /**

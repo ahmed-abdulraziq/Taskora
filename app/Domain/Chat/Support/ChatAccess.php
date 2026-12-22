@@ -35,7 +35,12 @@ use Illuminate\Validation\ValidationException;
  */
 class ChatAccess
 {
-    /** @var array<string, mixed> */
+    /**
+     * Who is in what, per company and user. Bound per request (scoped) and
+     * forgotten when a request starts, so one page asks each thing once.
+     *
+     * @var array<string, mixed>
+     */
     private array $cache = [];
 
     public function __construct(private CurrentCompany $current, private ChatSettings $settings) {}
@@ -52,7 +57,14 @@ class ChatAccess
 
     public function membership(int $userId): ?Membership
     {
-        return $this->cache['membership:'.$userId] ??= Membership::query()
+        $key = $this->key('membership', $userId);
+
+        if (array_key_exists($key, $this->cache)) {
+            /** @var Membership|null */
+            return $this->cache[$key];
+        }
+
+        return $this->cache[$key] = Membership::query()
             ->where('company_id', $this->current->id())
             ->where('user_id', $userId)
             ->where('status', MemberStatus::Active)
@@ -71,15 +83,48 @@ class ChatAccess
      */
     public function projectIds(int $userId): array
     {
-        return $this->cache['projects:'.$userId] ??= DB::table('project_user')
-            ->join('projects', 'projects.id', '=', 'project_user.project_id')
-            ->where('projects.company_id', $this->current->id())
-            ->whereNull('projects.archived_at')
-            ->where('project_user.user_id', $userId)
-            ->pluck('projects.id')
-            ->map(fn ($id) => (int) $id)
-            ->values()
-            ->all();
+        return $this->projectIdsOf([$userId])[$userId];
+    }
+
+    /**
+     * Open projects each of these users is a member of, in one query.
+     *
+     * @param  array<int, int>  $userIds
+     * @return array<int, array<int, int>>
+     */
+    public function projectIdsOf(array $userIds): array
+    {
+        $missing = array_values(array_filter($userIds, fn (int $id) => ! array_key_exists($this->key('projects', $id), $this->cache)));
+
+        if ($missing !== []) {
+            $rows = DB::table('project_user')
+                ->join('projects', 'projects.id', '=', 'project_user.project_id')
+                ->where('projects.company_id', $this->current->id())
+                ->whereNull('projects.archived_at')
+                ->whereIn('project_user.user_id', $missing)
+                ->orderBy('projects.id')
+                ->get(['project_user.user_id', 'projects.id']);
+
+            $found = array_fill_keys($missing, []);
+
+            foreach ($rows as $row) {
+                $found[(int) $row->user_id][] = (int) $row->id;
+            }
+
+            foreach ($found as $id => $projects) {
+                $this->cache[$this->key('projects', $id)] = $projects;
+            }
+        }
+
+        $out = [];
+
+        foreach ($userIds as $id) {
+            /** @var array<int, int> $projects */
+            $projects = $this->cache[$this->key('projects', $id)];
+            $out[$id] = $projects;
+        }
+
+        return $out;
     }
 
     /**
@@ -89,9 +134,11 @@ class ChatAccess
      */
     public function departmentIds(int $userId): array
     {
-        if (isset($this->cache['departments:'.$userId])) {
+        $key = $this->key('departments', $userId);
+
+        if (isset($this->cache[$key])) {
             /** @var array<int, int> */
-            return $this->cache['departments:'.$userId];
+            return $this->cache[$key];
         }
 
         $ids = Department::query()->where('head_user_id', $userId)->pluck('id')->map(fn ($id) => (int) $id)->all();
@@ -101,7 +148,7 @@ class ChatAccess
             $ids[] = $own;
         }
 
-        return $this->cache['departments:'.$userId] = array_values(array_unique($ids));
+        return $this->cache[$key] = array_values(array_unique($ids));
     }
 
     public function isMember(User $user, Conversation $conversation): bool
@@ -266,6 +313,11 @@ class ChatAccess
         };
 
         return array_values(array_unique(array_map(fn ($id) => (int) $id, $ids)));
+    }
+
+    private function key(string $what, int $userId): string
+    {
+        return $what.':'.$this->current->id().':'.$userId;
     }
 
     private function guestBlocked(User $user): bool

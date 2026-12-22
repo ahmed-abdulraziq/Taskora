@@ -5,6 +5,7 @@ use App\Domain\Files\Actions\FileLifecycle;
 use App\Domain\Meetings\Actions\RemindMeetings;
 use App\Domain\TimeTracking\Actions\NotifyLongRunningTimers;
 use App\Domain\TimeTracking\Actions\RemindTimesheets;
+use App\Support\PageTimings;
 use App\Support\ProductionCheck;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -58,6 +59,41 @@ Artisan::command('taskora:prod-check', function (ProductionCheck $check) {
 
     return 1;
 })->purpose('Fail if the settings are not safe for production');
+
+Artisan::command('taskora:perf {--companies=3 : How many companies to measure, from the biggest down} {--runs=3 : Requests per page; the median counts} {--json= : Also write the results to this file}', function (PageTimings $timings) {
+    $rows = [];
+
+    foreach ($timings->samples((int) $this->option('companies')) as $sample) {
+        $company = $sample['company'];
+        $pages = $timings->pagesFor($company);
+
+        foreach ($sample['people'] as $role => $user) {
+            foreach ($timings->measure($user, $pages, (int) $this->option('runs')) as $row) {
+                $rows[] = ['company' => $company->slug, 'people' => $company->memberships()->count(), 'as' => $role, ...$row];
+            }
+        }
+    }
+
+    $this->table(
+        ['Company', 'People', 'As', 'Page', 'Status', 'ms', 'Queries', 'Query ms', 'Same query'],
+        array_map(fn (array $r) => [$r['company'], $r['people'], $r['as'], $r['page'], $r['status'], $r['ms'], $r['queries'], $r['query_ms'], $r['repeated']], $rows),
+    );
+
+    foreach ($rows as $r) {
+        if ($r['repeated'] >= 10) {
+            $this->warn("{$r['page']} ({$r['as']}, {$r['company']}) ran this {$r['repeated']} times: ".mb_substr($r['repeated_sql'], 0, 240));
+        }
+    }
+
+    $path = $this->option('json');
+
+    if (is_string($path) && $path !== '') {
+        file_put_contents($path, json_encode($rows, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
+    }
+
+    // 403 is fine: not every page is open to a Member (approvals, say).
+    return collect($rows)->contains(fn (array $r) => ! in_array($r['status'], [200, 403], true)) ? 1 : 0;
+})->purpose('Time the main pages and count their queries (after LoadTestSeeder)');
 
 Schedule::command('sanctum:prune-expired --hours=24')->daily()->withoutOverlapping();
 Schedule::command('chat:digest')->everyFiveMinutes()->withoutOverlapping();
