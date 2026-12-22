@@ -35,7 +35,6 @@
         "settings": "الإعدادات",
         "warning": "تنبيه",
         "somethingWentWrong": "حدث خطأ ما.",
-        "comingSoon": "قريبًا",
         "navigationMenu": "قائمة التنقل",
         "toggleSidebar": "إظهار/إخفاء القائمة الجانبية",
         "more": "المزيد",
@@ -117,9 +116,6 @@
             },
             "acrossProjects_one": "في مشروع واحد"
         }
-    },
-    "comingSoon": {
-        "body": "هذا القسم قيد الإنشاء وسيكون متاحًا في مرحلة قادمة."
     },
     "auth": {
         "login": {

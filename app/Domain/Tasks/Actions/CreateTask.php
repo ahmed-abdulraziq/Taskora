@@ -17,7 +17,7 @@ class CreateTask
     public function __construct(private TaskRelations $relations) {}
 
     /**
-     * @param  array<string, mixed>  $data  Validated input: title, and optionally description, type, priority, story_points, estimate_minutes, starts_on, due_on, status_id, parent_id, assignee_ids, label_ids
+     * @param  array<string, mixed>  $data  Validated input: title, and optionally description, type, priority, story_points, estimate_minutes, starts_on, due_on, status_id, parent_id, milestone_id, assignee_ids, label_ids
      */
     public function handle(Project $project, User $creator, array $data): Task
     {
@@ -36,7 +36,12 @@ class CreateTask
             ? $this->relations->statusId($project, (int) $data['status_id'])
             : (int) $project->statuses()->value('id');
 
-        return DB::transaction(function () use ($project, $creator, $data, $parent, $statusId) {
+        // A subtask follows its parent's milestone unless told otherwise.
+        $milestoneId = array_key_exists('milestone_id', $data)
+            ? $this->relations->milestoneId($project, $data['milestone_id'] === null ? null : (int) $data['milestone_id'])
+            : $parent?->milestone_id;
+
+        return DB::transaction(function () use ($project, $creator, $data, $parent, $statusId, $milestoneId) {
             // Lock the project row so two tasks created at once can't get
             // the same number.
             $locked = $project->newQuery()->withoutGlobalScopes()->lockForUpdate()->findOrFail($project->id);
@@ -47,6 +52,7 @@ class CreateTask
                 'company_id' => $project->company_id,
                 'project_id' => $project->id,
                 'parent_id' => $parent?->id,
+                'milestone_id' => $milestoneId,
                 'status_id' => $statusId,
                 'number' => $number,
                 'title' => $data['title'],

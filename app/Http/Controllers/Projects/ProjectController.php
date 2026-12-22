@@ -2,16 +2,19 @@
 
 namespace App\Http\Controllers\Projects;
 
+use App\Domain\Calendar\Queries\TimelineData;
 use App\Domain\Collaboration\Queries\ActivityFeed;
 use App\Domain\Collaboration\Queries\CommentThread;
 use App\Domain\Companies\Models\Company;
 use App\Domain\Companies\Models\Team;
 use App\Domain\Files\Queries\ProjectFiles;
+use App\Domain\Meetings\Queries\MeetingFormOptions;
 use App\Domain\Projects\Actions\ArchiveProject;
 use App\Domain\Projects\Actions\CreateProject;
 use App\Domain\Projects\Actions\DeleteProject;
 use App\Domain\Projects\Actions\UpdateProject;
 use App\Domain\Projects\Models\Project;
+use App\Domain\Projects\Queries\MilestoneList;
 use App\Domain\Projects\Support\ProjectAccess;
 use App\Http\Controllers\Controller;
 use App\Http\Presenters\ProjectList;
@@ -61,11 +64,8 @@ class ProjectController extends Controller
     }
 
     /**
-     * One project's tasks, as a list or a board (T-113).
-     */
-    /**
-     * The project page and its tabs (T-405): List, Board, Files, Members
-     * and Activity, each at its own address.
+     * The project page and its tabs (T-405): List, Board, Timeline, Files,
+     * Members and Activity, each at its own address.
      */
     public function show(Request $request, Company $company, Project $project, TaskDrawer $drawer): Response
     {
@@ -76,6 +76,7 @@ class ProjectController extends Controller
             $request->routeIs('projects.files') => 'files',
             $request->routeIs('projects.members') => 'members',
             $request->routeIs('projects.activity') => 'activity',
+            $request->routeIs('projects.timeline') => 'timeline',
             default => 'list',
         };
         $project->load(['statuses', 'labels', 'members', 'teams']);
@@ -93,6 +94,12 @@ class ProjectController extends Controller
             'files' => fn () => $view === 'files' ? app(ProjectFiles::class)->for($project, $user) : null,
             'discussion' => fn () => $view === 'activity' ? app(CommentThread::class)->forProject($project, $user) : null,
             'activity' => fn () => $view === 'activity' ? app(ActivityFeed::class)->forProject($project, $before) : null,
+            // The Timeline tab (T-302) and the project's milestones (T-304).
+            'timeline' => fn () => $view === 'timeline'
+                ? app(TimelineData::class)->for($user, $company, $project, (string) $request->query('mode', 'week'), $request->string('date')->toString() ?: null)
+                : null,
+            'milestones' => fn () => $view === 'timeline' ? app(MilestoneList::class)->for($project) : null,
+            'meetingForm' => fn () => $view === 'timeline' ? app(MeetingFormOptions::class)->for($company, $user) : null,
         ]);
     }
 

@@ -35,7 +35,6 @@
         "settings": "Settings",
         "warning": "Warning",
         "somethingWentWrong": "Something went wrong.",
-        "comingSoon": "Coming soon",
         "navigationMenu": "Navigation menu",
         "toggleSidebar": "Toggle sidebar",
         "more": "More",
@@ -117,9 +116,6 @@
             },
             "acrossProjects_one": "Across 1 project"
         }
-    },
-    "comingSoon": {
-        "body": "This section is being built and will arrive in a later phase."
     },
     "auth": {
         "login": {

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Companies;
 
+use App\Domain\Calendar\Support\WorkHours;
 use App\Domain\Companies\Actions\CreateCompany;
 use App\Domain\Companies\Actions\DeleteCompany;
 use App\Domain\Companies\Actions\UpdateCompany;
@@ -63,12 +64,15 @@ class CompanyController extends Controller
         return redirect()->route('company.dashboard', $company);
     }
 
-    public function edit(Request $request, Company $company, UsageLimits $limits): Response
+    public function edit(Request $request, Company $company, UsageLimits $limits, WorkHours $hours): Response
     {
         Gate::authorize('update', $company);
 
         return Inertia::render('companies/settings', [
-            'company' => $company->only(['name', 'slug', 'logo_url', 'domain', 'industry', 'size', 'country', 'timezone', 'locale', 'work_week', 'week_starts_on']),
+            'company' => [
+                ...$company->only(['name', 'slug', 'logo_url', 'domain', 'industry', 'size', 'country', 'timezone', 'locale', 'work_week', 'week_starts_on']),
+                'work_hours' => $hours->for($company),
+            ],
             'usage' => Gate::allows('viewUsage', $company) ? $limits->usageFor($company) : null,
             'timezones' => \DateTimeZone::listIdentifiers(),
             'hasPassword' => $request->user()->hasPassword(),
@@ -132,7 +136,7 @@ class CompanyController extends Controller
         }, 'taskora-'.$company->slug.'-export.zip', ['Content-Type' => 'application/zip']);
     }
 
-    public function update(Request $request, Company $company, UpdateCompany $updateCompany): RedirectResponse
+    public function update(Request $request, Company $company, UpdateCompany $updateCompany, WorkHours $hours): RedirectResponse
     {
         Gate::authorize('update', $company);
 
@@ -141,8 +145,13 @@ class CompanyController extends Controller
             'work_week' => ['nullable', 'array', 'max:7'],
             'work_week.*' => ['integer', 'between:1,7', 'distinct'],
             'week_starts_on' => ['nullable', 'integer', Rule::in([0, 1, 6])],
+            ...WorkHours::rules(),
             'remove_logo' => ['nullable', 'boolean'],
         ]);
+
+        if (isset($data['work_hours'])) {
+            $hours->save($company, $data['work_hours']);
+        }
 
         $updateCompany->handle($company, $data);
 

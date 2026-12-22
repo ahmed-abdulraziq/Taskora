@@ -4,6 +4,7 @@ namespace App\Domain\Collaboration\Observers;
 
 use App\Domain\Collaboration\Support\ActivityLog;
 use App\Domain\Collaboration\Support\LiveUpdates;
+use App\Domain\Projects\Models\Milestone;
 use App\Domain\Projects\Models\TaskStatus;
 use App\Domain\Tasks\Models\Task;
 use BackedEnum;
@@ -50,6 +51,18 @@ class TaskObserver
                     'to' => $this->plain($task->getAttribute($field)),
                 ]);
             }
+        }
+
+        if (array_key_exists('milestone_id', $changes)) {
+            $names = Milestone::query()->withoutGlobalScopes()
+                ->whereKey(array_filter([(int) $task->getOriginal('milestone_id'), (int) $task->milestone_id]))
+                ->pluck('name', 'id');
+
+            $this->log->task($task, ActivityLog::TASK_FIELD, [
+                'field' => 'milestone',
+                'from' => $names[(int) $task->getOriginal('milestone_id')] ?? null,
+                'to' => $names[(int) $task->milestone_id] ?? null,
+            ]);
         }
 
         // A description can be long: the log says it changed, not how.

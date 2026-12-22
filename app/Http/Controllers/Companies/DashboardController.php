@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Companies;
 
+use App\Domain\Calendar\Queries\TimelineData;
+use App\Domain\Companies\Models\Company;
 use App\Domain\Companies\Models\Team;
 use App\Domain\Projects\Models\Project;
 use App\Domain\Reports\Queries\DashboardStats;
@@ -32,14 +34,16 @@ class DashboardController extends Controller
 
     /**
      * The company dashboard: the Overall tasks, Project track and Project
-     * progress cards, then the project list. ?track_project= and
-     * ?track_months= pick what the Project track card shows.
+     * progress cards, the person's Timeline (T-302), then the project
+     * list. ?track_project= and ?track_months= pick what the Project track
+     * card shows; ?timeline_date= the Timeline's day.
      */
-    public function show(Request $request, ProjectList $list, TaskDrawer $drawer, DashboardStats $stats): Response
+    public function show(Request $request, Company $company, ProjectList $list, TaskDrawer $drawer, DashboardStats $stats, TimelineData $timeline): Response
     {
         $filters = $request->validate([
             'track_project' => ['nullable', 'integer'],
             'track_months' => ['nullable', 'integer', Rule::in(DashboardStats::PERIODS)],
+            'timeline_date' => ['nullable', 'date_format:Y-m-d'],
         ]);
 
         return Inertia::render('dashboard', [
@@ -52,6 +56,8 @@ class DashboardController extends Controller
             'canCreate' => Gate::allows('create', Project::class),
             'teams' => fn () => Team::query()->orderBy('name')->get(['id', 'name', 'color']),
             'drawer' => fn () => $drawer->forRequest($request),
+            // The person's own day: their meetings and their tasks.
+            'timeline' => fn () => $timeline->for($request->user(), $company, null, 'day', $filters['timeline_date'] ?? null, mine: true),
         ]);
     }
 }
