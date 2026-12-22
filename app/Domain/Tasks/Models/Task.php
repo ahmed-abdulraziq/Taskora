@@ -7,6 +7,7 @@ use App\Domain\Projects\Models\Label;
 use App\Domain\Projects\Models\Milestone;
 use App\Domain\Projects\Models\Project;
 use App\Domain\Projects\Models\TaskStatus;
+use App\Domain\Sprints\Models\Sprint;
 use App\Domain\Tasks\Enums\StatusCategory;
 use App\Domain\Tasks\Enums\TaskPriority;
 use App\Domain\Tasks\Enums\TaskType;
@@ -31,6 +32,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int $project_id
  * @property int|null $parent_id
  * @property int|null $milestone_id
+ * @property int|null $sprint_id
  * @property int $status_id
  * @property int $number
  * @property string $title
@@ -51,6 +53,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property-read TaskStatus $status
  * @property-read Task|null $parent
  * @property-read Milestone|null $milestone
+ * @property-read Sprint|null $sprint
  * @property-read Collection<int, Task> $subtasks
  * @property-read Collection<int, User> $assignees
  * @property-read Collection<int, Label> $labels
@@ -64,7 +67,7 @@ class Task extends Model
     use BelongsToCompany, HasFactory;
 
     protected $fillable = [
-        'company_id', 'project_id', 'parent_id', 'milestone_id', 'status_id', 'number', 'title', 'description',
+        'company_id', 'project_id', 'parent_id', 'milestone_id', 'sprint_id', 'status_id', 'number', 'title', 'description',
         'type', 'priority', 'story_points', 'estimate_minutes', 'starts_on', 'due_on',
         'position', 'created_by',
     ];
@@ -82,6 +85,7 @@ class Task extends Model
             'project_id' => 'integer',
             'parent_id' => 'integer',
             'milestone_id' => 'integer',
+            'sprint_id' => 'integer',
             'status_id' => 'integer',
             'number' => 'integer',
             'type' => TaskType::class,
@@ -128,6 +132,14 @@ class Task extends Model
     public function milestone(): BelongsTo
     {
         return $this->belongsTo(Milestone::class);
+    }
+
+    /**
+     * @return BelongsTo<Sprint, $this>
+     */
+    public function sprint(): BelongsTo
+    {
+        return $this->belongsTo(Sprint::class);
     }
 
     /**

@@ -6,6 +6,8 @@ use App\Domain\Companies\Enums\ProjectRole;
 use App\Domain\Companies\Models\Team;
 use App\Domain\Companies\Support\BelongsToCompany;
 use App\Domain\Projects\Enums\ProjectStatus;
+use App\Domain\Sprints\Enums\SprintStatus;
+use App\Domain\Sprints\Models\Sprint;
 use App\Domain\Tasks\Models\Task;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -42,6 +44,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property-read Collection<int, TaskStatus> $statuses
  * @property-read Collection<int, Label> $labels
  * @property-read Collection<int, Milestone> $milestones
+ * @property-read Collection<int, Sprint> $sprints
  * @property-read Collection<int, Task> $tasks
  */
 #[UseFactory(ProjectFactory::class)]
@@ -121,6 +124,24 @@ class Project extends Model
     public function milestones(): HasMany
     {
         return $this->hasMany(Milestone::class)->orderBy('due_on')->orderBy('id');
+    }
+
+    /**
+     * Its sprints (T-501), in the order they run.
+     *
+     * @return HasMany<Sprint, $this>
+     */
+    public function sprints(): HasMany
+    {
+        return $this->hasMany(Sprint::class)->orderBy('starts_on')->orderBy('id');
+    }
+
+    /**
+     * The sprint running now, if any.
+     */
+    public function activeSprint(): ?Sprint
+    {
+        return $this->sprints()->where('status', SprintStatus::Active->value)->first();
     }
 
     /**

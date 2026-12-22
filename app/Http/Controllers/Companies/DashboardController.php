@@ -35,14 +35,16 @@ class DashboardController extends Controller
     /**
      * The company dashboard: the Overall tasks, Project track and Project
      * progress cards, the person's Timeline (T-302), then the project
-     * list. ?track_project= and ?track_months= pick what the Project track
-     * card shows; ?timeline_date= the Timeline's day.
+     * list. ?track_project=, ?track_months= and ?track_metric= (tasks or a
+     * project's sprint velocity) pick what the Project track card shows;
+     * ?timeline_date= the Timeline's day.
      */
     public function show(Request $request, Company $company, ProjectList $list, TaskDrawer $drawer, DashboardStats $stats, TimelineData $timeline): Response
     {
         $filters = $request->validate([
             'track_project' => ['nullable', 'integer'],
             'track_months' => ['nullable', 'integer', Rule::in(DashboardStats::PERIODS)],
+            'track_metric' => ['nullable', Rule::in(DashboardStats::METRICS)],
             'timeline_date' => ['nullable', 'date_format:Y-m-d'],
         ]);
 
@@ -52,6 +54,7 @@ class DashboardController extends Controller
                 $request->user(),
                 isset($filters['track_project']) ? (int) $filters['track_project'] : null,
                 (int) ($filters['track_months'] ?? 6),
+                $filters['track_metric'] ?? 'tasks',
             ),
             'canCreate' => Gate::allows('create', Project::class),
             'teams' => fn () => Team::query()->orderBy('name')->get(['id', 'name', 'color']),

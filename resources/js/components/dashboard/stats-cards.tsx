@@ -6,7 +6,7 @@ import { useDayFormat } from '@/components/time/week-label';
 import { cn } from '@/lib/utils';
 import { dashboard as companyDashboard } from '@/routes/company';
 import { index as projectsIndex } from '@/routes/projects';
-import type { DashboardStats, Project } from '@/types';
+import type { DashboardStats, Project, Velocity } from '@/types';
 
 const KEEP = { preserveScroll: true, preserveState: true } as const;
 
@@ -173,7 +173,11 @@ function TrackCard({
 }) {
     const { t } = useTranslation();
     const format = useDayFormat();
-    const go = (query: { track_project?: number; track_months: number }) =>
+    const go = (query: {
+        track_project?: number;
+        track_months: number;
+        track_metric?: 'tasks' | 'velocity';
+    }) =>
         router.get(
             companyDashboard.url(undefined, {
                 query: {
@@ -181,11 +185,16 @@ function TrackCard({
                         ? { track_project: query.track_project }
                         : {}),
                     track_months: query.track_months,
+                    // Velocity is one project's (T-502).
+                    ...(query.track_project && query.track_metric === 'velocity'
+                        ? { track_metric: 'velocity' }
+                        : {}),
                 },
             }),
             {},
             { ...KEEP, only: ['stats'] },
         );
+    const velocity = track.metric === 'velocity' ? track.velocity : null;
     const max = Math.max(
         1,
         ...track.series.map((m) => Math.max(m.completed, m.created)),
@@ -205,6 +214,7 @@ function TrackCard({
                         go({
                             track_project: track.project_id ?? undefined,
                             track_months: Number(e.target.value),
+                            track_metric: track.metric,
                         })
                     }
                 >
@@ -215,9 +225,15 @@ function TrackCard({
                     ))}
                 </NativeSelect>
             }
-            footer={t(`dashboard.stats.trend.${trend}`, {
-                count: Math.abs(track.difference),
-            })}
+            footer={
+                velocity
+                    ? t('dashboard.stats.velocityFooter', {
+                          count: velocity.sprints.length,
+                      })
+                    : t(`dashboard.stats.trend.${trend}`, {
+                          count: Math.abs(track.difference),
+                      })
+            }
         >
             <NativeSelect
                 value={track.project_id ?? ''}
@@ -238,50 +254,162 @@ function TrackCard({
                     </option>
                 ))}
             </NativeSelect>
+            {track.project_id !== null && (
+                <NativeSelect
+                    value={track.metric}
+                    aria-label={t('dashboard.stats.metric')}
+                    onChange={(e) =>
+                        go({
+                            track_project: track.project_id ?? undefined,
+                            track_months: track.months,
+                            track_metric: e.target.value as
+                                | 'tasks'
+                                | 'velocity',
+                        })
+                    }
+                >
+                    <option value="tasks">
+                        {t('dashboard.stats.metrics.tasks')}
+                    </option>
+                    <option value="velocity">
+                        {t('dashboard.stats.metrics.velocity')}
+                    </option>
+                </NativeSelect>
+            )}
+            {velocity ? (
+                <VelocityBars velocity={velocity} />
+            ) : (
+                <>
+                    <div className="flex items-center gap-2">
+                        <span className="text-3xl font-semibold tabular-nums">
+                            {track.completed}
+                        </span>
+                        <span className="text-sm text-muted-foreground">
+                            {t('dashboard.stats.completed')}
+                        </span>
+                        <Change value={track.change} />
+                    </div>
+                    <div className="flex h-32 items-end gap-1.5" dir="ltr">
+                        {track.series.map((m) => {
+                            const label = t('dashboard.stats.monthTip', {
+                                month: format.month(m.month),
+                                completed: m.completed,
+                                created: m.created,
+                                hours: m.hours,
+                            });
+
+                            return (
+                                <div
+                                    key={m.month}
+                                    className="flex h-full flex-1 flex-col items-center gap-1"
+                                    title={label}
+                                >
+                                    <span className="sr-only">{label}</span>
+                                    <div className="flex w-full flex-1 items-end justify-center gap-0.5">
+                                        <div
+                                            className="w-1/3 rounded-t bg-primary"
+                                            style={{
+                                                height: `${(m.completed / max) * 100}%`,
+                                            }}
+                                        />
+                                        <div
+                                            className="w-1/3 rounded-t bg-muted-foreground/30"
+                                            style={{
+                                                height: `${(m.created / max) * 100}%`,
+                                            }}
+                                        />
+                                    </div>
+                                    <span
+                                        className="text-[10px] text-muted-foreground"
+                                        aria-hidden
+                                    >
+                                        {format.month(m.month)}
+                                    </span>
+                                </div>
+                            );
+                        })}
+                    </div>
+                    <div className="flex gap-4 text-xs text-muted-foreground">
+                        <span className="flex items-center gap-1.5">
+                            <span className="size-2.5 rounded-sm bg-primary" />
+                            {t('dashboard.stats.completed')}
+                        </span>
+                        <span className="flex items-center gap-1.5">
+                            <span className="size-2.5 rounded-sm bg-muted-foreground/30" />
+                            {t('dashboard.stats.created')}
+                        </span>
+                    </div>
+                </>
+            )}
+        </Card>
+    );
+}
+
+/**
+ * A project's velocity in the Project track card (T-502): what each of
+ * its last sprints committed to and finished.
+ */
+function VelocityBars({ velocity }: { velocity: Velocity }) {
+    const { t } = useTranslation();
+    const unit = t(`sprints.units.${velocity.unit}`);
+    const max = Math.max(
+        1,
+        ...velocity.sprints.map((s) => Math.max(s.committed, s.completed)),
+    );
+
+    if (velocity.sprints.length === 0) {
+        return (
+            <p className="py-6 text-center text-sm text-muted-foreground">
+                {t('sprints.velocity.empty')}
+            </p>
+        );
+    }
+
+    return (
+        <>
             <div className="flex items-center gap-2">
                 <span className="text-3xl font-semibold tabular-nums">
-                    {track.completed}
+                    {velocity.average ?? 0}
                 </span>
                 <span className="text-sm text-muted-foreground">
-                    {t('dashboard.stats.completed')}
+                    {t('dashboard.stats.perSprint', { unit })}
                 </span>
-                <Change value={track.change} />
             </div>
             <div className="flex h-32 items-end gap-1.5" dir="ltr">
-                {track.series.map((m) => {
-                    const label = t('dashboard.stats.monthTip', {
-                        month: format.month(m.month),
-                        completed: m.completed,
-                        created: m.created,
-                        hours: m.hours,
+                {velocity.sprints.map((s) => {
+                    const label = t('dashboard.stats.sprintTip', {
+                        name: s.name,
+                        committed: s.committed,
+                        completed: s.completed,
+                        unit,
                     });
 
                     return (
                         <div
-                            key={m.month}
-                            className="flex h-full flex-1 flex-col items-center gap-1"
+                            key={s.id}
+                            className="flex h-full min-w-0 flex-1 flex-col items-center gap-1"
                             title={label}
                         >
                             <span className="sr-only">{label}</span>
                             <div className="flex w-full flex-1 items-end justify-center gap-0.5">
                                 <div
-                                    className="w-1/3 rounded-t bg-primary"
+                                    className="w-1/3 max-w-6 rounded-t bg-muted-foreground/30"
                                     style={{
-                                        height: `${(m.completed / max) * 100}%`,
+                                        height: `${(s.committed / max) * 100}%`,
                                     }}
                                 />
                                 <div
-                                    className="w-1/3 rounded-t bg-muted-foreground/30"
+                                    className="w-1/3 max-w-6 rounded-t bg-primary"
                                     style={{
-                                        height: `${(m.created / max) * 100}%`,
+                                        height: `${(s.completed / max) * 100}%`,
                                     }}
                                 />
                             </div>
                             <span
-                                className="text-[10px] text-muted-foreground"
+                                className="w-full truncate text-center text-[10px] text-muted-foreground"
                                 aria-hidden
                             >
-                                {format.month(m.month)}
+                                {s.name}
                             </span>
                         </div>
                     );
@@ -289,15 +417,15 @@ function TrackCard({
             </div>
             <div className="flex gap-4 text-xs text-muted-foreground">
                 <span className="flex items-center gap-1.5">
-                    <span className="size-2.5 rounded-sm bg-primary" />
-                    {t('dashboard.stats.completed')}
+                    <span className="size-2.5 rounded-sm bg-muted-foreground/30" />
+                    {t('sprints.velocity.committed')}
                 </span>
                 <span className="flex items-center gap-1.5">
-                    <span className="size-2.5 rounded-sm bg-muted-foreground/30" />
-                    {t('dashboard.stats.created')}
+                    <span className="size-2.5 rounded-sm bg-primary" />
+                    {t('sprints.velocity.completed')}
                 </span>
             </div>
-        </Card>
+        </>
     );
 }
 

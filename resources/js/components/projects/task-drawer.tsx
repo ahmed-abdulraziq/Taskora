@@ -392,6 +392,40 @@ function DrawerBody({
                             </NativeSelect>
                         </Field>
                     )}
+                    {(project.sprints.length > 0 || task.sprint_id !== null) &&
+                        task.parent_id === null && (
+                            <Field label={t('tasks.fields.sprint')}>
+                                <NativeSelect
+                                    value={task.sprint_id ?? ''}
+                                    disabled={!canEdit}
+                                    aria-label={t('tasks.fields.sprint')}
+                                    onChange={(e) =>
+                                        save({
+                                            sprint_id: e.target.value
+                                                ? Number(e.target.value)
+                                                : null,
+                                        })
+                                    }
+                                >
+                                    <option value="">
+                                        {t('sprints.backlog')}
+                                    </option>
+                                    {project.sprints.map((s) => (
+                                        <option
+                                            key={s.id}
+                                            value={s.id}
+                                            disabled={s.status === 'completed'}
+                                        >
+                                            {s.status === 'active'
+                                                ? t('sprints.activeName', {
+                                                      name: s.name,
+                                                  })
+                                                : s.name}
+                                        </option>
+                                    ))}
+                                </NativeSelect>
+                            </Field>
+                        )}
                     <Field label={t('tasks.fields.storyPoints')}>
                         <InlineInput
                             type="number"

@@ -1,4 +1,5 @@
 import type { ColorName, Person } from '@/types/projects';
+import type { Velocity } from '@/types/sprints';
 
 export type ProjectRef = {
     id: number;
@@ -141,6 +142,9 @@ export type DashboardStats = {
         last_month: number;
         difference: number;
         change: number | null;
+        /** One project's sprint velocity instead of tasks (T-502). */
+        metric: 'tasks' | 'velocity';
+        velocity: Velocity | null;
     };
     progress: {
         performing: number | null;

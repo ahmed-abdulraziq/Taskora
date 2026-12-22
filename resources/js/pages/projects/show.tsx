@@ -1,7 +1,9 @@
 import { Head, Link, router } from '@inertiajs/react';
 import {
     Archive,
+    CalendarRange,
     FolderOpen,
+    ListTodo,
     GanttChart,
     History,
     KanbanSquare,
@@ -31,13 +33,17 @@ import {
     TaskTableHead,
 } from '@/components/projects/project-list';
 import { TaskBoard } from '@/components/projects/task-board';
+import { ProjectBacklogTab } from '@/components/sprints/backlog-tab';
 import { TaskDrawer } from '@/components/projects/task-drawer';
 import { Button } from '@/components/ui/button';
 import { useProjectChanges } from '@/hooks/use-live-updates';
+import { useLocale } from '@/hooks/use-locale';
+import { formatDay } from '@/lib/calendar';
 import { cn } from '@/lib/utils';
 import { dashboard } from '@/routes';
 import {
     activity as activityTab,
+    backlog as backlogTab,
     board,
     timeline as timelineTab,
     files as filesTab,
@@ -48,18 +54,33 @@ import {
 } from '@/routes/projects';
 import type {
     ActivityPage,
+    BoardSprint,
     CommentItem,
     FileItem,
     MeetingFormOptions,
     Milestone,
     Project,
+    SprintPlan,
+    SprintReport,
     Task,
     TaskDrawerData,
     TimelineData,
 } from '@/types';
 import { TASK_TYPES } from '@/lib/task-options';
 
-type View = 'list' | 'board' | 'timeline' | 'files' | 'members' | 'activity';
+type View =
+    | 'list'
+    | 'board'
+    | 'backlog'
+    | 'timeline'
+    | 'files'
+    | 'members'
+    | 'activity';
+
+const SHORT_DATE: Intl.DateTimeFormatOptions = {
+    day: 'numeric',
+    month: 'short',
+};
 
 type Props = {
     project: Project &
@@ -74,12 +95,16 @@ type Props = {
     timeline: TimelineData | null;
     milestones: Milestone[] | null;
     meetingForm: MeetingFormOptions | null;
+    sprint: BoardSprint | null;
+    plan: SprintPlan | null;
+    report: SprintReport | null;
 };
 
 /** What each tab shows that others' changes can make stale. */
 const LIVE_PROPS: Record<View, string[]> = {
     list: ['tasks', 'project'],
-    board: ['tasks', 'project'],
+    board: ['tasks', 'sprint', 'project'],
+    backlog: ['plan', 'report', 'project'],
     timeline: ['timeline', 'milestones', 'project'],
     files: ['files', 'project'],
     members: ['project'],
@@ -98,8 +123,12 @@ export default function ProjectShow({
     timeline,
     milestones,
     meetingForm,
+    sprint,
+    plan,
+    report,
 }: Props) {
     const { t } = useTranslation();
+    const { locale } = useLocale();
     const [newTaskStatus, setNewTaskStatus] = useState<number | null>(null);
     const [creating, setCreating] = useState(false);
     const [assignee, setAssignee] = useState('');
@@ -154,6 +183,11 @@ export default function ProjectShow({
             key: 'board',
             icon: KanbanSquare,
             href: board({ project: project.key }),
+        },
+        {
+            key: 'backlog',
+            icon: ListTodo,
+            href: backlogTab({ project: project.key }),
         },
         {
             key: 'timeline',
@@ -332,6 +366,16 @@ export default function ProjectShow({
                     />
                 )}
 
+                {view === 'backlog' && plan && (
+                    <ProjectBacklogTab
+                        projectKey={project.key}
+                        plan={plan}
+                        report={report}
+                        canEdit={can.edit}
+                        canManage={can.manage}
+                    />
+                )}
+
                 {view === 'activity' && activity && (
                     <ProjectActivityTab
                         projectKey={project.key}
@@ -345,6 +389,79 @@ export default function ProjectShow({
 
                 {view === 'board' ? (
                     <>
+                        {sprint && (
+                            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border bg-card px-4 py-2.5 text-sm">
+                                <span className="font-medium" dir="auto">
+                                    {sprint.name}
+                                </span>
+                                <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                                    <CalendarRange className="size-3.5" />
+                                    {t('sprints.dates', {
+                                        from: formatDay(
+                                            sprint.starts_on,
+                                            locale,
+                                            SHORT_DATE,
+                                        ),
+                                        to: formatDay(
+                                            sprint.ends_on,
+                                            locale,
+                                            SHORT_DATE,
+                                        ),
+                                    })}
+                                </span>
+                                {sprint.days_left !== null && (
+                                    <span
+                                        className={cn(
+                                            'text-xs',
+                                            sprint.is_overdue
+                                                ? 'font-medium text-red-600 dark:text-red-400'
+                                                : 'text-muted-foreground',
+                                        )}
+                                    >
+                                        {sprint.is_overdue
+                                            ? t('sprints.overdue', {
+                                                  count: 1 - sprint.days_left,
+                                              })
+                                            : t('sprints.daysLeft', {
+                                                  count: sprint.days_left,
+                                              })}
+                                    </span>
+                                )}
+                                <div
+                                    className="ms-auto flex rounded-md border p-0.5 text-xs"
+                                    role="group"
+                                    aria-label={t('sprints.boardShows')}
+                                >
+                                    <Link
+                                        href={board({ project: project.key })}
+                                        preserveScroll
+                                        className={cn(
+                                            'rounded px-2 py-1',
+                                            sprint.only
+                                                ? 'bg-muted font-medium'
+                                                : 'text-muted-foreground',
+                                        )}
+                                    >
+                                        {t('sprints.thisSprint')}
+                                    </Link>
+                                    <Link
+                                        href={board(
+                                            { project: project.key },
+                                            { query: { sprint: 'all' } },
+                                        )}
+                                        preserveScroll
+                                        className={cn(
+                                            'rounded px-2 py-1',
+                                            !sprint.only
+                                                ? 'bg-muted font-medium'
+                                                : 'text-muted-foreground',
+                                        )}
+                                    >
+                                        {t('sprints.allTasks')}
+                                    </Link>
+                                </div>
+                            </div>
+                        )}
                         {filtered && can.edit && (
                             <p className="text-xs text-muted-foreground">
                                 {t('tasks.dragOffWhileFiltered')}
@@ -355,6 +472,7 @@ export default function ProjectShow({
                             tasks={shown}
                             canEdit={can.edit}
                             filtered={filtered}
+                            sprintId={sprint?.only ? sprint.id : null}
                             onAdd={openNewTask}
                         />
                     </>
@@ -396,6 +514,7 @@ export default function ProjectShow({
                 projects={[project]}
                 statuses={project.statuses}
                 statusId={newTaskStatus ?? project.statuses[0]?.id}
+                sprintId={view === 'board' && sprint?.only ? sprint.id : null}
             />
             <TaskDrawer data={drawer} />
         </>

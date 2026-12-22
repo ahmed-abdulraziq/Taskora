@@ -114,7 +114,16 @@
                 "down": "Progress slipped this week. Check the tasks in review.",
                 "same": "No change in progress this week."
             },
-            "acrossProjects_one": "Across 1 project"
+            "acrossProjects_one": "Across 1 project",
+            "metric": "Show",
+            "metrics": {
+                "tasks": "Tasks by month",
+                "velocity": "Sprint velocity"
+            },
+            "perSprint": "{{unit}} per sprint, on average",
+            "sprintTip": "{{name}}: {{committed}} committed, {{completed}} completed ({{unit}})",
+            "velocityFooter": "Average of the last {{count}} completed sprints.",
+            "velocityFooter_one": "From the last completed sprint."
         }
     },
     "auth": {
@@ -479,6 +488,7 @@
         "views": {
             "list": "List",
             "board": "Board",
+            "backlog": "Backlog",
             "files": "Files",
             "members": "Members",
             "activity": "Activity",
@@ -598,7 +608,8 @@
             "estimate": "Estimate",
             "description": "Description",
             "project": "Project",
-            "milestone": "Milestone"
+            "milestone": "Milestone",
+            "sprint": "Sprint"
         },
         "assign": "Assign",
         "addLabel": "Add label",
@@ -1219,12 +1230,22 @@
                 "starts_on": "start date",
                 "due_on": "due date",
                 "status": "status",
-                "milestone": "milestone"
+                "milestone": "milestone",
+                "sprint": "sprint"
             },
             "milestoneCreated": "added the milestone “{{name}}” for {{date}}",
             "milestoneMoved": "moved the milestone “{{name}}” to {{date}}",
             "milestoneUpdated": "updated the milestone “{{name}}”",
-            "milestoneDeleted": "removed the milestone “{{name}}”"
+            "milestoneDeleted": "removed the milestone “{{name}}”",
+            "sprintCreated": "planned the sprint “{{name}}”",
+            "sprintUpdated": "updated the sprint “{{name}}”",
+            "sprintDeleted": "deleted the sprint “{{name}}”",
+            "sprintStarted": "started the sprint “{{name}}”",
+            "sprintCompleted": "completed the sprint “{{name}}”",
+            "sprintCompletedMoved": "completed the sprint “{{name}}” and moved {{count}} unfinished tasks to “{{to}}”",
+            "sprintCompletedMoved_one": "completed the sprint “{{name}}” and moved 1 unfinished task to “{{to}}”",
+            "sprintCompletedBacklog": "completed the sprint “{{name}}” and moved {{count}} unfinished tasks to the backlog",
+            "sprintCompletedBacklog_one": "completed the sprint “{{name}}” and moved 1 unfinished task to the backlog"
         },
         "notifications": {
             "title": "Notifications",
@@ -1321,5 +1342,88 @@
         "create": "Add milestone",
         "delete": "Delete",
         "confirmDelete": "Delete the milestone “{{name}}”? Its tasks stay."
+    },
+    "sprints": {
+        "title": "Sprints",
+        "subtitle": "Plan the next sprints, then pull tasks from the backlog into them.",
+        "plan": "Plan sprint",
+        "defaultName": "Sprint {{number}}",
+        "new": "New sprint",
+        "edit": "Edit sprint",
+        "dialogDescription": "A time box for the team’s work, usually two weeks.",
+        "name": "Name",
+        "startsOn": "Starts",
+        "endsOn": "Ends",
+        "goal": "Goal",
+        "goalPlaceholder": "What should this sprint achieve?",
+        "save": "Save",
+        "create": "Plan sprint",
+        "start": "Start sprint",
+        "startTitle": "Start {{name}}",
+        "startDescription": "It starts today, {{day}}, with {{count}} tasks and {{points}} story points. Tasks added later show as added scope on the burndown.",
+        "startDescription_one": "It starts today, {{day}}, with 1 task and {{points}} story points. Tasks added later show as added scope on the burndown.",
+        "complete": "Complete sprint",
+        "completeTitle": "Complete {{name}}",
+        "completeDescription": "{{done}} of {{count}} tasks are done.",
+        "moveUnfinished": "Move the {{count}} unfinished tasks to",
+        "moveUnfinished_one": "Move the unfinished task to",
+        "delete": "Delete sprint",
+        "confirmDelete": "Delete {{name}}? Its tasks go back to the backlog.",
+        "running": "Running",
+        "planned": "Planned",
+        "dates": "{{from}} – {{to}}",
+        "daysLeft": "{{count}} days left",
+        "daysLeft_one": "Last day",
+        "overdue": "{{count}} days over",
+        "overdue_one": "1 day over",
+        "totals": "{{done}}/{{count}} tasks done · {{donePoints}}/{{points}} points",
+        "more": "More for {{name}}",
+        "oneAtATime": "Complete the running sprint before starting another.",
+        "emptyManage": "No sprints yet. Plan one, then drag tasks into it from the backlog.",
+        "empty": "No sprints yet. The project’s Leads plan them.",
+        "emptySprint": "Drag tasks here from the backlog, or tick them and pick this sprint.",
+        "noTasks": "No tasks in this sprint yet.",
+        "backlog": "Backlog",
+        "emptyBacklog": "The backlog is empty: every open task is in a sprint.",
+        "activeName": "{{name}} (running)",
+        "selected": "{{count}} selected",
+        "selected_one": "1 selected",
+        "moveTo": "Move to…",
+        "clearSelection": "Clear",
+        "select": "Select {{ref}}",
+        "boardShows": "Tasks shown",
+        "thisSprint": "This sprint",
+        "allTasks": "All tasks",
+        "showTable": "Show as table",
+        "hideTable": "Hide table",
+        "units": {
+            "points": "story points",
+            "tasks": "tasks"
+        },
+        "burndown": {
+            "title": "Burndown · {{name}}",
+            "titleEmpty": "Burndown",
+            "empty": "Start a sprint to see its burndown.",
+            "scopeAdded": "{{count}} {{unit}} added since it started.",
+            "scopeRemoved": "{{count}} {{unit}} taken out since it started.",
+            "remaining": "Remaining {{unit}}",
+            "ideal": "Ideal",
+            "aria": "Burndown of {{name}}: work remaining each day against the ideal line",
+            "noReading": "No reading",
+            "remainingValue": "{{value}} {{unit}} left",
+            "idealValue": "Ideal: {{value}}",
+            "day": "Day"
+        },
+        "velocity": {
+            "title": "Velocity",
+            "empty": "Complete a sprint to see the team’s velocity.",
+            "committed": "Committed",
+            "completed": "Completed",
+            "sprint": "Sprint",
+            "aria": "Velocity: {{unit}} committed and completed in each recent sprint",
+            "average": "Average {{value}}",
+            "committedValue": "Committed: {{value}} {{unit}}",
+            "completedValue": "Completed: {{value}} {{unit}}"
+        }
     }
 }

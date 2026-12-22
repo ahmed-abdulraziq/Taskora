@@ -182,6 +182,42 @@ export function activitySentence(
                         name: str(p.name),
                     });
             }
+        case 'project.sprint':
+            switch (p.action) {
+                case 'created':
+                    return t('collaboration.activity.sprintCreated', {
+                        name: str(p.name),
+                    });
+                case 'started':
+                    return t('collaboration.activity.sprintStarted', {
+                        name: str(p.name),
+                    });
+                case 'completed':
+                    if (!p.moved) {
+                        return t('collaboration.activity.sprintCompleted', {
+                            name: str(p.name),
+                        });
+                    }
+
+                    return p.to
+                        ? t('collaboration.activity.sprintCompletedMoved', {
+                              name: str(p.name),
+                              count: Number(p.moved),
+                              to: str(p.to),
+                          })
+                        : t('collaboration.activity.sprintCompletedBacklog', {
+                              name: str(p.name),
+                              count: Number(p.moved),
+                          });
+                case 'deleted':
+                    return t('collaboration.activity.sprintDeleted', {
+                        name: str(p.name),
+                    });
+                default:
+                    return t('collaboration.activity.sprintUpdated', {
+                        name: str(p.name),
+                    });
+            }
         default:
             return '';
     }

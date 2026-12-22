@@ -48,8 +48,18 @@ class TaskController extends Controller
     {
         Gate::authorize('update', $task);
 
-        $data = $request->validate(['status_id' => ['required', 'integer'], 'index' => ['nullable', 'integer', 'min:0']]);
-        $move->handle($task, (int) $data['status_id'], isset($data['index']) ? (int) $data['index'] : null);
+        $data = $request->validate([
+            'status_id' => ['required', 'integer'],
+            'index' => ['nullable', 'integer', 'min:0'],
+            // The sprint the board shows, when it shows one.
+            'sprint_id' => ['nullable', 'integer'],
+        ]);
+        $move->handle(
+            $task,
+            (int) $data['status_id'],
+            isset($data['index']) ? (int) $data['index'] : null,
+            isset($data['sprint_id']) ? (int) $data['sprint_id'] : null,
+        );
 
         return back();
     }

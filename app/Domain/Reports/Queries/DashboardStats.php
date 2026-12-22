@@ -4,8 +4,10 @@ namespace App\Domain\Reports\Queries;
 
 use App\Domain\Companies\Enums\CompanyPermission;
 use App\Domain\Companies\Support\CurrentCompany;
+use App\Domain\Projects\Models\Project;
 use App\Domain\Projects\Support\ProjectAccess;
 use App\Domain\Reports\Support\DashboardCache;
+use App\Domain\Sprints\Queries\SprintReport;
 use App\Domain\Tasks\Models\Task;
 use App\Domain\TimeTracking\Models\TimeEntry;
 use App\Domain\TimeTracking\Support\CompanyCalendar;
@@ -21,7 +23,8 @@ use Illuminate\Support\Facades\DB;
  * - Overall tasks (T-205): top-level tasks by status group, the same
  *   tasks the project list shows.
  * - Project track (T-206): per month, tasks completed, tasks created and
- *   hours logged, for one project or all of them.
+ *   hours logged, for one project or all of them; or, for one project,
+ *   its velocity over the last sprints (T-502).
  * - Project progress (T-207): the average project progress and the
  *   on-time rate (tasks due in the last 30 days that were done by their
  *   due date), each compared with a week ago.
@@ -30,17 +33,20 @@ class DashboardStats
 {
     public const PERIODS = [3, 6, 12];
 
+    public const METRICS = ['tasks', 'velocity'];
+
     public function __construct(
         private ProjectAccess $access,
         private CurrentCompany $current,
         private CompanyCalendar $calendar,
         private DashboardCache $cache,
+        private SprintReport $sprints,
     ) {}
 
     /**
      * @return array<string, mixed>
      */
-    public function for(User $user, ?int $projectId = null, int $months = 6): array
+    public function for(User $user, ?int $projectId = null, int $months = 6, string $metric = 'tasks'): array
     {
         $months = in_array($months, self::PERIODS, true) ? $months : 6;
         $projectIds = $this->projectIds($user);
@@ -52,11 +58,20 @@ class DashboardStats
         $scope = $this->current->can(CompanyPermission::ViewAllProjects) ? 'all' : 'u'.$user->id;
         $companyId = (int) $this->current->id();
 
-        return $this->cache->remember($companyId, "{$scope}:{$projectId}:{$months}:{$this->calendar->today()->toDateString()}", fn () => [
+        /** @var array{overall: array<string, mixed>, track: array<string, mixed>, progress: array<string, mixed>} $stats */
+        $stats = $this->cache->remember($companyId, "{$scope}:{$projectId}:{$months}:{$this->calendar->today()->toDateString()}", fn () => [
             'overall' => $this->overall($projectIds),
             'track' => $this->track($projectId ? [$projectId] : $projectIds, $months, $projectId),
             'progress' => $this->progress($projectIds),
         ]);
+
+        // Velocity is one project's, read fresh: completing a sprint
+        // changes it without touching any task.
+        $project = $projectId !== null && $metric === 'velocity' ? Project::query()->find($projectId) : null;
+        $stats['track']['metric'] = $project ? 'velocity' : 'tasks';
+        $stats['track']['velocity'] = $project ? $this->sprints->velocity($project) : null;
+
+        return $stats;
     }
 
     /**

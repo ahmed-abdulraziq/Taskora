@@ -6,6 +6,7 @@ use App\Domain\Collaboration\Support\ActivityLog;
 use App\Domain\Collaboration\Support\LiveUpdates;
 use App\Domain\Projects\Models\Milestone;
 use App\Domain\Projects\Models\TaskStatus;
+use App\Domain\Sprints\Models\Sprint;
 use App\Domain\Tasks\Models\Task;
 use BackedEnum;
 use DateTimeInterface;
@@ -62,6 +63,18 @@ class TaskObserver
                 'field' => 'milestone',
                 'from' => $names[(int) $task->getOriginal('milestone_id')] ?? null,
                 'to' => $names[(int) $task->milestone_id] ?? null,
+            ]);
+        }
+
+        if (array_key_exists('sprint_id', $changes)) {
+            $names = Sprint::query()->withoutGlobalScopes()
+                ->whereKey(array_filter([(int) $task->getOriginal('sprint_id'), (int) $task->sprint_id]))
+                ->pluck('name', 'id');
+
+            $this->log->task($task, ActivityLog::TASK_FIELD, [
+                'field' => 'sprint',
+                'from' => $names[(int) $task->getOriginal('sprint_id')] ?? null,
+                'to' => $names[(int) $task->sprint_id] ?? null,
             ]);
         }
 

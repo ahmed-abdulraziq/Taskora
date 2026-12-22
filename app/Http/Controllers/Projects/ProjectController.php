@@ -16,6 +16,8 @@ use App\Domain\Projects\Actions\UpdateProject;
 use App\Domain\Projects\Models\Project;
 use App\Domain\Projects\Queries\MilestoneList;
 use App\Domain\Projects\Support\ProjectAccess;
+use App\Domain\Sprints\Queries\SprintPlan;
+use App\Domain\Sprints\Queries\SprintReport;
 use App\Http\Controllers\Controller;
 use App\Http\Presenters\ProjectList;
 use App\Http\Presenters\TaskDrawer;
@@ -64,8 +66,9 @@ class ProjectController extends Controller
     }
 
     /**
-     * The project page and its tabs (T-405): List, Board, Timeline, Files,
-     * Members and Activity, each at its own address.
+     * The project page and its tabs (T-405): List, Board, Backlog,
+     * Timeline, Files, Members and Activity, each at its own address. The
+     * Board shows the running sprint's tasks unless ?sprint=all (T-501).
      */
     public function show(Request $request, Company $company, Project $project, TaskDrawer $drawer): Response
     {
@@ -77,18 +80,25 @@ class ProjectController extends Controller
             $request->routeIs('projects.members') => 'members',
             $request->routeIs('projects.activity') => 'activity',
             $request->routeIs('projects.timeline') => 'timeline',
+            $request->routeIs('projects.backlog') => 'backlog',
             default => 'list',
         };
         $project->load(['statuses', 'labels', 'members', 'teams']);
         $user = $request->user();
         $before = $request->integer('before') ?: null;
+        $sprint = $view === 'board' ? $project->activeSprint() : null;
+        $sprintOnly = $sprint !== null && $request->query('sprint') !== 'all';
 
         return Inertia::render('projects/show', [
             'project' => (new ProjectResource($project))->resolve(),
             'tasks' => fn () => in_array($view, ['list', 'board'], true)
-                ? TaskResource::collection($project->tasks()->topLevel()->withListData()->orderBy('position')->orderBy('id')->get())->resolve()
+                ? TaskResource::collection($project->tasks()->topLevel()
+                    ->when($sprintOnly, fn ($q) => $q->where('sprint_id', $sprint?->id))
+                    ->withListData()->orderBy('position')->orderBy('id')->get())->resolve()
                 : [],
             'view' => $view,
+            // The Board's running sprint, and whether it shows only it.
+            'sprint' => fn () => $sprint ? [...app(SprintPlan::class)->present($sprint), 'only' => $sprintOnly] : null,
             'can' => $this->abilities($request, $project),
             'drawer' => fn () => $drawer->forRequest($request),
             'files' => fn () => $view === 'files' ? app(ProjectFiles::class)->for($project, $user) : null,
@@ -100,6 +110,9 @@ class ProjectController extends Controller
                 : null,
             'milestones' => fn () => $view === 'timeline' ? app(MilestoneList::class)->for($project) : null,
             'meetingForm' => fn () => $view === 'timeline' ? app(MeetingFormOptions::class)->for($company, $user) : null,
+            // The Backlog tab: sprints, the backlog, velocity and burndown (T-501, T-502).
+            'plan' => fn () => $view === 'backlog' ? app(SprintPlan::class)->for($project) : null,
+            'report' => fn () => $view === 'backlog' ? app(SprintReport::class)->for($project) : null,
         ]);
     }
 

@@ -42,6 +42,8 @@ class ActivityLog
 
     public const MILESTONE = 'project.milestone';
 
+    public const SPRINT = 'project.sprint';
+
     public function __construct(private LiveUpdates $live) {}
 
     /**

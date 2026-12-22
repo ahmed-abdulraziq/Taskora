@@ -114,7 +114,16 @@
                 "down": "التقدّم تراجع هذا الأسبوع. راجعوا المهام قيد المراجعة.",
                 "same": "لا تغيير في التقدّم هذا الأسبوع."
             },
-            "acrossProjects_one": "في مشروع واحد"
+            "acrossProjects_one": "في مشروع واحد",
+            "metric": "العرض",
+            "metrics": {
+                "tasks": "المهام حسب الشهر",
+                "velocity": "سرعة الفريق في السبرنتات"
+            },
+            "perSprint": "من {{unit}} لكل سبرنت في المتوسط",
+            "sprintTip": "{{name}}: الملتزم به {{committed}}، المنجز {{completed}} ({{unit}})",
+            "velocityFooter": "متوسط آخر {{count}} سبرنتات مكتملة.",
+            "velocityFooter_one": "من آخر سبرنت مكتمل."
         }
     },
     "auth": {
@@ -479,6 +488,7 @@
         "views": {
             "list": "قائمة",
             "board": "لوحة",
+            "backlog": "قائمة الانتظار",
             "files": "الملفات",
             "members": "الأعضاء",
             "activity": "النشاط",
@@ -598,7 +608,8 @@
             "estimate": "التقدير",
             "description": "الوصف",
             "project": "المشروع",
-            "milestone": "المرحلة الرئيسية"
+            "milestone": "المرحلة الرئيسية",
+            "sprint": "السبرنت"
         },
         "assign": "إسناد",
         "addLabel": "إضافة وسم",
@@ -1219,12 +1230,22 @@
                 "starts_on": "تاريخ البدء",
                 "due_on": "تاريخ التسليم",
                 "status": "الحالة",
-                "milestone": "المرحلة الرئيسية"
+                "milestone": "المرحلة الرئيسية",
+                "sprint": "السبرنت"
             },
             "milestoneCreated": "أضاف المرحلة «{{name}}» بتاريخ {{date}}",
             "milestoneMoved": "نقل المرحلة «{{name}}» إلى {{date}}",
             "milestoneUpdated": "عدّل المرحلة «{{name}}»",
-            "milestoneDeleted": "حذف المرحلة «{{name}}»"
+            "milestoneDeleted": "حذف المرحلة «{{name}}»",
+            "sprintCreated": "خطّط للسبرنت «{{name}}»",
+            "sprintUpdated": "عدّل السبرنت «{{name}}»",
+            "sprintDeleted": "حذف السبرنت «{{name}}»",
+            "sprintStarted": "بدأ السبرنت «{{name}}»",
+            "sprintCompleted": "أكمل السبرنت «{{name}}»",
+            "sprintCompletedMoved": "أكمل السبرنت «{{name}}» ونقل {{count}} مهام غير منتهية إلى «{{to}}»",
+            "sprintCompletedMoved_one": "أكمل السبرنت «{{name}}» ونقل مهمة غير منتهية إلى «{{to}}»",
+            "sprintCompletedBacklog": "أكمل السبرنت «{{name}}» وأعاد {{count}} مهام غير منتهية إلى قائمة الانتظار",
+            "sprintCompletedBacklog_one": "أكمل السبرنت «{{name}}» وأعاد مهمة غير منتهية إلى قائمة الانتظار"
         },
         "notifications": {
             "title": "الإشعارات",
@@ -1321,5 +1342,88 @@
         "create": "إضافة المرحلة",
         "delete": "حذف",
         "confirmDelete": "حذف المرحلة «{{name}}»؟ ستبقى مهامها."
+    },
+    "sprints": {
+        "title": "السبرنتات",
+        "subtitle": "خطّط للسبرنتات القادمة، ثم انقل إليها المهام من قائمة الانتظار.",
+        "plan": "تخطيط سبرنت",
+        "defaultName": "سبرنت {{number}}",
+        "new": "سبرنت جديد",
+        "edit": "تعديل السبرنت",
+        "dialogDescription": "فترة محددة لعمل الفريق، غالبًا أسبوعان.",
+        "name": "الاسم",
+        "startsOn": "يبدأ",
+        "endsOn": "ينتهي",
+        "goal": "الهدف",
+        "goalPlaceholder": "ما الذي يجب أن يحققه هذا السبرنت؟",
+        "save": "حفظ",
+        "create": "تخطيط السبرنت",
+        "start": "بدء السبرنت",
+        "startTitle": "بدء {{name}}",
+        "startDescription": "يبدأ اليوم، {{day}}، بعدد {{count}} من المهام و{{points}} من نقاط القصة. المهام التي تُضاف لاحقًا تظهر كزيادة في النطاق على مخطط العمل المتبقي.",
+        "startDescription_one": "يبدأ اليوم، {{day}}، بمهمة واحدة و{{points}} من نقاط القصة. المهام التي تُضاف لاحقًا تظهر كزيادة في النطاق على مخطط العمل المتبقي.",
+        "complete": "إكمال السبرنت",
+        "completeTitle": "إكمال {{name}}",
+        "completeDescription": "أُنجزت {{done}} من {{count}} مهام.",
+        "moveUnfinished": "انقل المهام غير المنتهية ({{count}}) إلى",
+        "moveUnfinished_one": "انقل المهمة غير المنتهية إلى",
+        "delete": "حذف السبرنت",
+        "confirmDelete": "حذف {{name}}؟ ستعود مهامه إلى قائمة الانتظار.",
+        "running": "جارٍ",
+        "planned": "مخطط",
+        "dates": "{{from}} – {{to}}",
+        "daysLeft": "متبقٍ {{count}} أيام",
+        "daysLeft_one": "اليوم الأخير",
+        "overdue": "متأخر {{count}} أيام",
+        "overdue_one": "متأخر يومًا واحدًا",
+        "totals": "أُنجزت {{done}}/{{count}} مهام · {{donePoints}}/{{points}} نقاط",
+        "more": "المزيد لـ {{name}}",
+        "oneAtATime": "أكمل السبرنت الجاري قبل بدء سبرنت آخر.",
+        "emptyManage": "لا توجد سبرنتات بعد. خطّط لسبرنت ثم اسحب إليه المهام من قائمة الانتظار.",
+        "empty": "لا توجد سبرنتات بعد. يخطط لها قادة المشروع.",
+        "emptySprint": "اسحب المهام إلى هنا من قائمة الانتظار، أو حدّدها واختر هذا السبرنت.",
+        "noTasks": "لا توجد مهام في هذا السبرنت بعد.",
+        "backlog": "قائمة الانتظار",
+        "emptyBacklog": "قائمة الانتظار فارغة: كل المهام المفتوحة داخل سبرنتات.",
+        "activeName": "{{name}} (جارٍ)",
+        "selected": "محدد: {{count}}",
+        "selected_one": "مهمة واحدة محددة",
+        "moveTo": "نقل إلى…",
+        "clearSelection": "إلغاء التحديد",
+        "select": "تحديد {{ref}}",
+        "boardShows": "المهام المعروضة",
+        "thisSprint": "هذا السبرنت",
+        "allTasks": "كل المهام",
+        "showTable": "عرض كجدول",
+        "hideTable": "إخفاء الجدول",
+        "units": {
+            "points": "نقاط القصة",
+            "tasks": "المهام"
+        },
+        "burndown": {
+            "title": "العمل المتبقي · {{name}}",
+            "titleEmpty": "العمل المتبقي",
+            "empty": "ابدأ سبرنت لترى مخطط العمل المتبقي فيه.",
+            "scopeAdded": "أُضيف {{count}} من {{unit}} منذ البداية.",
+            "scopeRemoved": "أُزيل {{count}} من {{unit}} منذ البداية.",
+            "remaining": "المتبقي من {{unit}}",
+            "ideal": "المسار المثالي",
+            "aria": "العمل المتبقي في {{name}}: المتبقي كل يوم مقارنة بالمسار المثالي",
+            "noReading": "لا توجد قراءة",
+            "remainingValue": "المتبقي: {{value}} من {{unit}}",
+            "idealValue": "المثالي: {{value}}",
+            "day": "اليوم"
+        },
+        "velocity": {
+            "title": "سرعة الفريق",
+            "empty": "أكمل سبرنت لترى سرعة الفريق.",
+            "committed": "المُلتزَم به",
+            "completed": "المُنجَز",
+            "sprint": "السبرنت",
+            "aria": "سرعة الفريق: {{unit}} الملتزم بها والمنجزة في كل سبرنت حديث",
+            "average": "المتوسط {{value}}",
+            "committedValue": "الملتزم به: {{value}} من {{unit}}",
+            "completedValue": "المنجز: {{value}} من {{unit}}"
+        }
     }
 }

@@ -28,7 +28,7 @@ class ExportCompanyData
 {
     /** Company tables, written as they are. */
     private const TABLES = [
-        'company_user', 'departments', 'teams', 'invitations', 'projects', 'task_statuses', 'labels', 'milestones', 'tasks',
+        'company_user', 'departments', 'teams', 'invitations', 'projects', 'task_statuses', 'labels', 'milestones', 'sprints', 'tasks', 'sprint_snapshots',
         'time_entries', 'timesheets', 'meeting_series', 'meetings', 'meeting_attendees', 'meeting_agenda_items',
         'meeting_action_items', 'comments', 'activities', 'audit_logs',
     ];

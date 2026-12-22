@@ -7,6 +7,8 @@ use App\Domain\Collaboration\Queries\CommentThread;
 use App\Domain\Files\Queries\TaskAttachments;
 use App\Domain\Projects\Models\Milestone;
 use App\Domain\Projects\Support\ProjectAccess;
+use App\Domain\Sprints\Enums\SprintStatus;
+use App\Domain\Sprints\Models\Sprint;
 use App\Domain\Tasks\Models\Task;
 use App\Http\Resources\V1\LabelResource;
 use App\Http\Resources\V1\TaskResource;
@@ -73,6 +75,13 @@ class TaskDrawer
                 'members' => $project->members->map(fn ($u) => ['id' => $u->id, 'name' => $u->name, 'avatar_url' => $u->avatar_url])->values(),
                 // For the milestone picker (T-304).
                 'milestones' => $project->milestones->map(fn (Milestone $m) => ['id' => $m->id, 'name' => $m->name, 'due_on' => $m->due_on->toDateString()])->values(),
+                // For the sprint picker (T-501): the open sprints, and the
+                // task's own even when it's completed.
+                'sprints' => $project->sprints()
+                    ->where(fn ($q) => $q->where('status', '!=', SprintStatus::Completed->value)->orWhere('id', (int) $task->sprint_id))
+                    ->get()
+                    ->map(fn (Sprint $s) => ['id' => $s->id, 'name' => $s->name, 'status' => $s->status->value])
+                    ->values(),
             ],
             // Other tasks of the project, for the "blocked by" picker.
             'candidates' => Task::query()
