@@ -17,6 +17,8 @@ describe('labelled', () => {
         expect(fourteen.has(0)).toBe(true);
         expect(fourteen.has(13)).toBe(true);
         expect(fourteen.size).toBeLessThanOrEqual(7);
+        // No label right next to the last one.
+        expect(fourteen.has(12)).toBe(false);
         expect([...labelled(3)].sort((a, b) => a - b)).toEqual([0, 1, 2]);
     });
 });

@@ -206,24 +206,27 @@ function TrackCard({
         <Card
             title={t('dashboard.stats.track')}
             action={
-                <NativeSelect
-                    value={track.months}
-                    aria-label={t('dashboard.stats.period')}
-                    className="w-auto"
-                    onChange={(e) =>
-                        go({
-                            track_project: track.project_id ?? undefined,
-                            track_months: Number(e.target.value),
-                            track_metric: track.metric,
-                        })
-                    }
-                >
-                    {[3, 6, 12].map((m) => (
-                        <option key={m} value={m}>
-                            {t('dashboard.stats.months', { count: m })}
-                        </option>
-                    ))}
-                </NativeSelect>
+                // Velocity counts sprints, not months.
+                !velocity && (
+                    <NativeSelect
+                        value={track.months}
+                        aria-label={t('dashboard.stats.period')}
+                        className="w-auto"
+                        onChange={(e) =>
+                            go({
+                                track_project: track.project_id ?? undefined,
+                                track_months: Number(e.target.value),
+                                track_metric: track.metric,
+                            })
+                        }
+                    >
+                        {[3, 6, 12].map((m) => (
+                            <option key={m} value={m}>
+                                {t('dashboard.stats.months', { count: m })}
+                            </option>
+                        ))}
+                    </NativeSelect>
+                )
             }
             footer={
                 velocity

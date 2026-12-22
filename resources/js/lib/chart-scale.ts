@@ -19,7 +19,10 @@ export function labelled(n: number, most = 6): Set<number> {
     const shown = new Set<number>();
 
     for (let i = 0; i < n; i += every) {
-        shown.add(i);
+        // Not so close to the last point that their labels collide.
+        if (i === 0 || n - 1 - i >= every / 2 + 0.5) {
+            shown.add(i);
+        }
     }
 
     shown.add(n - 1);
