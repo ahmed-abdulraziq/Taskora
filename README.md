@@ -311,6 +311,11 @@ unread.
   API) against people from other companies, the roles' permissions, the
   headers and the sign-in rules. A new route parameter fails the
   isolation test until it is added there.
+- **Running it.** [docs/deploy.md](docs/deploy.md) covers the queue
+  worker (Supervisor), the scheduler (cron), `/up` for an uptime monitor,
+  Sentry for errors, ClamAV, and the daily encrypted backup with
+  `php artisan taskora:restore`. The `backup` workflow restores a backup
+  on MySQL every week to prove it works.
 
 ## Sign in with Google and Microsoft
 
@@ -473,14 +478,17 @@ Company endpoints take the company's slug in `X-Company`.
 
 ## Scripts
 
-| Command                     | What it does                                                                                                       |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `composer dev`              | Laravel server, queue, logs and Vite together (outside Laragon)                                                    |
-| `npm run dev`               | Vite dev server                                                                                                    |
-| `php artisan schedule:work` | Runs the scheduler (timesheet reminders, long timer alerts, file trash cleanup, meeting reminders, expired tokens) |
-| `npm run build`             | Production build of the frontend                                                                                   |
-| `php artisan test`          | Pest + PHPUnit tests                                                                                               |
-| `npm test`                  | Vitest tests                                                                                                       |
-| `npm run check`             | Format, lint (incl. the translation rule)                                                                          |
-| `npm run check:rtl`         | Physical left/right utility check                                                                                  |
-| `composer ci:check`         | Everything CI runs                                                                                                 |
+| Command                       | What it does                                                                                                       |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `composer dev`                | Laravel server, queue, logs and Vite together (outside Laragon)                                                    |
+| `npm run dev`                 | Vite dev server                                                                                                    |
+| `php artisan schedule:work`   | Runs the scheduler (timesheet reminders, long timer alerts, file trash cleanup, meeting reminders, expired tokens) |
+| `npm run build`               | Production build of the frontend                                                                                   |
+| `php artisan test`            | Pest + PHPUnit tests                                                                                               |
+| `npm test`                    | Vitest tests                                                                                                       |
+| `npm run check`               | Format, lint (incl. the translation rule)                                                                          |
+| `npm run check:rtl`           | Physical left/right utility check                                                                                  |
+| `composer ci:check`           | Everything CI runs                                                                                                 |
+| `php artisan taskora:backup`  | Backs up the database and the stored files (daily in production)                                                   |
+| `php artisan taskora:restore` | Restores the newest backup, or the one named                                                                       |
+| `php artisan taskora:health`  | Checks the database, cache, files disk, heartbeats and the newest backup                                           |

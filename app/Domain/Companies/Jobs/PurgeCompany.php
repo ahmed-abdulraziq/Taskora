@@ -23,6 +23,9 @@ class PurgeCompany implements ShouldQueue
 
     public int $backoff = 60;
 
+    /** A big company on a bucket has many files to delete. */
+    public int $timeout = 1800;
+
     public function __construct(public int $companyId) {}
 
     public function handle(FileStorage $storage): void

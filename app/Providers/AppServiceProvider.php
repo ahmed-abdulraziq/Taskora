@@ -27,10 +27,12 @@ use App\Domain\TimeTracking\Models\TimeEntry;
 use App\Domain\TimeTracking\Models\Timesheet;
 use App\Domain\TimeTracking\Policies\TimeEntryPolicy;
 use App\Domain\TimeTracking\Policies\TimesheetPolicy;
+use App\Support\Health\Health;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Foundation\Events\DiagnosingHealth;
 use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Events\RouteMatched;
@@ -100,6 +102,10 @@ class AppServiceProvider extends ServiceProvider
 
         Event::listen(TaskChanged::class, UpdateProjectProgress::class);
         Event::subscribe(RecordSecurityEvents::class);
+
+        // /up answers 500 when the database, cache, files disk or a
+        // heartbeat fails, for an uptime monitor to notice (H15).
+        Event::listen(DiagnosingHealth::class, fn () => app(Health::class)->ensureHealthy());
 
         // Any change to a task, a project or a time entry makes the
         // company's cached dashboard numbers stale.

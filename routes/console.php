@@ -8,6 +8,9 @@ use App\Domain\Identity\Models\SecurityEvent;
 use App\Domain\Meetings\Actions\RemindMeetings;
 use App\Domain\TimeTracking\Actions\NotifyLongRunningTimers;
 use App\Domain\TimeTracking\Actions\RemindTimesheets;
+use App\Support\Backup\Backups;
+use App\Support\Health\Health;
+use App\Support\Health\QueueHeartbeat;
 use App\Support\PageTimings;
 use App\Support\ProductionCheck;
 use Illuminate\Foundation\Inspiring;
@@ -113,8 +116,85 @@ Artisan::command('companies:prune-exports', function (FileStorage $storage) {
     $this->info("Removed {$removed} company exports.");
 })->purpose('Delete company exports whose download link has run out');
 
+Artisan::command('taskora:backup {--keep-old : Skip deleting backups older than TASKORA_BACKUP_KEEP_DAYS}', function (Backups $backups) {
+    $name = $backups->create();
+    $this->info('Backed up to '.$name.' on the "'.config('taskora.backup.disk').'" disk.');
+
+    if (! $this->option('keep-old')) {
+        $this->info('Deleted '.$backups->prune().' old backups.');
+    }
+})->purpose('Back up the database and the stored files');
+
+Artisan::command('taskora:restore {backup? : The backup’s name; the newest when left out} {--database-only : Leave the stored files as they are} {--strict : Fail when a table’s rows differ from the backup’s} {--force : Restore without asking}', function (Backups $backups) {
+    $given = $this->argument('backup');
+    $name = is_string($given) && $given !== '' ? $given : ($backups->all()[0]['name'] ?? '');
+
+    if ($name === '') {
+        $this->error('There are no backups on the "'.config('taskora.backup.disk').'" disk.');
+
+        return 1;
+    }
+
+    if (! $this->option('force') && ! $this->confirm("Replace the whole database with {$name}? Everything since is lost.")) {
+        return 1;
+    }
+
+    $result = $backups->restore($name, ! $this->option('database-only'));
+    $this->call('cache:clear');
+
+    foreach ($result['differences'] as $table => [$then, $now]) {
+        $this->warn("{$table}: ".($then ?? 'no table').' rows in the backup, '.($now ?? 'no table').' now.');
+    }
+
+    if ($this->option('strict') && $result['differences'] !== []) {
+        $this->error('Some tables differ from the backup.');
+
+        return 1;
+    }
+
+    $this->info("Restored {$name}, made {$result['created_at']}. Run php artisan queue:restart, then php artisan up.");
+
+    return 0;
+})->purpose('Restore a backup of the database and the stored files');
+
+Artisan::command('taskora:health', function (Health $health, Backups $backups) {
+    $healthy = true;
+
+    foreach ($health->check() as $name => $problem) {
+        if ($problem === null) {
+            $this->info("✓ {$name}");
+        } else {
+            $this->error("✗ {$name}: {$problem}");
+            $healthy = false;
+        }
+    }
+
+    if (config('taskora.backup.enabled')) {
+        $latest = $backups->all()[0] ?? null;
+
+        if (! $latest || $latest['created_at']->lt(now()->subHours(26))) {
+            $this->error('✗ backup: '.($latest ? 'the newest is from '.$latest['created_at']->toDateTimeString() : 'none yet'));
+            $healthy = false;
+        } else {
+            $this->info("✓ backup: {$latest['name']}");
+        }
+    }
+
+    return $healthy ? 0 : 1;
+})->purpose('Check the database, cache, files disk, heartbeats and the newest backup');
+
 Schedule::command('sanctum:prune-expired --hours=24')->daily()->withoutOverlapping();
 Schedule::command('companies:prune-exports')->dailyAt('03:15')->withoutOverlapping();
+
+if (config('taskora.backup.enabled')) {
+    Schedule::command('taskora:backup')->dailyAt((string) config('taskora.backup.at', '01:30'))->withoutOverlapping();
+}
+
+// Heartbeats for /up (H15): proof that the scheduler and a queue worker run.
+if (config('taskora.health.heartbeats')) {
+    Schedule::call(fn () => app(Health::class)->beat('scheduler'))->everyMinute()->name('health:scheduler');
+    Schedule::job(new QueueHeartbeat)->everyMinute()->name('health:queue');
+}
 Schedule::command('model:prune', ['--model' => [SecurityEvent::class]])->dailyAt('02:30')->withoutOverlapping();
 Schedule::command('chat:digest')->everyFiveMinutes()->withoutOverlapping();
 Schedule::command('chat:prune')->dailyAt('03:30')->withoutOverlapping();

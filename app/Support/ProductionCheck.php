@@ -69,6 +69,33 @@ class ProductionCheck
             $warnings[] = 'TASKORA_FILES_DISK is "local": files stay on this server. Back them up, or use R2/S3.';
         }
 
+        foreach (['TASKORA_FILES_DISK' => config('taskora.files.disk'), 'TASKORA_BACKUP_DISK' => config('taskora.backup.disk')] as $setting => $disk) {
+            if (config('filesystems.disks.'.(string) $disk.'.driver') === 's3' && ! class_exists('League\\Flysystem\\AwsS3V3\\AwsS3V3Adapter')) {
+                $errors[] = "{$setting} is on S3/R2, but its driver isn't installed: composer require league/flysystem-aws-s3-v3.";
+            }
+        }
+
+        // H15: errors, uptime and backups.
+        if (! config('sentry.dsn')) {
+            $warnings[] = 'SENTRY_LARAVEL_DSN is empty: errors only go to the log file.';
+        }
+
+        if (! config('taskora.health.heartbeats')) {
+            $warnings[] = 'TASKORA_HEALTH_HEARTBEATS is off: /up won\'t notice a stopped queue worker or scheduler.';
+        }
+
+        if (! config('taskora.backup.enabled')) {
+            $warnings[] = 'TASKORA_BACKUP_ENABLED is off: nothing backs up the database and the files.';
+        } else {
+            if (config('filesystems.disks.'.(string) config('taskora.backup.disk').'.driver') === 'local') {
+                $warnings[] = 'Backups stay on this server (TASKORA_BACKUP_DISK): copy them off it, or use a bucket elsewhere.';
+            }
+
+            if (! config('taskora.backup.password')) {
+                $warnings[] = 'TASKORA_BACKUP_PASSWORD is empty: backups are not encrypted.';
+            }
+        }
+
         if (! config('taskora.security.trusted_proxies')) {
             $warnings[] = 'TRUSTED_PROXIES is empty: behind Cloudflare or a load balancer, set it so HTTPS and visitor IPs are seen.';
         }
