@@ -1,6 +1,7 @@
 <?php
 
 use App\Domain\Chat\Support\ChatChannels;
+use App\Domain\Collaboration\Support\ProjectChannels;
 use App\Models\User;
 use Illuminate\Support\Facades\Broadcast;
 
@@ -23,3 +24,6 @@ Broadcast::channel('company.{companyId}.user.{userId}', fn (User $user, int $com
 
 // Who is online in the company (presence).
 Broadcast::channel('company.{companyId}.online', fn (User $user, int $companyId) => app(ChatChannels::class)->online($user, $companyId));
+
+// A project's Board, list, comments and activity (T-404).
+Broadcast::channel('company.{companyId}.project.{projectId}', fn (User $user, int $companyId, int $projectId) => app(ProjectChannels::class)->project($user, $companyId, $projectId));

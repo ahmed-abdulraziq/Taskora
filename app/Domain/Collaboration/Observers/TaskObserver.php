@@ -1,0 +1,76 @@
+<?php
+
+namespace App\Domain\Collaboration\Observers;
+
+use App\Domain\Collaboration\Support\ActivityLog;
+use App\Domain\Collaboration\Support\LiveUpdates;
+use App\Domain\Projects\Models\TaskStatus;
+use App\Domain\Tasks\Models\Task;
+use BackedEnum;
+use DateTimeInterface;
+
+/**
+ * Logs what happens to a task (T-402) and tells open Boards about it
+ * (T-404), whichever screen, API call or job made the change.
+ */
+class TaskObserver
+{
+    /** Fields whose old and new values are logged. */
+    private const FIELDS = ['title', 'type', 'priority', 'story_points', 'estimate_minutes', 'starts_on', 'due_on'];
+
+    public function __construct(private ActivityLog $log, private LiveUpdates $live) {}
+
+    public function created(Task $task): void
+    {
+        $this->log->task($task, ActivityLog::TASK_CREATED, ['parent_id' => $task->parent_id], $task->created_by);
+        $this->live->project($task->company_id, $task->project_id, 'task', $task->id);
+    }
+
+    public function updated(Task $task): void
+    {
+        $changes = $task->getChanges();
+        $this->live->project($task->company_id, $task->project_id, 'task', $task->id);
+
+        if (array_key_exists('status_id', $changes)) {
+            $names = TaskStatus::query()->withoutGlobalScopes()
+                ->whereKey([(int) $task->getOriginal('status_id'), $task->status_id])
+                ->pluck('name', 'id');
+
+            $this->log->task($task, ActivityLog::TASK_STATUS, [
+                'from' => $names[(int) $task->getOriginal('status_id')] ?? null,
+                'to' => $names[$task->status_id] ?? null,
+            ]);
+        }
+
+        foreach (self::FIELDS as $field) {
+            if (array_key_exists($field, $changes)) {
+                $this->log->task($task, ActivityLog::TASK_FIELD, [
+                    'field' => $field,
+                    'from' => $this->plain($task->getOriginal($field)),
+                    'to' => $this->plain($task->getAttribute($field)),
+                ]);
+            }
+        }
+
+        // A description can be long: the log says it changed, not how.
+        if (array_key_exists('description', $changes)) {
+            $this->log->task($task, ActivityLog::TASK_FIELD, ['field' => 'description']);
+        }
+    }
+
+    public function deleted(Task $task): void
+    {
+        $this->log->task($task, ActivityLog::TASK_DELETED);
+        $this->live->project($task->company_id, $task->project_id, 'task');
+    }
+
+    private function plain(mixed $value): string|int|null
+    {
+        return match (true) {
+            $value instanceof BackedEnum => $value->value,
+            $value instanceof DateTimeInterface => $value->format('Y-m-d'),
+            is_int($value), is_string($value) => $value,
+            default => null,
+        };
+    }
+}

@@ -2,10 +2,13 @@
 
 namespace App\Domain\Meetings\Notifications;
 
+use App\Domain\Collaboration\Notifications\WorkNotification;
+use App\Domain\Collaboration\Support\NotificationPreferences;
 use App\Domain\Meetings\Models\Meeting;
 use App\Domain\Meetings\Models\MeetingAttendee;
 use App\Domain\Meetings\Support\IcsCalendar;
 use App\Domain\Meetings\Support\MeetingMail;
+use App\Models\User;
 use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
@@ -29,11 +32,38 @@ class MeetingInvitation extends Notification
     ) {}
 
     /**
+     * By email always, with the calendar file. A new invitation also goes
+     * to the bell of a member who wants it (T-403), not to the organizer's.
+     *
      * @return list<string>
      */
     public function via(object $notifiable): array
     {
-        return ['mail'];
+        $inApp = ! $this->updated
+            && $notifiable instanceof User
+            && $notifiable->id !== $this->meeting->organizer_id
+            && app(NotificationPreferences::class)->inApp($notifiable, NotificationPreferences::MEETING);
+
+        return $inApp ? ['mail', 'database'] : ['mail'];
+    }
+
+    public function databaseType(object $notifiable): string
+    {
+        return WorkNotification::TYPES[NotificationPreferences::MEETING];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function toDatabase(object $notifiable): array
+    {
+        return [
+            'company_id' => $this->meeting->company_id,
+            'meeting_id' => $this->meeting->id,
+            'title' => $this->meeting->title,
+            'starts_at' => $this->meeting->starts_at->toIso8601String(),
+            'repeats' => count($this->series) > 1,
+        ];
     }
 
     public function toMail(object $notifiable): MailMessage

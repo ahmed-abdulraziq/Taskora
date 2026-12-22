@@ -5,6 +5,7 @@ use App\Domain\Chat\Enums\RoomVisibility;
 use App\Domain\Chat\Models\Conversation;
 use App\Domain\Chat\Models\Message;
 use App\Domain\Chat\Support\ChatRooms;
+use App\Domain\Collaboration\Models\Comment;
 use App\Domain\Companies\Enums\CompanyRole;
 use App\Domain\Companies\Models\Company;
 use App\Domain\Companies\Models\Department;
@@ -20,6 +21,7 @@ use App\Domain\TimeTracking\Models\TimeEntry;
 use App\Domain\TimeTracking\Models\Timesheet;
 use App\Http\Middleware\SetCurrentCompany;
 use App\Models\User;
+use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Routing\Route;
 use Illuminate\Support\Facades\Notification;
@@ -130,6 +132,21 @@ function isolationFixture(Company $company, User $owner, string $key): array
             'body' => 'Hello '.$key,
         ]);
 
+        $comment = Comment::query()->create([
+            'company_id' => $company->id,
+            'project_id' => $project->id,
+            'task_id' => $task->id,
+            'user_id' => $owner->id,
+            'body' => 'Comment '.$key,
+        ]);
+        $notification = DatabaseNotification::query()->create([
+            'id' => (string) Str::uuid(),
+            'type' => 'task.assigned',
+            'notifiable_type' => $owner->getMorphClass(),
+            'notifiable_id' => $owner->id,
+            'data' => ['company_id' => $company->id, 'task_id' => $task->id, 'project_key' => $key, 'number' => $task->number, 'title' => $task->title],
+        ]);
+
         $export = (string) Str::uuid();
         Storage::disk('local')->put('exports/'.$company->id.'/'.$export.'.zip', 'zip');
 
@@ -160,6 +177,8 @@ function isolationFixture(Company $company, User $owner, string $key): array
             'item' => $item->id,
             'conversation' => $conversation->id,
             'message' => $message->id,
+            'comment' => $comment->id,
+            'notification' => (string) $notification->getKey(),
         ];
     });
 }

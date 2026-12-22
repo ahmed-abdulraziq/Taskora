@@ -476,7 +476,10 @@
         "archivedNotice": "هذا المشروع مؤرشف. يمكن قراءة مهامه دون تعديلها.",
         "views": {
             "list": "قائمة",
-            "board": "لوحة"
+            "board": "لوحة",
+            "files": "الملفات",
+            "members": "الأعضاء",
+            "activity": "النشاط"
         },
         "settings": "الإعدادات",
         "settingsTitle": "إعدادات {{name}}",
@@ -542,7 +545,13 @@
             "database": "قاعدة بيانات",
             "megaphone": "مكبر صوت",
             "sparkles": "لمعة"
-        }
+        },
+        "filesEmpty": "لا توجد ملفات في هذا المشروع بعد. أرفقها بالمهام أو ارفعها في مكتبة الملفات.",
+        "openLibrary": "فتح في الملفات",
+        "filesLimit": "تظهر أحدث {{count}} ملفًا. مكتبة الملفات فيها كلها.",
+        "membersEmpty": "لا يوجد أعضاء بعد.",
+        "manageMembers": "إدارة الأعضاء",
+        "teamsLine": "الفرق: {{teams}}"
     },
     "colors": {
         "gray": "رمادي",
@@ -605,7 +614,6 @@
         "addBlocker": "إضافة مهمة معطِّلة",
         "pickBlocker": "اختر مهمة",
         "blocking": "تعطّل",
-        "commentsSoon": "التعليقات قادمة في تحديث لاحق.",
         "timeSoon": "تتبع الوقت قادم في المرحلة التالية.",
         "delete": "حذف المهمة",
         "confirmDelete": "حذف {{ref}} ومهامها الفرعية؟",
@@ -1154,5 +1162,91 @@
         "empty": "لم يُسجَّل شيء بعد.",
         "system": "النظام",
         "more": "تحميل المزيد"
+    },
+    "collaboration": {
+        "comments": {
+            "title": "التعليقات",
+            "empty": "لا توجد تعليقات بعد.",
+            "placeholder": "اكتب تعليقًا… اكتب @ للإشارة إلى شخص.",
+            "post": "تعليق",
+            "edit": "تعديل",
+            "delete": "حذف",
+            "confirmDelete": "حذف هذا التعليق؟",
+            "edited": "معدَّل",
+            "attach": "إرفاق ملفات",
+            "sendHint": "Ctrl+Enter للإرسال",
+            "deletedUser": "مستخدم محذوف",
+            "closed": "المشروع مؤرشف، لذلك التعليقات مغلقة.",
+            "discussion": "النقاش",
+            "discussionHelp": "ناقش المشروع ككل. تعليقات المهام تبقى مع مهامها."
+        },
+        "activity": {
+            "title": "النشاط",
+            "empty": "لم يحدث شيء هنا بعد.",
+            "older": "عرض الأقدم",
+            "newest": "العودة إلى الأحدث",
+            "someone": "شخص ما",
+            "taskCreated": "أنشأ المهمة",
+            "taskDeleted": "حذف {{ref}} «{{title}}»",
+            "status": "غيّر الحالة من {{from}} إلى {{to}}",
+            "renamed": "غيّر اسم المهمة إلى «{{to}}»",
+            "description": "عدّل الوصف",
+            "fieldSet": "حدّد {{field}}: {{to}}",
+            "fieldChanged": "غيّر {{field}} من {{from}} إلى {{to}}",
+            "fieldCleared": "أزال {{field}}",
+            "assigned": "أسند المهمة إلى {{people}}",
+            "unassigned": "ألغى إسناد المهمة إلى {{people}}",
+            "labelsAdded": "أضاف التصنيفات {{labels}}",
+            "labelsRemoved": "أزال التصنيفات {{labels}}",
+            "blockerAdded": "جعلها تنتظر {{ref}}",
+            "blockerRemoved": "أزال انتظارها لـ {{ref}}",
+            "commented": "علّق",
+            "projectRenamed": "غيّر اسم المشروع إلى «{{to}}»",
+            "projectArchived": "أرشف المشروع",
+            "projectRestored": "استعاد المشروع",
+            "memberAdded": "أضاف {{member}} بدور {{role}}",
+            "memberRemoved": "أزال {{member}} من المشروع",
+            "memberRole": "جعل دور {{member}} {{role}}",
+            "fields": {
+                "type": "النوع",
+                "priority": "الأولوية",
+                "story_points": "نقاط القصة",
+                "estimate_minutes": "التقدير",
+                "starts_on": "تاريخ البدء",
+                "due_on": "تاريخ التسليم",
+                "status": "الحالة"
+            }
+        },
+        "notifications": {
+            "title": "الإشعارات",
+            "open": "الإشعارات",
+            "openUnread": "الإشعارات، {{count}} غير مقروءة",
+            "empty": "لا جديد لديك.",
+            "markAllRead": "تحديد الكل كمقروء",
+            "seeAll": "عرض الكل",
+            "older": "عرض الأقدم",
+            "description": "ما حدث في مهامك واجتماعاتك في هذه الشركة.",
+            "someone": "شخص ما",
+            "lines": {
+                "assigned": "أسند {{by}} إليك المهمة {{ref}}",
+                "mentioned": "أشار {{by}} إليك في {{ref}}",
+                "dueSoon": "موعد تسليم {{ref}} {{date}}",
+                "meeting": "تمت دعوتك إلى اجتماع"
+            },
+            "settings": {
+                "title": "الإشعارات",
+                "description": "اختر ما يصلك من إشعارات، داخل التطبيق وبالبريد.",
+                "inApp": "داخل التطبيق",
+                "email": "بالبريد",
+                "emailHint": "يجمع البريد ما بقي غير مقروء بعد بضع دقائق في رسالة واحدة.",
+                "meetingEmail": "تصل الدعوات بالبريد دائمًا، مع ملف التقويم.",
+                "kinds": {
+                    "assigned": "عندما يسند إليّ أحد مهمة",
+                    "mentioned": "عندما يشير إليّ أحد في تعليق",
+                    "due_soon": "عندما يقترب موعد تسليم مهمة لي",
+                    "meeting": "عندما أُدعى إلى اجتماع"
+                }
+            }
+        }
     }
 }

@@ -1,6 +1,8 @@
 <?php
 
 use App\Domain\Chat\Actions\ChatHousekeeping;
+use App\Domain\Collaboration\Actions\RemindDueTasks;
+use App\Domain\Collaboration\Actions\SendNotificationDigests;
 use App\Domain\Companies\Jobs\ExportCompany;
 use App\Domain\Files\Actions\FileLifecycle;
 use App\Domain\Files\Support\FileStorage;
@@ -33,6 +35,14 @@ Artisan::command('files:prune', function (FileLifecycle $files) {
     $done = $files->prune();
     $this->info("Removed {$done['shares']} expired shares and {$done['purged']} items from the trash.");
 })->purpose('End expired file shares and empty trash older than 30 days');
+
+Artisan::command('notifications:digest', function (SendNotificationDigests $digests) {
+    $this->info('Sent '.$digests->handle().' notification emails.');
+})->purpose('Email each person what is still unread in their notifications, in one email');
+
+Artisan::command('tasks:remind-due', function (RemindDueTasks $remind) {
+    $this->info('Sent '.$remind->handle().' due date reminders.');
+})->purpose('Tell the people assigned to an open task that it is due soon');
 
 Artisan::command('meetings:remind', function (RemindMeetings $remind) {
     $this->info('Sent '.$remind->handle().' meeting reminders.');
@@ -197,6 +207,8 @@ if (config('taskora.health.heartbeats')) {
 }
 Schedule::command('model:prune', ['--model' => [SecurityEvent::class]])->dailyAt('02:30')->withoutOverlapping();
 Schedule::command('chat:digest')->everyFiveMinutes()->withoutOverlapping();
+Schedule::command('notifications:digest')->everyFiveMinutes()->withoutOverlapping();
+Schedule::command('tasks:remind-due')->hourly()->withoutOverlapping();
 Schedule::command('chat:prune')->dailyAt('03:30')->withoutOverlapping();
 Schedule::command('meetings:remind')->everyFiveMinutes()->withoutOverlapping();
 Schedule::command('files:prune')->dailyAt('03:00')->withoutOverlapping();

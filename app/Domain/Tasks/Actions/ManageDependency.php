@@ -2,6 +2,8 @@
 
 namespace App\Domain\Tasks\Actions;
 
+use App\Domain\Collaboration\Support\ActivityLog;
+use App\Domain\Projects\Models\Project;
 use App\Domain\Tasks\Models\Task;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -13,6 +15,8 @@ use Illuminate\Validation\ValidationException;
  */
 class ManageDependency
 {
+    public function __construct(private ActivityLog $log) {}
+
     public function add(Task $task, Task $blocker): void
     {
         if ($task->id === $blocker->id || $task->company_id !== $blocker->company_id) {
@@ -23,12 +27,28 @@ class ManageDependency
             throw ValidationException::withMessages(['depends_on_id' => __('tasks.errors.dependency_cycle')]);
         }
 
-        $task->blockers()->syncWithoutDetaching([$blocker->id]);
+        $changes = $task->blockers()->syncWithoutDetaching([$blocker->id]);
+
+        if ($changes['attached'] !== []) {
+            $this->log->task($task, ActivityLog::TASK_BLOCKER, ['added' => true, 'blocker' => $this->ref($blocker)]);
+        }
     }
 
     public function remove(Task $task, Task $blocker): void
     {
-        $task->blockers()->detach($blocker->id);
+        if ($task->blockers()->detach($blocker->id) > 0) {
+            $this->log->task($task, ActivityLog::TASK_BLOCKER, ['added' => false, 'blocker' => $this->ref($blocker)]);
+        }
+    }
+
+    /**
+     * The blocker's reference, read without loading its whole project.
+     */
+    private function ref(Task $blocker): string
+    {
+        $key = Project::query()->whereKey($blocker->project_id)->value('key');
+
+        return $key.'-'.$blocker->number;
     }
 
     /**

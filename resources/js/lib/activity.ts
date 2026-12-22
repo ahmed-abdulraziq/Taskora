@@ -1,0 +1,167 @@
+import type { TFunction } from 'i18next';
+import { formatMinutes } from '@/lib/duration';
+import type { ActivityItem } from '@/types';
+
+type Value = string | number | null | undefined;
+
+function str(value: unknown): string {
+    return typeof value === 'string' || typeof value === 'number'
+        ? String(value)
+        : '';
+}
+
+function list(value: unknown, locale: string): string {
+    return Array.isArray(value)
+        ? new Intl.ListFormat(locale, { type: 'conjunction' }).format(
+              value.map(str),
+          )
+        : '';
+}
+
+/**
+ * A task or project field's value as a person reads it: translated
+ * names for types, priorities and statuses, h:mm for estimates.
+ */
+function fieldValue(
+    t: TFunction,
+    field: string,
+    value: Value,
+    formatDate: (iso: string) => string,
+): string {
+    if (value === null || value === undefined || value === '') {
+        return '';
+    }
+
+    switch (field) {
+        case 'type':
+            return t(`tasks.types.${value}`);
+        case 'priority':
+            return t(`tasks.priorities.${value}`);
+        case 'status':
+            return t(`projects.statuses.${value}`);
+        case 'estimate_minutes':
+            return formatMinutes(Number(value));
+        case 'starts_on':
+        case 'due_on':
+            return formatDate(String(value));
+        default:
+            return String(value);
+    }
+}
+
+/**
+ * What an activity entry says, without the name of who did it: the
+ * interface puts the name first (T-402).
+ */
+export function activitySentence(
+    t: TFunction,
+    item: ActivityItem,
+    formatDate: (iso: string) => string,
+    locale: string,
+): string {
+    const p = item.properties;
+    const field = str(p.field);
+    const value = (v: unknown) => fieldValue(t, field, v as Value, formatDate);
+
+    switch (item.event) {
+        case 'task.created':
+            return t('collaboration.activity.taskCreated');
+        case 'task.deleted':
+            return t('collaboration.activity.taskDeleted', {
+                ref: item.task?.ref ?? '',
+                title: str(p.title),
+            });
+        case 'task.status':
+            return t('collaboration.activity.status', {
+                from: str(p.from),
+                to: str(p.to),
+            });
+        case 'task.field':
+        case 'project.field': {
+            if (field === 'title') {
+                return t('collaboration.activity.renamed', { to: str(p.to) });
+            }
+
+            if (field === 'name') {
+                return t('collaboration.activity.projectRenamed', {
+                    to: str(p.to),
+                });
+            }
+
+            if (field === 'description') {
+                return t('collaboration.activity.description');
+            }
+
+            if (field === 'archived') {
+                return p.to
+                    ? t('collaboration.activity.projectArchived')
+                    : t('collaboration.activity.projectRestored');
+            }
+
+            const label = t(`collaboration.activity.fields.${field}`);
+            const from = value(p.from);
+            const to = value(p.to);
+
+            if (to === '') {
+                return t('collaboration.activity.fieldCleared', {
+                    field: label,
+                });
+            }
+
+            return from === ''
+                ? t('collaboration.activity.fieldSet', { field: label, to })
+                : t('collaboration.activity.fieldChanged', {
+                      field: label,
+                      from,
+                      to,
+                  });
+        }
+        case 'task.assigned':
+            return t('collaboration.activity.assigned', {
+                people: list(p.users, locale),
+            });
+        case 'task.unassigned':
+            return t('collaboration.activity.unassigned', {
+                people: list(p.users, locale),
+            });
+        case 'task.labels':
+            return [
+                list(p.added, locale) &&
+                    t('collaboration.activity.labelsAdded', {
+                        labels: list(p.added, locale),
+                    }),
+                list(p.removed, locale) &&
+                    t('collaboration.activity.labelsRemoved', {
+                        labels: list(p.removed, locale),
+                    }),
+            ]
+                .filter(Boolean)
+                .join(' · ');
+        case 'task.blocker':
+            return p.added
+                ? t('collaboration.activity.blockerAdded', {
+                      ref: str(p.blocker),
+                  })
+                : t('collaboration.activity.blockerRemoved', {
+                      ref: str(p.blocker),
+                  });
+        case 'comment.created':
+            return t('collaboration.activity.commented');
+        case 'project.member_added':
+            return t('collaboration.activity.memberAdded', {
+                member: str(p.name),
+                role: t(`projects.roles.${str(p.role)}`),
+            });
+        case 'project.member_removed':
+            return t('collaboration.activity.memberRemoved', {
+                member: str(p.name),
+            });
+        case 'project.member_role':
+            return t('collaboration.activity.memberRole', {
+                member: str(p.name),
+                role: t(`projects.roles.${str(p.role)}`),
+            });
+        default:
+            return '';
+    }
+}

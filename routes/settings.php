@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Settings\ConnectedAccountsController;
 use App\Http\Controllers\Settings\DevicesController;
+use App\Http\Controllers\Settings\NotificationSettingsController;
 use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\SecurityController;
 use App\Http\Middleware\RequirePasswordIfSet;
@@ -31,6 +32,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('settings/devices', [DevicesController::class, 'edit'])->name('devices.edit');
     Route::delete('settings/devices', [DevicesController::class, 'destroyAll'])->name('devices.destroy-all');
     Route::delete('settings/devices/{token}', [DevicesController::class, 'destroy'])->whereNumber('token')->name('devices.destroy');
+
+    Route::get('settings/notifications', [NotificationSettingsController::class, 'edit'])->name('notification-settings.edit');
+    Route::put('settings/notifications', [NotificationSettingsController::class, 'update'])->name('notification-settings.update');
 
     Route::inertia('settings/appearance', 'settings/appearance')->name('appearance.edit');
 });

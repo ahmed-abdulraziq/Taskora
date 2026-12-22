@@ -30,7 +30,7 @@ class ExportCompanyData
     private const TABLES = [
         'company_user', 'departments', 'teams', 'invitations', 'projects', 'task_statuses', 'labels', 'tasks',
         'time_entries', 'timesheets', 'meeting_series', 'meetings', 'meeting_attendees', 'meeting_agenda_items',
-        'meeting_action_items', 'audit_logs',
+        'meeting_action_items', 'comments', 'activities', 'audit_logs',
     ];
 
     /** Link tables: [their key, the company table it points at]. */
@@ -41,6 +41,8 @@ class ExportCompanyData
         'task_user' => ['task_id', 'tasks'],
         'label_task' => ['task_id', 'tasks'],
         'task_dependencies' => ['task_id', 'tasks'],
+        'comment_mentions' => ['comment_id', 'comments'],
+        'comment_files' => ['comment_id', 'comments'],
     ];
 
     /** Columns never exported. */

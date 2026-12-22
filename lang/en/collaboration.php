@@ -1,0 +1,23 @@
+<?php
+
+return [
+    'someone' => 'Someone',
+    'preferences_saved' => 'Notification settings saved.',
+
+    'errors' => [
+        'empty' => 'Write something or attach a file.',
+    ],
+
+    'mail' => [
+        'subject' => '{1} You have :count new notification in Taskora|[2,*] You have :count new notifications in Taskora',
+        'intro' => 'Here’s what happened while you were away:',
+        'more' => 'And :count more.',
+        'open' => 'Open notifications',
+        'lines' => [
+            'task.assigned' => ':by assigned you to :ref: :title',
+            'comment.mentioned' => ':by mentioned you on :ref: :title',
+            'task.due_soon' => ':ref is due on :date: :title',
+            'meeting.invited' => 'You’re invited to :title',
+        ],
+    ],
+];

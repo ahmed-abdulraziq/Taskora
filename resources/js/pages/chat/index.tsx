@@ -147,7 +147,9 @@ function useLiveChat(companyId: number, userId: number, chatId: number | null) {
             );
 
         return () => {
-            echo.leave(mine);
+            // The bell listens on the same channel: stop listening here,
+            // without leaving it.
+            echo.private(mine).stopListening(UPDATE_EVENT, reload);
             echo.leave(presence);
         };
     }, [companyId, userId, reload]);

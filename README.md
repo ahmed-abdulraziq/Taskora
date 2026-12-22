@@ -54,7 +54,7 @@ This repository is the web app and the API for the future mobile app.
 - رابط تأكيد الإيميل بعد التسجيل بيتكتب في `storage/logs/laravel.log` لأن `MAIL_MAILER=log`. افتحه من هناك، أو غيّر إعدادات الإيميل في `.env`.
 - الاختبارات: `php artisan test` للـ backend و `npm test` للواجهة. وكل الفحوصات مرة واحدة: `composer ci:check`.
 - اختبارات المتصفح (Playwright): `npx playwright install chromium` مرة واحدة، وبعدين `npm run build` و `npm run e2e`. بتمشي المسار الأساسي بالعربي والإنجليزي على داتابيز لوحدها (`database/e2e.sqlite`) ومش بتلمس داتا التطوير.
-- تذكيرات الـ Timesheet وتنبيه التايمر اللي شغال أكتر من 12 ساعة وتذكير الاجتماعات قبلها بربع ساعة وملخص رسايل الشات بالإيميل بيشتغلوا من الـ scheduler. وانت بتطوّر شغّل `php artisan schedule:work` في Terminal لوحده. على السيرفر اعمل Task في Windows Task Scheduler (أو cron على Linux) يشغّل `php artisan schedule:run` كل دقيقة.
+- تذكيرات الـ Timesheet وتنبيه التايمر اللي شغال أكتر من 12 ساعة وتذكير الاجتماعات قبلها بربع ساعة وتذكير المهام اللي ميعادها قرّب وملخص رسايل الشات والإشعارات بالإيميل بيشتغلوا من الـ scheduler. وانت بتطوّر شغّل `php artisan schedule:work` في Terminal لوحده. على السيرفر اعمل Task في Windows Task Scheduler (أو cron على Linux) يشغّل `php artisan schedule:run` كل دقيقة.
 
 ## Project layout
 
@@ -292,6 +292,35 @@ unread.
   travel over the socket; the content always comes through the normal,
   access-checked pages.
 
+## Collaboration
+
+- **Comments.** Tasks (in the task drawer) and projects (the Activity
+  tab) have comments. Anyone who can see the project can comment, viewers
+  included; people who edit tasks can attach files, which are kept with
+  the task's or project's files. Typing `@` mentions someone on the
+  project. Authors edit and delete their own comments (an edited one says
+  so), project leads remove any, and an archived project's comments are
+  closed.
+- **Activity log.** Every change to a task (created, status, fields,
+  assignees, labels, blockers, comments, deleted) and to a project (name,
+  dates, archive, members) is recorded and shown as a sentence in the
+  reader's language: in the drawer for one task, and on the project's
+  Activity tab for all of them, 50 at a time.
+- **Notifications.** The bell at the top counts what's unread in the
+  current company: being assigned, being mentioned, a task of yours due
+  soon (`tasks:remind-due`, hourly; `TASKORA_DUE_SOON_DAYS`, default 1)
+  and meeting invitations. Settings > Notifications turns each kind on or
+  off, in the app and by email. Emails are one digest of what's still
+  unread after `TASKORA_NOTIFICATION_DIGEST_MINUTES` (default 10), sent
+  through the queue by `notifications:digest` every 5 minutes. A push
+  channel for the mobile app is prepared and off (`TASKORA_PUSH`).
+- **Project tabs.** List, Board, Files (the project's files and its
+  tasks' attachments together), Members and Activity, each at its own
+  address (`/projects/WEB/files` and so on).
+- **Live updates.** With Reverb running, the Board, the list, comments,
+  the activity log and the bell update without a reload. A project's
+  channel only lets in people who can see the project.
+
 ## Security
 
 - **Mobile sign-in.** `POST /api/v1/auth/token` needs a verified email
@@ -479,18 +508,18 @@ Company endpoints take the company's slug in `X-Company`.
 
 ## Scripts
 
-| Command                       | What it does                                                                                                       |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `composer dev`                | Laravel server, queue, logs and Vite together (outside Laragon)                                                    |
-| `npm run dev`                 | Vite dev server                                                                                                    |
-| `php artisan schedule:work`   | Runs the scheduler (timesheet reminders, long timer alerts, file trash cleanup, meeting reminders, expired tokens) |
-| `npm run build`               | Production build of the frontend                                                                                   |
-| `php artisan test`            | Pest + PHPUnit tests                                                                                               |
-| `npm test`                    | Vitest tests                                                                                                       |
-| `npm run e2e`                 | Playwright browser tests of the main path, in Arabic and English (build the frontend first)                        |
-| `npm run check`               | Format, lint (incl. the translation rule)                                                                          |
-| `npm run check:rtl`           | Physical left/right utility check                                                                                  |
-| `composer ci:check`           | Everything CI runs                                                                                                 |
-| `php artisan taskora:backup`  | Backs up the database and the stored files (daily in production)                                                   |
-| `php artisan taskora:restore` | Restores the newest backup, or the one named                                                                       |
-| `php artisan taskora:health`  | Checks the database, cache, files disk, heartbeats and the newest backup                                           |
+| Command                       | What it does                                                                                                                         |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `composer dev`                | Laravel server, queue, logs and Vite together (outside Laragon)                                                                      |
+| `npm run dev`                 | Vite dev server                                                                                                                      |
+| `php artisan schedule:work`   | Runs the scheduler (timesheet, meeting and due-date reminders, long timer alerts, email digests, file trash cleanup, expired tokens) |
+| `npm run build`               | Production build of the frontend                                                                                                     |
+| `php artisan test`            | Pest + PHPUnit tests                                                                                                                 |
+| `npm test`                    | Vitest tests                                                                                                                         |
+| `npm run e2e`                 | Playwright browser tests of the main path, in Arabic and English (build the frontend first)                                          |
+| `npm run check`               | Format, lint (incl. the translation rule)                                                                                            |
+| `npm run check:rtl`           | Physical left/right utility check                                                                                                    |
+| `composer ci:check`           | Everything CI runs                                                                                                                   |
+| `php artisan taskora:backup`  | Backs up the database and the stored files (daily in production)                                                                     |
+| `php artisan taskora:restore` | Restores the newest backup, or the one named                                                                                         |
+| `php artisan taskora:health`  | Checks the database, cache, files disk, heartbeats and the newest backup                                                             |

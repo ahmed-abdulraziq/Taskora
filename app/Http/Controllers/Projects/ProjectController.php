@@ -2,8 +2,11 @@
 
 namespace App\Http\Controllers\Projects;
 
+use App\Domain\Collaboration\Queries\ActivityFeed;
+use App\Domain\Collaboration\Queries\CommentThread;
 use App\Domain\Companies\Models\Company;
 use App\Domain\Companies\Models\Team;
+use App\Domain\Files\Queries\ProjectFiles;
 use App\Domain\Projects\Actions\ArchiveProject;
 use App\Domain\Projects\Actions\CreateProject;
 use App\Domain\Projects\Actions\DeleteProject;
@@ -60,21 +63,36 @@ class ProjectController extends Controller
     /**
      * One project's tasks, as a list or a board (T-113).
      */
+    /**
+     * The project page and its tabs (T-405): List, Board, Files, Members
+     * and Activity, each at its own address.
+     */
     public function show(Request $request, Company $company, Project $project, TaskDrawer $drawer): Response
     {
         Gate::authorize('view', $project);
 
-        $view = $request->routeIs('projects.board') ? 'board' : 'list';
+        $view = match (true) {
+            $request->routeIs('projects.board') => 'board',
+            $request->routeIs('projects.files') => 'files',
+            $request->routeIs('projects.members') => 'members',
+            $request->routeIs('projects.activity') => 'activity',
+            default => 'list',
+        };
         $project->load(['statuses', 'labels', 'members', 'teams']);
-
-        $tasks = $project->tasks()->topLevel()->withListData()->orderBy('position')->orderBy('id')->get();
+        $user = $request->user();
+        $before = $request->integer('before') ?: null;
 
         return Inertia::render('projects/show', [
             'project' => (new ProjectResource($project))->resolve(),
-            'tasks' => TaskResource::collection($tasks)->resolve(),
+            'tasks' => fn () => in_array($view, ['list', 'board'], true)
+                ? TaskResource::collection($project->tasks()->topLevel()->withListData()->orderBy('position')->orderBy('id')->get())->resolve()
+                : [],
             'view' => $view,
             'can' => $this->abilities($request, $project),
             'drawer' => fn () => $drawer->forRequest($request),
+            'files' => fn () => $view === 'files' ? app(ProjectFiles::class)->for($project, $user) : null,
+            'discussion' => fn () => $view === 'activity' ? app(CommentThread::class)->forProject($project, $user) : null,
+            'activity' => fn () => $view === 'activity' ? app(ActivityFeed::class)->forProject($project, $before) : null,
         ]);
     }
 
@@ -131,6 +149,7 @@ class ProjectController extends Controller
             'edit' => Gate::allows('editTasks', $project),
             'manage' => Gate::allows('update', $project),
             'delete' => Gate::allows('delete', $project),
+            'comment' => Gate::allows('comment', $project),
         ];
     }
 }

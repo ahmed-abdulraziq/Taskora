@@ -1,4 +1,5 @@
 import type { Auth } from '@/types/auth';
+import type { NotificationItem } from '@/types/collaboration';
 import type {
     CompanySummary,
     CurrentCompany,
@@ -27,6 +28,8 @@ declare module '@inertiajs/core' {
             timer: TimerState | null;
             approvals: ApprovalsBadge | null;
             chatUnread: number;
+            notificationsUnread: number;
+            notificationFeed?: NotificationItem[];
             [key: string]: unknown;
         };
     }

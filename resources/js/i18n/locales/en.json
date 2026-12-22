@@ -476,7 +476,10 @@
         "archivedNotice": "This project is archived. Its tasks can be read but not changed.",
         "views": {
             "list": "List",
-            "board": "Board"
+            "board": "Board",
+            "files": "Files",
+            "members": "Members",
+            "activity": "Activity"
         },
         "settings": "Settings",
         "settingsTitle": "{{name}} settings",
@@ -542,7 +545,13 @@
             "database": "Database",
             "megaphone": "Megaphone",
             "sparkles": "Sparkles"
-        }
+        },
+        "filesEmpty": "No files in this project yet. Attach them to tasks or upload them in the file library.",
+        "openLibrary": "Open in Files",
+        "filesLimit": "The newest {{count}} are shown. The file library has them all.",
+        "membersEmpty": "No members yet.",
+        "manageMembers": "Manage members",
+        "teamsLine": "Teams: {{teams}}"
     },
     "colors": {
         "gray": "Gray",
@@ -605,7 +614,6 @@
         "addBlocker": "Add blocker",
         "pickBlocker": "Choose a task",
         "blocking": "Blocking",
-        "commentsSoon": "Comments are coming in a later update.",
         "timeSoon": "Time tracking is coming in the next phase.",
         "delete": "Delete task",
         "confirmDelete": "Delete {{ref}} and its subtasks?",
@@ -1154,5 +1162,91 @@
         "empty": "Nothing has been recorded yet.",
         "system": "System",
         "more": "Load more"
+    },
+    "collaboration": {
+        "comments": {
+            "title": "Comments",
+            "empty": "No comments yet.",
+            "placeholder": "Write a comment… Type @ to mention someone.",
+            "post": "Comment",
+            "edit": "Edit",
+            "delete": "Delete",
+            "confirmDelete": "Delete this comment?",
+            "edited": "edited",
+            "attach": "Attach files",
+            "sendHint": "Ctrl+Enter to send",
+            "deletedUser": "Deleted user",
+            "closed": "The project is archived, so comments are closed.",
+            "discussion": "Discussion",
+            "discussionHelp": "Talk about the project as a whole. Comments on a task stay with the task."
+        },
+        "activity": {
+            "title": "Activity",
+            "empty": "Nothing has happened here yet.",
+            "older": "Show older",
+            "newest": "Back to newest",
+            "someone": "Someone",
+            "taskCreated": "created the task",
+            "taskDeleted": "deleted {{ref}} “{{title}}”",
+            "status": "changed the status from {{from}} to {{to}}",
+            "renamed": "renamed the task to “{{to}}”",
+            "description": "updated the description",
+            "fieldSet": "set the {{field}} to {{to}}",
+            "fieldChanged": "changed the {{field}} from {{from}} to {{to}}",
+            "fieldCleared": "removed the {{field}}",
+            "assigned": "assigned {{people}}",
+            "unassigned": "unassigned {{people}}",
+            "labelsAdded": "added the labels {{labels}}",
+            "labelsRemoved": "removed the labels {{labels}}",
+            "blockerAdded": "marked it as blocked by {{ref}}",
+            "blockerRemoved": "removed the blocker {{ref}}",
+            "commented": "commented",
+            "projectRenamed": "renamed the project to “{{to}}”",
+            "projectArchived": "archived the project",
+            "projectRestored": "restored the project",
+            "memberAdded": "added {{member}} as {{role}}",
+            "memberRemoved": "removed {{member}} from the project",
+            "memberRole": "made {{member}} a {{role}}",
+            "fields": {
+                "type": "type",
+                "priority": "priority",
+                "story_points": "story points",
+                "estimate_minutes": "estimate",
+                "starts_on": "start date",
+                "due_on": "due date",
+                "status": "status"
+            }
+        },
+        "notifications": {
+            "title": "Notifications",
+            "open": "Notifications",
+            "openUnread": "Notifications, {{count}} unread",
+            "empty": "You’re all caught up.",
+            "markAllRead": "Mark all as read",
+            "seeAll": "See all",
+            "older": "Show older",
+            "description": "What happened on your tasks and meetings in this company.",
+            "someone": "Someone",
+            "lines": {
+                "assigned": "{{by}} assigned you to {{ref}}",
+                "mentioned": "{{by}} mentioned you on {{ref}}",
+                "dueSoon": "{{ref}} is due {{date}}",
+                "meeting": "You’re invited to a meeting"
+            },
+            "settings": {
+                "title": "Notifications",
+                "description": "Choose what you hear about, in the app and by email.",
+                "inApp": "In the app",
+                "email": "By email",
+                "emailHint": "Emails gather what is still unread after a few minutes into one message.",
+                "meetingEmail": "Invitations always come by email, with the calendar file.",
+                "kinds": {
+                    "assigned": "Someone assigns me to a task",
+                    "mentioned": "Someone mentions me in a comment",
+                    "due_soon": "A task of mine is due soon",
+                    "meeting": "I’m invited to a meeting"
+                }
+            }
+        }
     }
 }

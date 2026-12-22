@@ -3,8 +3,8 @@ import { settled, translator, verificationLink } from './support/app';
 
 /**
  * The main path, once in each language (H13): sign up, verify the email,
- * make a company, a project and a task, time the task, log time on the
- * week's timesheet, and upload a file.
+ * make a company, a project and a task, time the task, comment on it,
+ * log time on the week's timesheet, and upload a file.
  */
 test('a new person gets from sign-up to tracked time and a file', async ({
     page,
@@ -86,6 +86,49 @@ test('a new person gets from sign-up to tracked time and a file', async ({
         await page.waitForTimeout(1_500);
         await stop.click();
         await expect(start).toBeVisible();
+        await page.keyboard.press('Escape');
+    });
+
+    await test.step('comment on the task', async () => {
+        const comment = `${t('collaboration.comments.title')} ${run}`;
+
+        await page
+            .getByRole('button', { name: /WEB-1\s*Write the copy/ })
+            .click();
+
+        const drawer = page.getByRole('dialog');
+        await drawer
+            .getByRole('textbox', {
+                name: t('collaboration.comments.placeholder'),
+            })
+            .fill(comment);
+        await drawer
+            .getByRole('button', {
+                name: t('collaboration.comments.post'),
+                exact: true,
+            })
+            .click();
+        await expect(drawer.getByText(comment)).toBeVisible();
+
+        await drawer
+            .getByRole('tab', { name: t('collaboration.activity.title') })
+            .click();
+        await expect(
+            drawer.getByText(t('collaboration.activity.commented')),
+        ).toBeVisible();
+        await page.keyboard.press('Escape');
+
+        await page.goto(`/${slug}/projects/WEB/activity`);
+        await expect(page.getByText(comment).first()).toBeVisible();
+
+        await page
+            .getByRole('button', {
+                name: t('collaboration.notifications.open'),
+            })
+            .click();
+        await expect(
+            page.getByText(t('collaboration.notifications.empty')),
+        ).toBeVisible();
         await page.keyboard.press('Escape');
     });
 

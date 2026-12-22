@@ -1,5 +1,14 @@
-import { Head, Link } from '@inertiajs/react';
-import { Archive, KanbanSquare, List, Plus, Settings } from 'lucide-react';
+import { Head, Link, router } from '@inertiajs/react';
+import {
+    Archive,
+    FolderOpen,
+    History,
+    KanbanSquare,
+    List,
+    Plus,
+    Settings,
+    Users,
+} from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { NativeSelect } from '@/components/native-select';
@@ -11,25 +20,60 @@ import {
 } from '@/components/projects/bits';
 import { NewTaskDialog } from '@/components/projects/new-task-dialog';
 import {
+    ProjectActivityTab,
+    ProjectFilesTab,
+    ProjectMembersTab,
+} from '@/components/projects/project-tabs';
+import {
     SortableTaskRows,
     TaskTableHead,
 } from '@/components/projects/project-list';
 import { TaskBoard } from '@/components/projects/task-board';
 import { TaskDrawer } from '@/components/projects/task-drawer';
 import { Button } from '@/components/ui/button';
+import { useProjectChanges } from '@/hooks/use-live-updates';
 import { cn } from '@/lib/utils';
 import { dashboard } from '@/routes';
-import { board, index, settings, show } from '@/routes/projects';
-import type { Project, Task, TaskDrawerData } from '@/types';
+import {
+    activity as activityTab,
+    board,
+    files as filesTab,
+    index,
+    members as membersTab,
+    settings,
+    show,
+} from '@/routes/projects';
+import type {
+    ActivityPage,
+    CommentItem,
+    FileItem,
+    Project,
+    Task,
+    TaskDrawerData,
+} from '@/types';
 import { TASK_TYPES } from '@/lib/task-options';
+
+type View = 'list' | 'board' | 'files' | 'members' | 'activity';
 
 type Props = {
     project: Project &
         Required<Pick<Project, 'statuses' | 'labels' | 'members'>>;
     tasks: Task[];
-    view: 'list' | 'board';
-    can: { edit: boolean; manage: boolean; delete: boolean };
+    view: View;
+    can: { edit: boolean; manage: boolean; delete: boolean; comment: boolean };
     drawer: TaskDrawerData | null;
+    files: { folder_id: number; files: FileItem[] } | null;
+    discussion: CommentItem[] | null;
+    activity: ActivityPage | null;
+};
+
+/** What each tab shows that others' changes can make stale. */
+const LIVE_PROPS: Record<View, string[]> = {
+    list: ['tasks', 'project'],
+    board: ['tasks', 'project'],
+    files: ['files', 'project'],
+    members: ['project'],
+    activity: ['discussion', 'activity', 'project'],
 };
 
 export default function ProjectShow({
@@ -38,6 +82,9 @@ export default function ProjectShow({
     view,
     can,
     drawer,
+    files,
+    discussion,
+    activity,
 }: Props) {
     const { t } = useTranslation();
     const [newTaskStatus, setNewTaskStatus] = useState<number | null>(null);
@@ -64,6 +111,21 @@ export default function ProjectShow({
         [tasks, assignee, label, type],
     );
 
+    // Others' changes show up without a reload (T-404): the tab's data,
+    // and the open task when it is the one that changed.
+    useProjectChanges(project.id, (change) => {
+        const openTask = drawer && !drawer.missing ? drawer.task.id : null;
+        const only = [...LIVE_PROPS[view]];
+
+        if (openTask !== null && change.task_ids.includes(openTask)) {
+            only.push('drawer');
+        }
+
+        router.reload({ only });
+    });
+
+    const tasksView = view === 'list' || view === 'board';
+
     const openNewTask = (statusId: number | null) => {
         setNewTaskStatus(statusId);
         setCreating(true);
@@ -79,6 +141,21 @@ export default function ProjectShow({
             key: 'board',
             icon: KanbanSquare,
             href: board({ project: project.key }),
+        },
+        {
+            key: 'files',
+            icon: FolderOpen,
+            href: filesTab({ project: project.key }),
+        },
+        {
+            key: 'members',
+            icon: Users,
+            href: membersTab({ project: project.key }),
+        },
+        {
+            key: 'activity',
+            icon: History,
+            href: activityTab({ project: project.key }),
         },
     ];
 
@@ -145,7 +222,7 @@ export default function ProjectShow({
                 )}
 
                 <div className="flex flex-wrap items-center gap-2 border-b pb-2">
-                    <nav className="me-auto flex gap-1 text-sm">
+                    <nav className="me-auto flex flex-wrap gap-1 text-sm">
                         {views.map((tab) => (
                             <Link
                                 key={tab.key}
@@ -163,50 +240,80 @@ export default function ProjectShow({
                             </Link>
                         ))}
                     </nav>
-                    <NativeSelect
-                        value={assignee}
-                        onChange={(e) => setAssignee(e.target.value)}
-                        aria-label={t('tasks.fields.assignees')}
-                        className="w-auto"
-                    >
-                        <option value="">{t('tasks.filters.anyone')}</option>
-                        {project.members.map((m) => (
-                            <option key={m.id} value={m.id}>
-                                {m.name}
-                            </option>
-                        ))}
-                    </NativeSelect>
-                    {project.labels.length > 0 && (
-                        <NativeSelect
-                            value={label}
-                            onChange={(e) => setLabel(e.target.value)}
-                            aria-label={t('tasks.fields.labels')}
-                            className="w-auto"
-                        >
-                            <option value="">
-                                {t('tasks.filters.anyLabel')}
-                            </option>
-                            {project.labels.map((l) => (
-                                <option key={l.id} value={l.id}>
-                                    {l.name}
+                    {tasksView && (
+                        <>
+                            <NativeSelect
+                                value={assignee}
+                                onChange={(e) => setAssignee(e.target.value)}
+                                aria-label={t('tasks.fields.assignees')}
+                                className="w-auto"
+                            >
+                                <option value="">
+                                    {t('tasks.filters.anyone')}
                                 </option>
-                            ))}
-                        </NativeSelect>
+                                {project.members.map((m) => (
+                                    <option key={m.id} value={m.id}>
+                                        {m.name}
+                                    </option>
+                                ))}
+                            </NativeSelect>
+                            {project.labels.length > 0 && (
+                                <NativeSelect
+                                    value={label}
+                                    onChange={(e) => setLabel(e.target.value)}
+                                    aria-label={t('tasks.fields.labels')}
+                                    className="w-auto"
+                                >
+                                    <option value="">
+                                        {t('tasks.filters.anyLabel')}
+                                    </option>
+                                    {project.labels.map((l) => (
+                                        <option key={l.id} value={l.id}>
+                                            {l.name}
+                                        </option>
+                                    ))}
+                                </NativeSelect>
+                            )}
+                            <NativeSelect
+                                value={type}
+                                onChange={(e) => setType(e.target.value)}
+                                aria-label={t('tasks.fields.type')}
+                                className="w-auto"
+                            >
+                                <option value="">
+                                    {t('tasks.filters.anyType')}
+                                </option>
+                                {TASK_TYPES.map((ty) => (
+                                    <option key={ty} value={ty}>
+                                        {t(`tasks.types.${ty}`)}
+                                    </option>
+                                ))}
+                            </NativeSelect>
+                        </>
                     )}
-                    <NativeSelect
-                        value={type}
-                        onChange={(e) => setType(e.target.value)}
-                        aria-label={t('tasks.fields.type')}
-                        className="w-auto"
-                    >
-                        <option value="">{t('tasks.filters.anyType')}</option>
-                        {TASK_TYPES.map((ty) => (
-                            <option key={ty} value={ty}>
-                                {t(`tasks.types.${ty}`)}
-                            </option>
-                        ))}
-                    </NativeSelect>
                 </div>
+
+                {view === 'files' && files && <ProjectFilesTab data={files} />}
+
+                {view === 'members' && (
+                    <ProjectMembersTab
+                        projectKey={project.key}
+                        members={project.members}
+                        teams={project.teams ?? []}
+                        canManage={can.manage}
+                    />
+                )}
+
+                {view === 'activity' && activity && (
+                    <ProjectActivityTab
+                        projectKey={project.key}
+                        archived={project.archived}
+                        canComment={can.comment}
+                        people={project.members}
+                        discussion={discussion ?? []}
+                        activity={activity}
+                    />
+                )}
 
                 {view === 'board' ? (
                     <>
@@ -223,7 +330,7 @@ export default function ProjectShow({
                             onAdd={openNewTask}
                         />
                     </>
-                ) : (
+                ) : view === 'list' ? (
                     <div className="overflow-x-auto rounded-2xl border bg-card">
                         <table className="w-full table-fixed text-sm">
                             <colgroup>
@@ -252,7 +359,7 @@ export default function ProjectShow({
                             </p>
                         )}
                     </div>
-                )}
+                ) : null}
             </div>
 
             <NewTaskDialog

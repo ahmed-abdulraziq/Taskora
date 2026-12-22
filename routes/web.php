@@ -4,6 +4,8 @@ use App\Domain\Companies\Support\CompanySlug;
 use App\Http\Controllers\Auth\SocialAuthController;
 use App\Http\Controllers\Chat\ChatController;
 use App\Http\Controllers\Chat\MessageController;
+use App\Http\Controllers\Collaboration\CommentController;
+use App\Http\Controllers\Collaboration\NotificationController;
 use App\Http\Controllers\Companies\AuditLogController;
 use App\Http\Controllers\Companies\CompanyController;
 use App\Http\Controllers\Companies\DashboardController;
@@ -145,6 +147,9 @@ Route::prefix('{company}')
         Route::post('projects', [ProjectController::class, 'store'])->name('projects.store');
         Route::get('projects/{project}', [ProjectController::class, 'show'])->name('projects.show');
         Route::get('projects/{project}/board', [ProjectController::class, 'show'])->name('projects.board');
+        Route::get('projects/{project}/files', [ProjectController::class, 'show'])->name('projects.files');
+        Route::get('projects/{project}/members', [ProjectController::class, 'show'])->name('projects.members');
+        Route::get('projects/{project}/activity', [ProjectController::class, 'show'])->name('projects.activity');
         Route::patch('projects/{project}', [ProjectController::class, 'update'])->name('projects.update');
         Route::delete('projects/{project}', [ProjectController::class, 'destroy'])->name('projects.destroy');
         Route::post('projects/{project}/archive', [ProjectController::class, 'archive'])->name('projects.archive');
@@ -175,6 +180,18 @@ Route::prefix('{company}')
         Route::delete('tasks/{task}/dependencies/{blocker}', [TaskController::class, 'removeDependency'])->name('tasks.dependencies.destroy');
 
         Route::get('my-tasks', MyTasksController::class)->name('my-tasks.index');
+
+        // Comments on tasks and projects (T-401).
+        Route::post('tasks/{task}/comments', [CommentController::class, 'storeForTask'])->name('tasks.comments.store');
+        Route::post('projects/{project}/comments', [CommentController::class, 'storeForProject'])->name('projects.comments.store');
+        Route::patch('comments/{comment}', [CommentController::class, 'update'])->name('comments.update');
+        Route::delete('comments/{comment}', [CommentController::class, 'destroy'])->name('comments.destroy');
+
+        // Notifications (T-403): the page, and the bell's actions.
+        Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
+        Route::post('notifications/read', [NotificationController::class, 'readAll'])->name('notifications.read-all');
+        Route::post('notifications/{notification}/open', [NotificationController::class, 'open'])
+            ->whereUuid('notification')->name('notifications.open');
 
         // Time tracking: the timer, entries, the weekly timesheet and its approval.
         Route::get('time-tracker', [TimeTrackerController::class, 'show'])->name('time.index');
