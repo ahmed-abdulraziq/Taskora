@@ -24,13 +24,7 @@ class DatabaseDump
 
     public function connection(): Connection
     {
-        $connection = DB::connection(config('taskora.backup.connection') ?: null);
-
-        if (! $connection instanceof Connection) {
-            throw new RuntimeException('Backups need a database connection.');
-        }
-
-        return $connection;
+        return DB::connection(config('taskora.backup.connection') ?: null);
     }
 
     public function driver(): string
