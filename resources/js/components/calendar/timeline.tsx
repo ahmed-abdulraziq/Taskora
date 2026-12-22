@@ -314,7 +314,7 @@ function WeekView({ data, showProject, onOpen, onAdd }: ViewProps) {
                             className={cn(
                                 'border-e last:border-e-0',
                                 !data.workWeek.includes(isoWeekday(day)) &&
-                                    'bg-muted/40',
+                                    'bg-muted',
                                 day === data.today && 'bg-primary/5',
                                 onAdd ? 'cursor-copy' : 'cursor-default',
                             )}
@@ -328,6 +328,7 @@ function WeekView({ data, showProject, onOpen, onAdd }: ViewProps) {
                         entry={entry}
                         time={entry.time}
                         showProject={showProject}
+                        people={entry.end - entry.start > 1 ? 3 : 1}
                         className="absolute h-7"
                         style={{
                             insetInlineStart: `calc(${(entry.start / days.length) * 100}% + 2px)`,
@@ -443,7 +444,8 @@ function DayView({ data, showProject, onOpen, onAdd }: ViewProps) {
                             key={entry.key}
                             entry={entry}
                             showProject={showProject}
-                            className="h-7 max-w-64"
+                            people={3}
+                            className="h-7 max-w-72"
                             onClick={() => onOpen(entry)}
                         />
                     ))}
@@ -500,6 +502,7 @@ function DayView({ data, showProject, onOpen, onAdd }: ViewProps) {
                         entry={entry}
                         time={entry.time}
                         showProject={showProject}
+                        detail="title"
                         className="absolute h-8"
                         style={{
                             insetInlineStart: `${at(entry.start)}%`,

@@ -182,7 +182,7 @@ export function MonthGrid({
                             className={cn(
                                 'flex min-w-0 flex-col gap-1 rounded-lg border p-1.5',
                                 tall ? 'min-h-64' : 'min-h-28',
-                                !workDay && 'bg-muted/40',
+                                !workDay && 'bg-muted',
                                 day.slice(0, 7) !== thisMonth &&
                                     !tall &&
                                     'opacity-50',
@@ -242,6 +242,7 @@ export function MonthGrid({
                                             entry={entry}
                                             time={entry.time}
                                             showProject
+                                            detail={tall ? 'full' : 'short'}
                                             className="h-6 w-full"
                                             draggable={movable(entry)}
                                             onDragStart={(e) => {

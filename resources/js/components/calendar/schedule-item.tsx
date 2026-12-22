@@ -1,6 +1,7 @@
 import { CalendarClock, CheckCircle2, Circle, Flag } from 'lucide-react';
 import type { CSSProperties, PointerEvent, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { PersonAvatar } from '@/components/projects/bits';
 import { COLORS } from '@/lib/colors';
 import { cn } from '@/lib/utils';
 import type { CalendarMeeting, CalendarMilestone, CalendarTask } from '@/types';
@@ -23,6 +24,8 @@ export function ScheduleItem({
     entry,
     time,
     showProject = false,
+    detail = 'full',
+    people = 0,
     className,
     style,
     onClick,
@@ -35,6 +38,14 @@ export function ScheduleItem({
     /** A meeting's time, already written for people. */
     time?: string;
     showProject?: boolean;
+    /**
+     * How much the chip says, for the room it has: everything; the time
+     * and title; or the title alone (the day's hour axis gives the time).
+     * The rest is in its tooltip.
+     */
+    detail?: 'full' | 'short' | 'title';
+    /** How many of a task's assignees to show, as avatars. */
+    people?: number;
     className?: string;
     style?: CSSProperties;
     onClick: () => void;
@@ -92,21 +103,39 @@ export function ScheduleItem({
             onDragStart={onDragStart}
         >
             <Icon className="size-3.5 shrink-0" aria-hidden="true" />
-            {time && <span className="shrink-0 tabular-nums">{time}</span>}
-            {entry.kind === 'task' && (
+            {time && detail !== 'title' && (
+                <span className="shrink-0 tabular-nums">{time}</span>
+            )}
+            {entry.kind === 'task' && detail === 'full' && (
                 <span className="shrink-0 font-medium tabular-nums">
                     {entry.item.ref}
                 </span>
             )}
-            {showProject && entry.kind !== 'task' && project && (
-                <span className="shrink-0 font-medium">{project.key}</span>
-            )}
+            {showProject &&
+                detail === 'full' &&
+                entry.kind !== 'task' &&
+                project && (
+                    <span className="shrink-0 font-medium">{project.key}</span>
+                )}
             <span
                 className={cn('min-w-0 truncate', done && 'line-through')}
                 dir="auto"
             >
                 {label}
             </span>
+            {people > 0 &&
+                entry.kind === 'task' &&
+                entry.item.assignees.length > 0 && (
+                    <span className="ms-auto flex shrink-0 items-center -space-x-1.5 ps-1 rtl:space-x-reverse">
+                        {entry.item.assignees.slice(0, people).map((person) => (
+                            <PersonAvatar
+                                key={person.id}
+                                person={person}
+                                className="size-5 ring-1"
+                            />
+                        ))}
+                    </span>
+                )}
             {children}
         </button>
     );
