@@ -4,6 +4,7 @@ use App\Domain\Companies\Support\CompanySlug;
 use App\Http\Controllers\Auth\SocialAuthController;
 use App\Http\Controllers\Chat\ChatController;
 use App\Http\Controllers\Chat\MessageController;
+use App\Http\Controllers\Companies\AuditLogController;
 use App\Http\Controllers\Companies\CompanyController;
 use App\Http\Controllers\Companies\DashboardController;
 use App\Http\Controllers\Companies\DepartmentController;
@@ -125,6 +126,9 @@ Route::prefix('{company}')
 
         Route::get('company', [CompanyController::class, 'edit'])->name('company.edit');
         Route::post('company', [CompanyController::class, 'update'])->name('company.update');
+
+        Route::get('audit', [AuditLogController::class, 'index'])->name('audit.index');
+        Route::get('audit/export', [AuditLogController::class, 'export'])->name('audit.export');
 
         // Teams and workload.
         Route::get('teams', [TeamController::class, 'index'])->name('teams.index');

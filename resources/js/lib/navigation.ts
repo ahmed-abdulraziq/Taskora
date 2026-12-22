@@ -7,6 +7,7 @@ import {
     ListChecks,
     MessagesSquare,
     Network,
+    ScrollText,
     Settings,
     Timer,
     UserCog,
@@ -15,6 +16,7 @@ import {
 } from 'lucide-react';
 import { dashboard } from '@/routes';
 import { index as approvals } from '@/routes/approvals';
+import { index as audit } from '@/routes/audit';
 import { index as calendar } from '@/routes/calendar';
 import { index as chat } from '@/routes/chat';
 import {
@@ -109,6 +111,12 @@ export function companyNavItems(company: CurrentCompany | null): NavItem[] {
             href: companySettings(),
             icon: Building2,
             permission: 'company.update',
+        },
+        {
+            title: 'nav.auditLog',
+            href: audit(),
+            icon: ScrollText,
+            permission: 'audit.view',
         },
     ];
 

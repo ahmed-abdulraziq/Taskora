@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domain\Identity\Enums\SecurityEventType;
+use App\Domain\Identity\Models\SecurityEvent;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Settings\DevicesController;
 use App\Http\Resources\V1\UserResource;
@@ -13,6 +15,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\Contracts\TwoFactorAuthenticationProvider;
 use Laravel\Fortify\Fortify;
+use Laravel\Sanctum\PersonalAccessToken;
 
 class AuthTokenController extends Controller
 {
@@ -38,6 +41,8 @@ class AuthTokenController extends Controller
         $user = User::where('email', $validated['email'])->first();
 
         if (! $user || ! $user->password || ! Hash::check($validated['password'], $user->password)) {
+            SecurityEvent::record(SecurityEventType::SignInFailed, $user, ['via' => 'api'], $validated['email']);
+
             throw ValidationException::withMessages([
                 'email' => __('auth.failed'),
             ]);
@@ -55,6 +60,7 @@ class AuthTokenController extends Controller
 
         $minutes = config('sanctum.expiration');
         $token = $user->createToken($validated['device_name'], ['*'], $minutes ? now()->addMinutes((int) $minutes) : null);
+        SecurityEvent::record(SecurityEventType::TokenCreated, $user, ['device' => $validated['device_name']]);
 
         return response()->json([
             'token' => $token->plainTextToken,
@@ -80,7 +86,9 @@ class AuthTokenController extends Controller
      */
     public function revoke(Request $request, int $token): Response
     {
-        $request->user()->tokens()->whereKey($token)->firstOrFail()->delete();
+        $found = $request->user()->tokens()->whereKey($token)->firstOrFail();
+        $found->delete();
+        SecurityEvent::record(SecurityEventType::TokenRevoked, $request->user(), ['device' => $found->name]);
 
         return response()->noContent();
     }
@@ -90,7 +98,12 @@ class AuthTokenController extends Controller
      */
     public function destroy(Request $request): Response
     {
-        $request->user()?->currentAccessToken()?->delete();
+        $token = $request->user()?->currentAccessToken();
+
+        if ($token instanceof PersonalAccessToken) {
+            $token->delete();
+            SecurityEvent::record(SecurityEventType::TokenRevoked, $request->user(), ['device' => $token->name]);
+        }
 
         return response()->noContent();
     }
@@ -116,12 +129,16 @@ class AuthTokenController extends Controller
                 return;
             }
 
+            SecurityEvent::record(SecurityEventType::SignInFailed, $user, ['via' => 'api', 'step' => 'two_factor']);
+
             throw ValidationException::withMessages(['code' => __('auth.two_factor_failed')]);
         }
 
         $match = collect($user->recoveryCodes())->first(fn (string $known) => hash_equals($known, (string) $recovery));
 
         if (! is_string($match)) {
+            SecurityEvent::record(SecurityEventType::SignInFailed, $user, ['via' => 'api', 'step' => 'two_factor']);
+
             throw ValidationException::withMessages(['recovery_code' => __('auth.two_factor_failed')]);
         }
 

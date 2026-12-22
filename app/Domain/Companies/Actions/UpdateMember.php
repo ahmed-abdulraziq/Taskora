@@ -3,6 +3,7 @@
 namespace App\Domain\Companies\Actions;
 
 use App\Domain\Companies\Enums\CompanyRole;
+use App\Domain\Companies\Models\AuditLog;
 use App\Domain\Companies\Models\Department;
 use App\Domain\Companies\Models\Membership;
 use Illuminate\Validation\ValidationException;
@@ -23,6 +24,7 @@ class UpdateMember
     public function handle(Membership $member, Membership $actor, array $data): Membership
     {
         $editingSelf = $member->is($actor);
+        $previousRole = null;
 
         if (! $editingSelf && ! $actor->role->outranks($member->role)) {
             throw ValidationException::withMessages(['role' => __('companies.errors.cannot_edit_member')]);
@@ -33,6 +35,7 @@ class UpdateMember
                 throw ValidationException::withMessages(['role' => __('companies.errors.role_not_allowed')]);
             }
 
+            $previousRole = $member->role;
             $member->role = $data['role'];
         }
 
@@ -55,6 +58,15 @@ class UpdateMember
         }
 
         $member->save();
+
+        if ($previousRole !== null) {
+            AuditLog::record($actor->user_id, 'member.role_changed', $member, [
+                'member' => $member->user->name,
+                'user_id' => $member->user_id,
+                'from' => $previousRole->value,
+                'to' => $member->role->value,
+            ]);
+        }
 
         return $member;
     }

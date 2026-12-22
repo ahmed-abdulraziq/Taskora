@@ -2,9 +2,11 @@
 
 namespace App\Domain\Projects\Actions;
 
+use App\Domain\Companies\Models\AuditLog;
 use App\Domain\Files\Actions\FileLifecycle;
 use App\Domain\Projects\Models\Project;
 use App\Domain\Tasks\Models\Task;
+use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -15,7 +17,7 @@ class DeleteProject
 {
     public function __construct(private FileLifecycle $files) {}
 
-    public function handle(Project $project): void
+    public function handle(Project $project, ?User $actor = null): void
     {
         $this->files->purgeRootOf($project);
 
@@ -25,5 +27,7 @@ class DeleteProject
             Task::withoutGlobalScopes()->where('project_id', $project->id)->delete();
             $project->delete();
         });
+
+        AuditLog::record($actor, 'project.deleted', $project, ['name' => $project->name, 'key' => $project->key]);
     }
 }

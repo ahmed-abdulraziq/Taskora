@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Files;
 
 use App\Domain\Companies\Enums\CompanyPermission;
+use App\Domain\Companies\Models\AuditLog;
 use App\Domain\Companies\Models\Company;
 use App\Domain\Companies\Support\CurrentCompany;
 use App\Domain\Files\Enums\FileAction;
@@ -106,7 +107,12 @@ class FileAdminController extends Controller
         $this->authorizeAdmin();
         $data = $request->validate(['external_sharing' => ['required', 'boolean']]);
 
-        FileSettings::setExternalSharing($company, (bool) $data['external_sharing']);
+        $on = (bool) $data['external_sharing'];
+
+        if ($on !== FileSettings::externalSharing($company)) {
+            FileSettings::setExternalSharing($company, $on);
+            AuditLog::record($request->user(), 'files.external_sharing', null, ['on' => $on]);
+        }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('files.settings_saved')]);
 

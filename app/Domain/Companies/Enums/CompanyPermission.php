@@ -36,4 +36,6 @@ enum CompanyPermission: string
     // Chat settings, archiving any public room and removing messages in public rooms.
     // Never reading direct messages or private rooms.
     case ManageChat = 'chat.manage';
+    // The audit log: role changes, removed members, deleted projects, shares (H10).
+    case ViewAuditLog = 'audit.view';
 }

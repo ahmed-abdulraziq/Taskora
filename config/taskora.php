@@ -51,6 +51,8 @@ return [
         // "*" when only the proxy (Cloudflare, nginx) can reach the app, or
         // a comma-separated list of proxy addresses.
         'trusted_proxies' => env('TRUSTED_PROXIES'),
+        // How long sign-ins and other account events are kept (H10).
+        'events_days' => (int) env('TASKORA_SECURITY_EVENTS_DAYS', 180),
     ],
 
     'invitations' => [

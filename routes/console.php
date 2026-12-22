@@ -2,6 +2,7 @@
 
 use App\Domain\Chat\Actions\ChatHousekeeping;
 use App\Domain\Files\Actions\FileLifecycle;
+use App\Domain\Identity\Models\SecurityEvent;
 use App\Domain\Meetings\Actions\RemindMeetings;
 use App\Domain\TimeTracking\Actions\NotifyLongRunningTimers;
 use App\Domain\TimeTracking\Actions\RemindTimesheets;
@@ -96,6 +97,7 @@ Artisan::command('taskora:perf {--companies=3 : How many companies to measure, f
 })->purpose('Time the main pages and count their queries (after LoadTestSeeder)');
 
 Schedule::command('sanctum:prune-expired --hours=24')->daily()->withoutOverlapping();
+Schedule::command('model:prune', ['--model' => [SecurityEvent::class]])->dailyAt('02:30')->withoutOverlapping();
 Schedule::command('chat:digest')->everyFiveMinutes()->withoutOverlapping();
 Schedule::command('chat:prune')->dailyAt('03:30')->withoutOverlapping();
 Schedule::command('meetings:remind')->everyFiveMinutes()->withoutOverlapping();

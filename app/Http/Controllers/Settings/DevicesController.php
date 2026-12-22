@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Settings;
 
+use App\Domain\Identity\Enums\SecurityEventType;
+use App\Domain\Identity\Models\SecurityEvent;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
@@ -25,7 +27,9 @@ class DevicesController extends Controller
 
     public function destroy(Request $request, int $token): RedirectResponse
     {
-        $request->user()->tokens()->whereKey($token)->firstOrFail()->delete();
+        $found = $request->user()->tokens()->whereKey($token)->firstOrFail();
+        $found->delete();
+        SecurityEvent::record(SecurityEventType::TokenRevoked, $request->user(), ['device' => $found->name]);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('identity.device_signed_out')]);
 
@@ -34,7 +38,9 @@ class DevicesController extends Controller
 
     public function destroyAll(Request $request): RedirectResponse
     {
-        $request->user()->tokens()->delete();
+        if ($request->user()->tokens()->delete() > 0) {
+            SecurityEvent::record(SecurityEventType::TokenRevoked, $request->user(), ['all' => true]);
+        }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('identity.devices_signed_out')]);
 

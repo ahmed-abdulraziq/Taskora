@@ -11,6 +11,7 @@ use App\Domain\Files\Models\File;
 use App\Domain\Files\Models\Folder;
 use App\Domain\Files\Policies\FileItemPolicy;
 use App\Domain\Files\Support\FileAccess;
+use App\Domain\Identity\Listeners\RecordSecurityEvents;
 use App\Domain\Identity\Socialite\MicrosoftProvider;
 use App\Domain\Meetings\Models\Meeting;
 use App\Domain\Meetings\Policies\MeetingPolicy;
@@ -98,6 +99,7 @@ class AppServiceProvider extends ServiceProvider
         }
 
         Event::listen(TaskChanged::class, UpdateProjectProgress::class);
+        Event::subscribe(RecordSecurityEvents::class);
 
         // Any change to a task, a project or a time entry makes the
         // company's cached dashboard numbers stale.

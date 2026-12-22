@@ -4,6 +4,7 @@ namespace App\Domain\Companies\Actions;
 
 use App\Domain\Chat\Support\ChatRooms;
 use App\Domain\Companies\Enums\CompanyRole;
+use App\Domain\Companies\Models\AuditLog;
 use App\Domain\Companies\Models\Membership;
 use App\Domain\Files\Actions\FileLifecycle;
 use Illuminate\Support\Facades\DB;
@@ -47,5 +48,11 @@ class RemoveMember
 
             $member->delete();
         });
+
+        AuditLog::record($actor->user_id, $leaving ? 'member.left' : 'member.removed', $member, [
+            'member' => $member->user->name,
+            'user_id' => $member->user_id,
+            'role' => $member->role->value,
+        ]);
     }
 }

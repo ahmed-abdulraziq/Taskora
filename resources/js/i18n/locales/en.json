@@ -68,7 +68,8 @@
         "approvals": "Approvals",
         "files": "Files",
         "meetings": "Meetings",
-        "chat": "Chat"
+        "chat": "Chat",
+        "auditLog": "Audit log"
     },
     "welcome": {
         "title": "Welcome",
@@ -375,7 +376,26 @@
     },
     "security": {
         "setPassword": "Set a password",
-        "setPasswordDescription": "You signed up with Google or Microsoft. Add a password to also sign in with your email."
+        "setPasswordDescription": "You signed up with Google or Microsoft. Add a password to also sign in with your email.",
+        "activity": {
+            "title": "Recent activity",
+            "description": "Sign-ins and changes to your account. If you don’t recognize one, change your password and sign out of your devices.",
+            "empty": "Nothing yet.",
+            "remembered": "remembered",
+            "twoFactorStep": "two-factor code",
+            "allDevices": "All devices",
+            "events": {
+                "signed_in": "Signed in",
+                "sign_in_failed": "Failed sign-in",
+                "locked_out": "Too many attempts",
+                "password_changed": "Password changed",
+                "password_reset": "Password reset by email",
+                "two_factor_enabled": "Two-factor turned on",
+                "two_factor_disabled": "Two-factor turned off",
+                "token_created": "Device signed in",
+                "token_revoked": "Device signed out"
+            }
+        }
     },
     "myTasks": {
         "title": "My Tasks",
@@ -1102,5 +1122,23 @@
         "writeTo": "Message {{name}}",
         "replyPlaceholder": "Reply…",
         "thread": "Thread"
+    },
+    "audit": {
+        "title": "Audit log",
+        "intro": "Who changed roles, removed people, handed over the company, deleted projects, shared files or changed chat rooms.",
+        "export": "Export CSV",
+        "person": "Person",
+        "everyone": "Everyone",
+        "action": "Action",
+        "allActions": "All actions",
+        "from": "From",
+        "to": "To",
+        "filter": "Filter",
+        "when": "When",
+        "details": "Details",
+        "ip": "IP",
+        "empty": "Nothing has been recorded yet.",
+        "system": "System",
+        "more": "Load more"
     }
 }

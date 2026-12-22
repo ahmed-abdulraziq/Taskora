@@ -1,6 +1,7 @@
 import { Form, Head } from '@inertiajs/react';
 import { useRef } from 'react';
 import SecurityController from '@/actions/App/Http/Controllers/Settings/SecurityController';
+import { useShortDate } from '@/components/files/use-short-date';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
@@ -13,10 +14,20 @@ import type { Props as ManageTwoFactorProps } from '@/components/manage-two-fact
 import ManageTwoFactor from '@/components/manage-two-factor';
 import { useTranslation } from 'react-i18next';
 
+type Activity = {
+    id: number;
+    event: string;
+    data: Record<string, unknown> | null;
+    ip: string | null;
+    device: string | null;
+    created_at: string | null;
+};
+
 // oxfmt-ignore
 type Props = {
     passwordRules: string;
     hasPassword: boolean;
+    activity: Activity[];
 } & ManagePasskeysProps &
     ManageTwoFactorProps;
 
@@ -153,7 +164,106 @@ export default function Security(props: Props) {
                 canManagePasskeys={props.canManagePasskeys}
                 passkeys={props.passkeys}
             />
+
+            <RecentActivity activity={props.activity} />
         </>
+    );
+}
+
+/**
+ * Sign-ins and changes to the account (H10), newest first, so someone
+ * can spot one that wasn't them.
+ */
+function RecentActivity({ activity }: { activity: Activity[] }) {
+    const { t } = useTranslation();
+    const when = useShortDate(true);
+
+    const note = (item: Activity): string | null => {
+        const data = item.data ?? {};
+
+        if (typeof data.device === 'string') {
+            return data.device;
+        }
+
+        if (data.all === true) {
+            return t('security.activity.allDevices');
+        }
+
+        if (data.step === 'two_factor') {
+            return t('security.activity.twoFactorStep');
+        }
+
+        if (data.remembered === true) {
+            return t('security.activity.remembered');
+        }
+
+        return null;
+    };
+
+    return (
+        <div className="space-y-6">
+            <Heading
+                variant="small"
+                title={t('security.activity.title')}
+                description={t('security.activity.description')}
+            />
+
+            {activity.length === 0 ? (
+                <p className="rounded-xl border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">
+                    {t('security.activity.empty')}
+                </p>
+            ) : (
+                <ul className="divide-y rounded-xl border">
+                    {activity.map((item) => {
+                        const failed =
+                            item.event === 'sign_in_failed' ||
+                            item.event === 'locked_out';
+                        const extra = note(item);
+                        const where = [item.device, item.ip]
+                            .filter(Boolean)
+                            .join(' · ');
+
+                        return (
+                            <li
+                                key={item.id}
+                                className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 text-sm"
+                            >
+                                <span
+                                    className={
+                                        failed
+                                            ? 'font-medium text-destructive'
+                                            : 'font-medium'
+                                    }
+                                >
+                                    {t(
+                                        `security.activity.events.${item.event}`,
+                                    )}
+                                </span>
+                                {extra && (
+                                    <span
+                                        className="text-muted-foreground"
+                                        dir="auto"
+                                    >
+                                        {extra}
+                                    </span>
+                                )}
+                                <span className="ms-auto text-xs text-muted-foreground">
+                                    {when(item.created_at)}
+                                </span>
+                                {where && (
+                                    <span
+                                        className="basis-full text-xs text-muted-foreground"
+                                        dir="ltr"
+                                    >
+                                        {where}
+                                    </span>
+                                )}
+                            </li>
+                        );
+                    })}
+                </ul>
+            )}
+        </div>
     );
 }
 

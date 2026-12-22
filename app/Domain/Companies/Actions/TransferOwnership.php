@@ -3,6 +3,7 @@
 namespace App\Domain\Companies\Actions;
 
 use App\Domain\Companies\Enums\CompanyRole;
+use App\Domain\Companies\Models\AuditLog;
 use App\Domain\Companies\Models\Membership;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -22,5 +23,11 @@ class TransferOwnership
             $to->forceFill(['role' => CompanyRole::Owner])->save();
             $from->forceFill(['role' => CompanyRole::Admin])->save();
         });
+
+        AuditLog::record($from->user_id, 'company.ownership_transferred', $to, [
+            'from' => $from->user->name,
+            'to' => $to->user->name,
+            'user_id' => $to->user_id,
+        ]);
     }
 }
