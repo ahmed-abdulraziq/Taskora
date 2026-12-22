@@ -42,7 +42,9 @@ class RemindDueTasks
         $tasks = Task::query()
             ->with(['project', 'assignees'])
             ->whereNull('completed_at')
-            ->whereBetween('due_on', [$today->toDateString(), $until->toDateString()])
+            // Compared as text so SQLite's stored times don't drop the last day.
+            ->where('due_on', '>=', $today->toDateString())
+            ->where('due_on', '<', $until->addDay()->toDateString())
             ->where(fn ($q) => $q->whereNull('due_reminded_on')->orWhereColumn('due_reminded_on', '!=', 'due_on'))
             ->whereHas('assignees')
             ->whereHas('project', fn ($q) => $q->whereNull('archived_at'))

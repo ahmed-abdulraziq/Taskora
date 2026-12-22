@@ -32,7 +32,7 @@ use Tests\TestCase;
 
 pest()->extend(TestCase::class)
     ->use(RefreshDatabase::class)
-    ->in('Feature/Api', 'Feature/Localization', 'Feature/Domain', 'Feature/Companies', 'Feature/Identity', 'Feature/Projects', 'Feature/Time', 'Feature/Files', 'Feature/Meetings', 'Feature/Security', 'Feature/Chat', 'Feature/Performance');
+    ->in('Feature/Api', 'Feature/Localization', 'Feature/Domain', 'Feature/Companies', 'Feature/Identity', 'Feature/Projects', 'Feature/Time', 'Feature/Files', 'Feature/Meetings', 'Feature/Security', 'Feature/Chat', 'Feature/Collaboration', 'Feature/Performance');
 
 /*
 |--------------------------------------------------------------------------
