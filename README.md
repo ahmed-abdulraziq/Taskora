@@ -54,7 +54,7 @@ This repository is the web app and the API for the future mobile app.
 - رابط تأكيد الإيميل بعد التسجيل بيتكتب في `storage/logs/laravel.log` لأن `MAIL_MAILER=log`. افتحه من هناك، أو غيّر إعدادات الإيميل في `.env`.
 - الاختبارات: `php artisan test` للـ backend و `npm test` للواجهة. وكل الفحوصات مرة واحدة: `composer ci:check`.
 - اختبارات المتصفح (Playwright): `npx playwright install chromium` مرة واحدة، وبعدين `npm run build` و `npm run e2e`. بتمشي المسار الأساسي بالعربي والإنجليزي على داتابيز لوحدها (`database/e2e.sqlite`) ومش بتلمس داتا التطوير.
-- تذكيرات الـ Timesheet وتنبيه التايمر اللي شغال أكتر من 12 ساعة وتذكير الاجتماعات قبلها بربع ساعة وتذكير المهام اللي ميعادها قرّب وملخص رسايل الشات والإشعارات بالإيميل بيشتغلوا من الـ scheduler. وانت بتطوّر شغّل `php artisan schedule:work` في Terminal لوحده. على السيرفر اعمل Task في Windows Task Scheduler (أو cron على Linux) يشغّل `php artisan schedule:run` كل دقيقة.
+- تذكيرات الـ Timesheet وتنبيه التايمر اللي شغال أكتر من 12 ساعة وتذكير الاجتماعات قبلها بربع ساعة وتذكير المهام اللي ميعادها قرّب وملخص رسايل الشات والإشعارات بالإيميل وقراءة الـ sprint اليومية للـ burndown بيشتغلوا من الـ scheduler. وانت بتطوّر شغّل `php artisan schedule:work` في Terminal لوحده. على السيرفر اعمل Task في Windows Task Scheduler (أو cron على Linux) يشغّل `php artisan schedule:run` كل دقيقة.
 
 ## Project layout
 
@@ -258,6 +258,32 @@ Pages: `/acme/meetings` (upcoming and past, by project) and
   the project's folder when it has one) that only its attendees can open.
 - **Reminders.** `meetings:remind` (every 5 minutes) emails attendees 15
   minutes before the start.
+
+## Sprints, backlog, burndown and velocity
+
+Each project has a **Backlog** tab (`/acme/projects/WEB/backlog`).
+
+- **Planning.** The project's Leads (and Owners and Admins) plan sprints
+  with a name, a goal and dates, two weeks by default. Anyone who edits
+  the project's tasks moves tasks between the backlog and sprints, by
+  dragging them or by ticking them and picking where they go; the task
+  drawer has a Sprint field too. Subtasks always go with their task.
+- **Running.** One sprint runs at a time. Starting it moves its start to
+  today and records what it took on. The **Board** then shows only that
+  sprint's tasks, with **All tasks** a click away, and a task added from
+  the Board joins the sprint.
+- **Completing.** Completing the running sprint moves its unfinished
+  tasks to a planned sprint of your choice or back to the backlog, and
+  records what it finished. A completed sprint can't be changed; only a
+  planned sprint can be deleted (its tasks return to the backlog).
+- **Burndown.** `sprints:snapshot` (hourly) records what's left of each
+  running sprint for the company's day, so the burndown is drawn from
+  those daily readings rather than today's state; only today is read
+  live. It counts story points, or tasks when the sprint has none, and
+  says how much was added after the start.
+- **Velocity.** What the last six completed sprints committed to and
+  finished, with the average. The dashboard's Project track card shows
+  it too: pick a project, then **Sprint velocity**.
 
 ## Calendar, timeline and milestones
 

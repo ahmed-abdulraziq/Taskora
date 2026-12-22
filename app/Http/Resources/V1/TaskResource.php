@@ -24,6 +24,7 @@ class TaskResource extends JsonResource
             'project_id' => $this->project_id,
             'parent_id' => $this->parent_id,
             'milestone_id' => $this->milestone_id,
+            'sprint_id' => $this->sprint_id,
             'status_id' => $this->status_id,
             'title' => $this->title,
             'description' => $this->description,

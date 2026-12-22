@@ -8,6 +8,7 @@ use App\Domain\Files\Actions\FileLifecycle;
 use App\Domain\Files\Support\FileStorage;
 use App\Domain\Identity\Models\SecurityEvent;
 use App\Domain\Meetings\Actions\RemindMeetings;
+use App\Domain\Sprints\Actions\SprintSnapshots;
 use App\Domain\TimeTracking\Actions\NotifyLongRunningTimers;
 use App\Domain\TimeTracking\Actions\RemindTimesheets;
 use App\Support\Backup\Backups;
@@ -43,6 +44,10 @@ Artisan::command('notifications:digest', function (SendNotificationDigests $dige
 Artisan::command('tasks:remind-due', function (RemindDueTasks $remind) {
     $this->info('Sent '.$remind->handle().' due date reminders.');
 })->purpose('Tell the people assigned to an open task that it is due soon');
+
+Artisan::command('sprints:snapshot', function (SprintSnapshots $snapshots) {
+    $this->info('Recorded '.$snapshots->handle().' running sprints.');
+})->purpose('Record what is left of each running sprint today, for its burndown');
 
 Artisan::command('meetings:remind', function (RemindMeetings $remind) {
     $this->info('Sent '.$remind->handle().' meeting reminders.');
@@ -209,6 +214,7 @@ Schedule::command('model:prune', ['--model' => [SecurityEvent::class]])->dailyAt
 Schedule::command('chat:digest')->everyFiveMinutes()->withoutOverlapping();
 Schedule::command('notifications:digest')->everyFiveMinutes()->withoutOverlapping();
 Schedule::command('tasks:remind-due')->hourly()->withoutOverlapping();
+Schedule::command('sprints:snapshot')->hourly()->withoutOverlapping();
 Schedule::command('chat:prune')->dailyAt('03:30')->withoutOverlapping();
 Schedule::command('meetings:remind')->everyFiveMinutes()->withoutOverlapping();
 Schedule::command('files:prune')->dailyAt('03:00')->withoutOverlapping();

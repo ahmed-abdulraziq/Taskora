@@ -94,6 +94,7 @@ class ProjectRules
             'status_id' => ['sometimes', 'nullable', 'integer'],
             'parent_id' => $partial ? ['prohibited'] : ['nullable', 'integer'],
             'milestone_id' => ['sometimes', 'nullable', 'integer'],
+            'sprint_id' => ['sometimes', 'nullable', 'integer'],
             'assignee_ids' => ['sometimes', 'nullable', 'array', 'max:20'],
             'assignee_ids.*' => ['integer'],
             'label_ids' => ['sometimes', 'nullable', 'array', 'max:20'],
@@ -112,6 +113,21 @@ class ProjectRules
             'name' => [$required, 'string', 'max:120'],
             'description' => ['sometimes', 'nullable', 'string', 'max:2000'],
             'due_on' => [$required, 'date'],
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function sprint(bool $partial = false): array
+    {
+        $required = $partial ? 'sometimes' : 'required';
+
+        return [
+            'name' => [$required, 'string', 'max:120'],
+            'goal' => ['sometimes', 'nullable', 'string', 'max:500'],
+            'starts_on' => [$required, 'date_format:Y-m-d'],
+            'ends_on' => [$required, 'date_format:Y-m-d', 'after_or_equal:starts_on'],
         ];
     }
 

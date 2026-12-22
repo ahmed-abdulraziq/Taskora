@@ -31,6 +31,7 @@ export function NewTaskDialog({
     statusId,
     dueOn,
     projectKey,
+    sprintId,
 }: {
     open: boolean;
     onOpenChange: (open: boolean) => void;
@@ -41,6 +42,8 @@ export function NewTaskDialog({
     dueOn?: string;
     /** The project to start with, when there are several. */
     projectKey?: string;
+    /** The sprint it goes in, as when adding from a sprint's Board. */
+    sprintId?: number | null;
 }) {
     const { t } = useTranslation();
     const form = useForm({
@@ -73,6 +76,7 @@ export function NewTaskDialog({
             priority: data.priority,
             due_on: data.due_on || null,
             ...(data.status_id ? { status_id: Number(data.status_id) } : {}),
+            ...(sprintId ? { sprint_id: sprintId } : {}),
         }));
         form.post(store.url({ project: form.data.project }), {
             preserveScroll: true,

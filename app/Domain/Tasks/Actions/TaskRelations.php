@@ -44,6 +44,19 @@ class TaskRelations
     }
 
     /**
+     * A sprint must be a planned or running one of the task's own project,
+     * or none (the backlog). Completed sprints are history.
+     */
+    public function sprintId(Project $project, ?int $sprintId): ?int
+    {
+        if ($sprintId !== null && ! $project->sprints()->open()->whereKey($sprintId)->exists()) {
+            throw ValidationException::withMessages(['sprint_id' => __('tasks.errors.unknown_sprint')]);
+        }
+
+        return $sprintId;
+    }
+
+    /**
      * Assignees must be active company members. Someone assigned who isn't
      * in the project yet joins it (Guests as Viewers).
      *

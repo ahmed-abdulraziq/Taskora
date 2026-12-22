@@ -28,11 +28,23 @@ class UpdateTask
             $task->milestone_id = $this->relations->milestoneId($task->project, $data['milestone_id'] === null ? null : (int) $data['milestone_id']);
         }
 
+        $sprintMoved = false;
+
+        if (array_key_exists('sprint_id', $data)) {
+            $task->sprint_id = $this->relations->sprintId($task->project, $data['sprint_id'] === null ? null : (int) $data['sprint_id']);
+            $sprintMoved = $task->isDirty('sprint_id');
+        }
+
         if (array_key_exists('status_id', $data) && $data['status_id'] !== null) {
             $task->status_id = $this->relations->statusId($task->project, (int) $data['status_id']);
         }
 
         $task->save();
+
+        // A task's subtasks go with it into a sprint or back to the backlog.
+        if ($sprintMoved && $task->parent_id === null) {
+            Task::query()->where('parent_id', $task->id)->update(['sprint_id' => $task->sprint_id]);
+        }
 
         if (array_key_exists('assignee_ids', $data)) {
             $this->relations->syncAssignees($task, array_map('intval', (array) $data['assignee_ids']));

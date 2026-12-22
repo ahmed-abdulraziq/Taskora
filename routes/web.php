@@ -28,6 +28,7 @@ use App\Http\Controllers\Projects\MilestoneController;
 use App\Http\Controllers\Projects\MyTasksController;
 use App\Http\Controllers\Projects\ProjectController;
 use App\Http\Controllers\Projects\ProjectSettingsController;
+use App\Http\Controllers\Projects\SprintController;
 use App\Http\Controllers\Projects\TaskController;
 use App\Http\Controllers\Time\ApprovalController;
 use App\Http\Controllers\Time\TimeEntryController;
@@ -153,6 +154,7 @@ Route::prefix('{company}')
         Route::get('projects/{project}/members', [ProjectController::class, 'show'])->name('projects.members');
         Route::get('projects/{project}/activity', [ProjectController::class, 'show'])->name('projects.activity');
         Route::get('projects/{project}/timeline', [ProjectController::class, 'show'])->name('projects.timeline');
+        Route::get('projects/{project}/backlog', [ProjectController::class, 'show'])->name('projects.backlog');
         Route::patch('projects/{project}', [ProjectController::class, 'update'])->name('projects.update');
         Route::delete('projects/{project}', [ProjectController::class, 'destroy'])->name('projects.destroy');
         Route::post('projects/{project}/archive', [ProjectController::class, 'archive'])->name('projects.archive');
@@ -176,6 +178,14 @@ Route::prefix('{company}')
         Route::post('projects/{project}/milestones', [MilestoneController::class, 'store'])->name('projects.milestones.store');
         Route::patch('projects/{project}/milestones/{milestone}', [MilestoneController::class, 'update'])->name('projects.milestones.update');
         Route::delete('projects/{project}/milestones/{milestone}', [MilestoneController::class, 'destroy'])->name('projects.milestones.destroy');
+
+        // Sprints and the backlog (T-501).
+        Route::post('projects/{project}/sprints', [SprintController::class, 'store'])->name('projects.sprints.store');
+        Route::patch('projects/{project}/sprints/{sprint}', [SprintController::class, 'update'])->name('projects.sprints.update');
+        Route::delete('projects/{project}/sprints/{sprint}', [SprintController::class, 'destroy'])->name('projects.sprints.destroy');
+        Route::post('projects/{project}/sprints/{sprint}/start', [SprintController::class, 'start'])->name('projects.sprints.start');
+        Route::post('projects/{project}/sprints/{sprint}/complete', [SprintController::class, 'complete'])->name('projects.sprints.complete');
+        Route::post('projects/{project}/backlog/move', [SprintController::class, 'moveTasks'])->name('projects.backlog.move');
 
         // Tasks.
         Route::post('projects/{project}/tasks', [TaskController::class, 'store'])->name('tasks.store');

@@ -215,12 +215,15 @@ export function TaskBoard({
     tasks,
     canEdit,
     filtered,
+    sprintId = null,
     onAdd,
 }: {
     statuses: TaskStatus[];
     tasks: Task[];
     canEdit: boolean;
     filtered: boolean;
+    /** The sprint the board shows, when it shows one (T-501). */
+    sprintId?: number | null;
     onAdd?: (statusId: number) => void;
 }) {
     const [columns, setColumns] = useState<Columns>(() =>
@@ -334,7 +337,11 @@ export function TaskBoard({
 
         router.post(
             move.url({ task: Number(a.id) }),
-            { status_id: to, index },
+            {
+                status_id: to,
+                index,
+                ...(sprintId ? { sprint_id: sprintId } : {}),
+            },
             { preserveScroll: true, preserveState: true },
         );
     };

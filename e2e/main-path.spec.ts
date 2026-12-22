@@ -4,8 +4,8 @@ import { settled, translator, verificationLink } from './support/app';
 /**
  * The main path, once in each language (H13): sign up, verify the email,
  * make a company, a project and a task, time the task, comment on it,
- * plan a milestone and find it on the calendar, log time on the week's
- * timesheet, and upload a file.
+ * run it in a sprint, plan a milestone and find it on the calendar, log
+ * time on the week's timesheet, and upload a file.
  */
 test('a new person gets from sign-up to tracked time and a file', async ({
     page,
@@ -131,6 +131,40 @@ test('a new person gets from sign-up to tracked time and a file', async ({
             page.getByText(t('collaboration.notifications.empty')),
         ).toBeVisible();
         await page.keyboard.press('Escape');
+    });
+
+    await test.step('plan a sprint, fill it and run it on the board', async () => {
+        const sprint = t('sprints.defaultName', { number: '1' });
+
+        await page.goto(`/${slug}/projects/WEB/backlog`);
+        await page.getByRole('button', { name: t('sprints.plan') }).click();
+        const dialog = page.getByRole('dialog');
+        await expect(dialog.locator('#sprint-name')).toHaveValue(sprint);
+        await dialog.getByRole('button', { name: t('sprints.create') }).click();
+        await expect(dialog).toBeHidden();
+
+        await page
+            .getByRole('checkbox', {
+                name: t('sprints.select', { ref: 'WEB-1' }),
+            })
+            .click();
+        await page
+            .getByRole('combobox', { name: t('sprints.moveTo') })
+            .selectOption({ label: sprint });
+        await expect(page.getByText(t('sprints.emptyBacklog'))).toBeVisible();
+
+        await page.getByRole('button', { name: t('sprints.start') }).click();
+        await page
+            .getByRole('dialog')
+            .getByRole('button', { name: t('sprints.start') })
+            .click();
+        await expect(page.getByText(t('sprints.running'))).toBeVisible();
+
+        await page.goto(`/${slug}/projects/WEB/board`);
+        await expect(
+            page.getByRole('link', { name: t('sprints.thisSprint') }),
+        ).toBeVisible();
+        await expect(page.getByText('Write the copy')).toBeVisible();
     });
 
     await test.step('plan a milestone and find it on the calendar', async () => {
