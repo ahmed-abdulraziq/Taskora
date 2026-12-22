@@ -53,6 +53,7 @@ This repository is the web app and the API for the future mobile app.
 
 - رابط تأكيد الإيميل بعد التسجيل بيتكتب في `storage/logs/laravel.log` لأن `MAIL_MAILER=log`. افتحه من هناك، أو غيّر إعدادات الإيميل في `.env`.
 - الاختبارات: `php artisan test` للـ backend و `npm test` للواجهة. وكل الفحوصات مرة واحدة: `composer ci:check`.
+- اختبارات المتصفح (Playwright): `npx playwright install chromium` مرة واحدة، وبعدين `npm run build` و `npm run e2e`. بتمشي المسار الأساسي بالعربي والإنجليزي على داتابيز لوحدها (`database/e2e.sqlite`) ومش بتلمس داتا التطوير.
 - تذكيرات الـ Timesheet وتنبيه التايمر اللي شغال أكتر من 12 ساعة وتذكير الاجتماعات قبلها بربع ساعة وملخص رسايل الشات بالإيميل بيشتغلوا من الـ scheduler. وانت بتطوّر شغّل `php artisan schedule:work` في Terminal لوحده. على السيرفر اعمل Task في Windows Task Scheduler (أو cron على Linux) يشغّل `php artisan schedule:run` كل دقيقة.
 
 ## Project layout
@@ -486,6 +487,7 @@ Company endpoints take the company's slug in `X-Company`.
 | `npm run build`               | Production build of the frontend                                                                                   |
 | `php artisan test`            | Pest + PHPUnit tests                                                                                               |
 | `npm test`                    | Vitest tests                                                                                                       |
+| `npm run e2e`                 | Playwright browser tests of the main path, in Arabic and English (build the frontend first)                        |
 | `npm run check`               | Format, lint (incl. the translation rule)                                                                          |
 | `npm run check:rtl`           | Physical left/right utility check                                                                                  |
 | `composer ci:check`           | Everything CI runs                                                                                                 |
