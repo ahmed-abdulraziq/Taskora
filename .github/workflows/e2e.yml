@@ -47,12 +47,17 @@ jobs:
       - name: Setup Application
         run: composer setup
 
+      # Only the browser: the runner already has the libraries it needs.
+      # --with-deps only added fonts, and once spent 20 minutes fetching
+      # them from a slow apt mirror.
       - name: Install Chromium
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install chromium
+        timeout-minutes: 5
 
       # The tests start the app themselves, on their own database.
       - name: Run browser tests
         run: npm run e2e
+        timeout-minutes: 10
 
       - name: Keep the report and the app's log
         if: failure()
