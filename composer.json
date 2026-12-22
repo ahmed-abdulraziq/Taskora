@@ -66,11 +66,14 @@
         ],
         "ci:check": [
             "Composer\\Config::disableProcessTimeout",
+            "@check:frontend",
+            "@test"
+        ],
+        "check:frontend": [
             "npm run check",
             "npm run check:rtl",
             "npm run types:check",
-            "npm test",
-            "@test"
+            "npm test"
         ],
         "types:check": [
             "phpstan analyse"
@@ -80,6 +83,14 @@
             "@lint:check",
             "@types:check",
             "@php artisan test"
+        ],
+        "test:coverage": [
+            "Composer\\Config::disableProcessTimeout",
+            "@php artisan config:clear --ansi",
+            "@lint:check",
+            "@types:check",
+            "@php artisan test --coverage-clover=build/coverage/clover.xml",
+            "@php scripts/coverage-check.php build/coverage/clover.xml app/Domain 80"
         ],
         "post-autoload-dump": [
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",

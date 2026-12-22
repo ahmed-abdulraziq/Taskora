@@ -78,6 +78,7 @@ class DashboardStats
     public function overall(array $projectIds): array
     {
         $rows = DB::table('tasks')
+            ->where('tasks.company_id', $this->current->id())
             ->join('task_statuses', 'task_statuses.id', '=', 'tasks.status_id')
             ->whereIn('tasks.project_id', $projectIds ?: [0])
             ->whereNull('tasks.parent_id')

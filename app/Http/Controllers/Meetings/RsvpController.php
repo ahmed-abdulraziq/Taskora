@@ -2,8 +2,11 @@
 
 namespace App\Http\Controllers\Meetings;
 
+use App\Domain\Companies\Support\CompanyScope;
+use App\Domain\Companies\Support\CurrentCompany;
 use App\Domain\Meetings\Actions\RespondToMeeting;
 use App\Domain\Meetings\Enums\AttendeeResponse;
+use App\Domain\Meetings\Models\Meeting;
 use App\Domain\Meetings\Models\MeetingAttendee;
 use App\Domain\Meetings\Support\MeetingMail;
 use App\Http\Controllers\Controller;
@@ -20,31 +23,48 @@ use Inertia\Response;
  */
 class RsvpController extends Controller
 {
-    public function show(Request $request, MeetingAttendee $attendee, string $response, MeetingMail $mail): Response
+    public function show(Request $request, int $attendee, string $response, MeetingMail $mail): Response
     {
-        $meeting = $attendee->meeting()->withoutGlobalScopes()->with(['company', 'organizer'])->firstOrFail();
+        [$row, $meeting] = $this->find($attendee);
         $answer = AttendeeResponse::tryFrom($response);
         abort_unless($answer && $answer !== AttendeeResponse::Pending, 404);
 
-        app()->setLocale($attendee->user->locale ?? ($meeting->company->locale ?: app()->getLocale()));
+        app()->setLocale($row->user->locale ?? ($meeting->company->locale ?: app()->getLocale()));
 
         return Inertia::render('meetings/rsvp', [
             'meeting' => [...$mail->params($meeting), 'cancelled' => $meeting->isCancelled(), 'company' => $meeting->company->name],
             'response' => $answer->value,
-            'current' => $attendee->response->value,
+            'current' => $row->response->value,
             'series' => $request->boolean('series') && $meeting->series_id !== null,
             'action' => $request->fullUrl(),
         ]);
     }
 
-    public function store(Request $request, MeetingAttendee $attendee, string $response, RespondToMeeting $respond): RedirectResponse
+    public function store(Request $request, int $attendee, string $response, RespondToMeeting $respond, CurrentCompany $current): RedirectResponse
     {
+        [$row, $meeting] = $this->find($attendee);
         $answer = AttendeeResponse::tryFrom($response);
         abort_unless($answer && $answer !== AttendeeResponse::Pending, 404);
-        $attendee->setRelation('meeting', $attendee->meeting()->withoutGlobalScopes()->firstOrFail());
 
-        $respond->handle($attendee, $answer, $request->boolean('series'));
+        // The answer may cover the rest of a series: look that up inside
+        // the meeting's company.
+        $current->runAs($meeting->company, fn () => $respond->handle($row, $answer, $request->boolean('series')));
 
         return back();
+    }
+
+    /**
+     * The link has no company in it, and the signature vouches for the id,
+     * so the attendee is looked up outside the company scope (H7).
+     *
+     * @return array{0: MeetingAttendee, 1: Meeting}
+     */
+    private function find(int $id): array
+    {
+        $attendee = MeetingAttendee::query()->withoutGlobalScope(CompanyScope::class)->findOrFail($id);
+        $meeting = $attendee->meeting()->withoutGlobalScope(CompanyScope::class)->with(['company', 'organizer'])->firstOrFail();
+        $attendee->setRelation('meeting', $meeting);
+
+        return [$attendee, $meeting];
     }
 }

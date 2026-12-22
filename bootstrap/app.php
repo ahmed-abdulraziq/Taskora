@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\CloseCompanyScope;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\SecurityHeaders;
@@ -26,6 +27,8 @@ return Application::configure(basePath: dirname(__DIR__))
         // up inside the current company.
         $middleware->prependToPriorityList(SubstituteBindings::class, SetCurrentCompany::class);
 
+        // Every request starts with company-owned reads closed (H7).
+        $middleware->prepend(CloseCompanyScope::class);
         $middleware->append(SecurityHeaders::class);
 
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state', 'locale']);

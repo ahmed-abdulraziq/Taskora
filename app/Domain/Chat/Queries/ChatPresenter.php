@@ -12,6 +12,7 @@ use App\Domain\Chat\Support\ChatAccess;
 use App\Domain\Companies\Enums\CompanyRole;
 use App\Domain\Companies\Enums\MemberStatus;
 use App\Domain\Companies\Models\Company;
+use App\Domain\Companies\Support\CurrentCompany;
 use App\Domain\Files\Models\File;
 use App\Domain\Files\Queries\FileBrowser;
 use App\Domain\Files\Support\FileAccess;
@@ -41,6 +42,7 @@ class ChatPresenter
         private ProjectAccess $projects,
         private FileAccess $fileAccess,
         private FileBrowser $files,
+        private CurrentCompany $current,
     ) {}
 
     /**
@@ -302,6 +304,7 @@ class ChatPresenter
         }
 
         return DB::table('messages')
+            ->where('messages.company_id', $this->current->id())
             ->leftJoin('conversation_members', function ($join) use ($user) {
                 $join->on('conversation_members.conversation_id', '=', 'messages.conversation_id')
                     ->where('conversation_members.user_id', '=', $user->id);
