@@ -122,7 +122,9 @@ test('a new person gets from sign-up to tracked time and a file', async ({
         await expect(page.getByText(comment).first()).toBeVisible();
 
         await page
-            .getByRole('button', { name: t('collaboration.notifications.open') })
+            .getByRole('button', {
+                name: t('collaboration.notifications.open'),
+            })
             .click();
         await expect(
             page.getByText(t('collaboration.notifications.empty')),
