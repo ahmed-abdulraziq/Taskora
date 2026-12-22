@@ -105,7 +105,7 @@ class SprintController extends Controller
             return back()->withErrors(['sprint_id' => __('tasks.errors.unknown_sprint')]);
         }
 
-        $this->sprints->moveTasks($project, array_map('intval', $data['task_ids']), $sprint);
+        $this->sprints->moveTasks($project, array_values(array_map('intval', $data['task_ids'])), $sprint);
 
         return back();
     }

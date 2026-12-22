@@ -49,12 +49,12 @@ class SprintReport
         $snapshots = $sprint->snapshots()->get()->keyBy(fn (SprintSnapshot $s) => $s->day->toDateString());
         $today = $this->calendar->today()->toDateString();
         $first = $snapshots->first();
-        $points = ($sprint->committed_points ?? $first?->total_points ?? 0) > 0
+        $points = ($sprint->committed_points ?? $first->total_points ?? 0) > 0
             || (int) $snapshots->max('total_points') > 0;
         $unit = $points ? 'points' : 'tasks';
         $start = $points
-            ? ($sprint->committed_points ?? $first?->total_points ?? 0)
-            : ($sprint->committed_tasks ?? $first?->total_tasks ?? 0);
+            ? ($sprint->committed_points ?? $first->total_points ?? 0)
+            : ($sprint->committed_tasks ?? $first->total_tasks ?? 0);
 
         $days = [];
         $day = $sprint->starts_on;
