@@ -50,6 +50,7 @@ export function MonthGrid({
     today,
     weekStartsOn,
     workWeek,
+    holidays = {},
     timezone,
     feed,
     tall = false,
@@ -65,6 +66,8 @@ export function MonthGrid({
     today: string;
     weekStartsOn: number;
     workWeek: number[];
+    /** Company holidays in range: day => name. */
+    holidays?: Record<string, string>;
     timezone: string;
     feed: CalendarFeed;
     tall?: boolean;
@@ -172,7 +175,9 @@ export function MonthGrid({
                     );
                     const shown = tall ? entries : entries.slice(0, SHOWN);
                     const hidden = entries.length - shown.length;
-                    const workDay = workWeek.includes(isoWeekday(day));
+                    const holiday = holidays[day];
+                    const workDay =
+                        workWeek.includes(isoWeekday(day)) && !holiday;
 
                     return (
                         <div
@@ -209,18 +214,30 @@ export function MonthGrid({
                                 drop(day);
                             }}
                         >
-                            <button
-                                type="button"
-                                className={cn(
-                                    'self-start rounded px-1 text-xs tabular-nums hover:bg-muted',
-                                    day === today
-                                        ? 'bg-primary font-semibold text-primary-foreground hover:bg-primary'
-                                        : 'text-muted-foreground',
+                            <div className="flex min-w-0 items-center gap-1">
+                                <button
+                                    type="button"
+                                    className={cn(
+                                        'shrink-0 rounded px-1 text-xs tabular-nums hover:bg-muted',
+                                        day === today
+                                            ? 'bg-primary font-semibold text-primary-foreground hover:bg-primary'
+                                            : 'text-muted-foreground',
+                                    )}
+                                    onClick={() => onShowDay(day)}
+                                >
+                                    {formatDay(day, locale, DAY_NUMBER)}
+                                </button>
+                                {holiday && (
+                                    <span
+                                        className="truncate text-xs text-muted-foreground"
+                                        title={t('calendar.holiday', {
+                                            name: holiday,
+                                        })}
+                                    >
+                                        {holiday}
+                                    </span>
                                 )}
-                                onClick={() => onShowDay(day)}
-                            >
-                                {formatDay(day, locale, DAY_NUMBER)}
-                            </button>
+                            </div>
                             {shown.map((entry) => {
                                 const meeting =
                                     entry.kind === 'meeting'

@@ -10,11 +10,11 @@ use App\Domain\Chat\Models\MessageReaction;
 use App\Domain\Chat\Support\ChatRooms;
 use App\Domain\Clients\Actions\ManageClient;
 use App\Domain\Companies\Actions\ManageCustomRoles;
+use App\Domain\Companies\Actions\ManageHolidays;
 use App\Domain\Companies\Actions\UpdateMember;
 use App\Domain\Companies\Enums\CompanyRole;
 use App\Domain\Companies\Enums\MemberStatus;
 use App\Domain\Companies\Enums\ProjectRole;
-use App\Domain\Companies\Models\AuditLog;
 use App\Domain\Companies\Models\Company;
 use App\Domain\Companies\Models\Department;
 use App\Domain\Companies\Models\Membership;
@@ -122,6 +122,7 @@ class DemoCompany
         private CreateFolder $createFolder,
         private SetRestricted $restrict,
         private ShareItem $share,
+        private ManageHolidays $manageHolidays,
     ) {}
 
     /**
@@ -162,7 +163,7 @@ class DemoCompany
             $this->files($plan, $words);
             $this->meetings($plan, $words);
             $this->chat($plan, $words);
-            $this->history();
+            $this->history($words);
         }));
 
         return $this->company;
@@ -1149,17 +1150,27 @@ class DemoCompany
      * The audit log's history of people joining, and two invitations
      * still waiting for an answer.
      */
-    private function history(): void
+    private function history(Words $words): void
     {
-        foreach ($this->people as $user) {
-            if ($user->id === $this->owner->id) {
-                continue;
-            }
+        // This year's and next year's holidays, added by the Owner a while back.
+        $year = (int) now()->year;
 
-            $membership = $this->membership($user->id);
-            $log = AuditLog::record($user, 'member.joined', $membership, ['member' => $user->name, 'user_id' => $user->id]);
-            DB::table('audit_logs')->where('id', $log->id)->update(['created_at' => $membership->joined_at]);
+        foreach ([$year, $year + 1] as $y) {
+            foreach ($words->holidays() as [$month, $day, $days, $name]) {
+                $starts = CarbonImmutable::create($y, $month, $day);
+
+                if ($starts) {
+                    $this->manageHolidays->add($this->company, $this->owner, [
+                        'name' => $name,
+                        'starts_on' => $starts->toDateString(),
+                        'ends_on' => $starts->addDays($days - 1)->toDateString(),
+                    ]);
+                }
+            }
         }
+
+        DB::table('audit_logs')->where('company_id', $this->company->id)->where('action', 'holiday.added')
+            ->update(['created_at' => now()->subDays(40)]);
 
         foreach ([1, 2] as $n) {
             DB::table('invitations')->insert([

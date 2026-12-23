@@ -4,6 +4,7 @@ namespace App\Domain\Reports\Support;
 
 use App\Domain\Calendar\Support\WorkHours;
 use App\Domain\Companies\Models\Company;
+use App\Domain\Companies\Models\Holiday;
 use App\Domain\TimeTracking\Support\CompanyCalendar;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
@@ -15,6 +16,9 @@ use Carbon\CarbonInterface;
  */
 class Capacity
 {
+    /** @var array<string, list<string>> company|from|to => holiday days */
+    private array $holidays = [];
+
     public function __construct(private WorkHours $hours, private CompanyCalendar $calendar) {}
 
     /**
@@ -33,7 +37,8 @@ class Capacity
     }
 
     /**
-     * Work days from $from to $to, both included.
+     * Work days from $from to $to, both included, less the company's
+     * holidays (T-118).
      */
     public function workDays(Company $company, CarbonImmutable $from, CarbonImmutable $to): int
     {
@@ -51,7 +56,17 @@ class Capacity
             }
         }
 
-        return $count;
+        // One look per range: a report asks for every person.
+        $key = $company->id.'|'.$from->toDateString().'|'.$to->toDateString();
+        $this->holidays[$key] ??= array_keys(Holiday::between($company->id, $from->toDateString(), $to->toDateString()));
+
+        foreach ($this->holidays[$key] as $day) {
+            if (in_array(CarbonImmutable::parse($day)->dayOfWeekIso, $week, true)) {
+                $count--;
+            }
+        }
+
+        return max(0, $count);
     }
 
     /**

@@ -10,8 +10,10 @@ use App\Domain\TimeTracking\Support\CompanyCalendar;
 
 /**
  * Tells the people assigned to an open task that it's due soon: today or
- * within the next due_soon_days in the company's time zone (T-403). Once
- * per due date: moving the date sends a new reminder.
+ * within the next due_soon_days work days in the company's time zone
+ * (T-403). Reminders go out on work days only (T-118): the last one before
+ * a weekend or a holiday also covers what's due during it. Once per due
+ * date: moving the date sends a new reminder.
  */
 class RemindDueTasks
 {
@@ -36,7 +38,13 @@ class RemindDueTasks
     private function remindIn(): int
     {
         $today = $this->calendar->today();
-        $until = $today->addDays(max(0, (int) config('taskora.notifications.due_soon_days', 1)));
+
+        if (! $this->calendar->isWorkDay($today)) {
+            return 0;
+        }
+
+        // Up to the day before the work day after the window.
+        $until = $this->calendar->workDaysAfter($today, max(0, (int) config('taskora.notifications.due_soon_days', 1)) + 1)->subDay();
         $sent = 0;
 
         $tasks = Task::query()

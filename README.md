@@ -191,6 +191,14 @@ onboarding (create a company or accept an invitation) when there is none.
   social sign-in and the API (numbers in `config/taskora.php`). Cloudflare
   Turnstile on sign-up once `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY`
   are set.
+- **Holidays** (Company settings). Owners and Admins add public holidays
+  of up to 14 days each. Due-date reminders aren't sent on them (the last
+  work day before covers what falls due), reports leave them out of
+  capacity, daily meetings skip them, the timesheet reminder moves to the
+  work day before, and the calendar shades them with their name.
+- **Audit log.** Changes to the company settings (which fields), holidays,
+  roles, members, sign-in rules, sharing and deletions are recorded with
+  who and when (Company → Audit log).
 
 ## Projects and tasks
 

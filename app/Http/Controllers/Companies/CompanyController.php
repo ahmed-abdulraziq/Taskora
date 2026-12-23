@@ -10,11 +10,13 @@ use App\Domain\Companies\Actions\UpdateCompany;
 use App\Domain\Companies\Jobs\ExportCompany;
 use App\Domain\Companies\Models\AuditLog;
 use App\Domain\Companies\Models\Company;
+use App\Domain\Companies\Models\Holiday;
 use App\Domain\Companies\Models\Invitation;
 use App\Domain\Companies\Support\CompanySlug;
 use App\Domain\Companies\Support\UsageLimits;
 use App\Domain\Files\Support\FileStorage;
 use App\Domain\Shared\Enums\Locale;
+use App\Domain\TimeTracking\Support\CompanyCalendar;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -76,7 +78,7 @@ class CompanyController extends Controller
         return redirect()->route('company.dashboard', $company);
     }
 
-    public function edit(Request $request, Company $company, UsageLimits $limits, WorkHours $hours): Response
+    public function edit(Request $request, Company $company, UsageLimits $limits, WorkHours $hours, CompanyCalendar $calendar): Response
     {
         Gate::authorize('update', $company);
 
@@ -85,6 +87,13 @@ class CompanyController extends Controller
                 ...$company->only(['name', 'slug', 'logo_url', 'domain', 'industry', 'size', 'country', 'timezone', 'locale', 'work_week', 'week_starts_on']),
                 'work_hours' => $hours->for($company),
             ],
+            // This year's holidays and the ones ahead (T-118).
+            'holidays' => Holiday::query()
+                ->where('ends_on', '>=', $calendar->today()->startOfYear()->toDateString())
+                ->orderBy('starts_on')
+                ->get(['id', 'name', 'starts_on', 'ends_on'])
+                ->map(fn (Holiday $h) => ['id' => $h->id, 'name' => $h->name, 'starts_on' => $h->starts_on->toDateString(), 'ends_on' => $h->ends_on->toDateString()])
+                ->all(),
             'usage' => Gate::allows('viewUsage', $company) ? $limits->usageFor($company) : null,
             'timezones' => \DateTimeZone::listIdentifiers(),
             'hasPassword' => $request->user()->hasPassword(),
@@ -166,7 +175,7 @@ class CompanyController extends Controller
             $hours->save($company, $data['work_hours']);
         }
 
-        $updateCompany->handle($company, $data);
+        $updateCompany->handle($company, $data, $request->user());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('companies.saved')]);
 

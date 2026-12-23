@@ -3,7 +3,9 @@
 namespace App\Domain\Companies\Actions;
 
 use App\Domain\Companies\Enums\JoinPolicy;
+use App\Domain\Companies\Models\AuditLog;
 use App\Domain\Companies\Models\Company;
+use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Storage;
@@ -12,14 +14,14 @@ use Illuminate\Support\Str;
 /**
  * Saves the company profile: name, logo, domain, time zone, work week...
  * Changing the domain clears its verification, its DNS token and who may
- * join by it (T-119).
+ * join by it (T-119). What changed goes in the audit log (T-510).
  */
 class UpdateCompany
 {
     /**
      * @param  array<string, mixed>  $data
      */
-    public function handle(Company $company, array $data): Company
+    public function handle(Company $company, array $data, ?User $actor = null): Company
     {
         $fields = Arr::only($data, ['name', 'domain', 'industry', 'size', 'country', 'timezone', 'locale', 'work_week', 'week_starts_on']);
 
@@ -49,7 +51,16 @@ class UpdateCompany
             $company->logo_path = null;
         }
 
+        // The working day is kept in the settings (see WorkHours).
+        $changed = array_map(
+            fn (string $field) => ['logo_path' => 'logo', 'settings' => 'work_hours'][$field] ?? $field,
+            array_diff(array_keys($company->getDirty()), ['domain_verified_at', 'verified_domain', 'domain_token', 'join_policy', 'updated_at']),
+        );
         $company->save();
+
+        if ($actor && $changed !== []) {
+            AuditLog::record($actor, 'company.updated', $company, ['fields' => array_values($changed)]);
+        }
 
         return $company;
     }

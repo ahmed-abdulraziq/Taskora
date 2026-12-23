@@ -44,6 +44,7 @@ class TimelineData
             'today' => $today->toDateString(),
             'timezone' => $timezone,
             'workWeek' => $company->work_week ?: CompanyCalendar::DEFAULT_WORK_WEEK,
+            'holidays' => (object) $this->calendar->holidays($from, $to),
             'workHours' => $this->hours->for($company),
             'feed' => $this->feed->between($user, $timezone, $from->toDateString(), $to->toDateString(), $project, $mine),
         ];

@@ -346,7 +346,20 @@
         "dayStart": "Day starts",
         "dayEnd": "Day ends",
         "breakStart": "Break starts",
-        "breakEnd": "Break ends"
+        "breakEnd": "Break ends",
+        "holidays": {
+            "title": "Holidays",
+            "description": "Days off for everyone. Reminders wait for the next working day, capacity leaves them out, and the calendar shows them.",
+            "empty": "No holidays this year yet.",
+            "range": "{{from}} to {{to}}",
+            "name": "Name",
+            "namePlaceholder": "e.g. Eid al-Fitr",
+            "from": "First day",
+            "to": "Last day",
+            "add": "Add holiday",
+            "remove": "Remove {{name}}",
+            "confirmRemove": "Remove the holiday “{{name}}”?"
+        }
     },
     "members": {
         "title": "Members",
@@ -1415,7 +1428,8 @@
             "now": "Now",
             "dragHint": "Drag a meeting to change its time, or a task to change its dates."
         },
-        "chooseDate": "Pick a date"
+        "chooseDate": "Pick a date",
+        "holiday": "Holiday: {{name}}"
     },
     "milestones": {
         "title": "Milestones",

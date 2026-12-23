@@ -19,6 +19,11 @@ return [
             'restored' => 'استعادة الشركة',
             'domain_verified' => 'توثيق دومين الشركة',
             'sign_in_rules' => 'تغيير قواعد الانضمام وتسجيل الدخول',
+            'updated' => 'تغيير إعدادات الشركة',
+        ],
+        'holiday' => [
+            'added' => 'إضافة إجازة رسمية',
+            'removed' => 'حذف إجازة رسمية',
         ],
         'project' => [
             'deleted' => 'حذف مشروع',
@@ -67,6 +72,11 @@ return [
             'ownership_transferred' => 'من :from إلى :to',
             'domain_verified' => ':domain',
             'sign_in_rules' => 'الانضمام: :join. الدخول: :sso. التحقق بخطوتين: :state',
+            'updated' => ':fields',
+        ],
+        'holiday' => [
+            'added' => ':name، من :starts_on إلى :ends_on',
+            'removed' => ':name، من :starts_on إلى :ends_on',
         ],
         'project' => [
             'deleted' => ':name (:key)',

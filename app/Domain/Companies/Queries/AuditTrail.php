@@ -85,8 +85,9 @@ class AuditTrail
         }
 
         if (isset($data['fields']) && is_array($data['fields'])) {
+            $prefix = $log->action === 'company.updated' ? 'companies.fields.' : 'integrations.fields.';
             $replace['fields'] = implode(', ', array_map(
-                fn ($field) => $this->translated('integrations.fields.'.$field, (string) $field),
+                fn ($field) => $this->translated($prefix.$field, (string) $field),
                 array_filter($data['fields'], 'is_string'),
             ));
         }

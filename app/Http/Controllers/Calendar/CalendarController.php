@@ -61,6 +61,7 @@ class CalendarController extends Controller
             'today' => $today->toDateString(),
             'weekStartsOn' => (int) $company->week_starts_on,
             'workWeek' => $company->work_week ?: CompanyCalendar::DEFAULT_WORK_WEEK,
+            'holidays' => (object) $calendar->holidays($from, $to),
             'workHours' => $hours->for($company),
             'filters' => ['project' => $project?->id, 'mine' => $mine],
             'feed' => fn () => $feed->between($user, $form['timezone'], $from->toDateString(), $to->toDateString(), $project, $mine),
