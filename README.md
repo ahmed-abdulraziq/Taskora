@@ -675,8 +675,10 @@ unread.
   and meeting invitations. Settings > Notifications turns each kind on or
   off, in the app and by email. Emails are one digest of what's still
   unread after `TASKORA_NOTIFICATION_DIGEST_MINUTES` (default 10), sent
-  through the queue by `notifications:digest` every 5 minutes. A push
-  channel for the mobile app is prepared and off (`TASKORA_PUSH`).
+  through the queue by `notifications:digest` every 5 minutes. The
+  phone app gets the same as push notifications, in the reader's
+  language, once `TASKORA_PUSH` is on (see
+  [mobile/README.md](mobile/README.md)).
 - **Project tabs.** List, Board, Files (the project's files and its
   tasks' attachments together), Members and Activity, each at its own
   address (`/projects/WEB/files` and so on).
@@ -828,6 +830,12 @@ password from **Settings > Security**.
 
 من لوحة Cloudflare > Turnstile اعمل widget للدومين، وحط `TURNSTILE_SITE_KEY` و `TURNSTILE_SECRET_KEY` في `.env`. من غيرهم صفحة التسجيل بتشتغل من غير CAPTCHA.
 
+## Mobile app
+
+`mobile/` is the Android and iPhone app (React Native and Expo). How to
+try it on a phone, build it, and turn on push notifications:
+[mobile/README.md](mobile/README.md).
+
 ## Landing page, terms and privacy
 
 `/` is the public landing page (`pages/welcome.tsx`): what Taskora does, three
@@ -895,22 +903,29 @@ routes; `php artisan optimize` builds it ahead (`scramble:cache`), and a
 test fails if an endpoint is missing from it. It is open to everyone;
 `TASKORA_API_DOCS=false` keeps it to local machines.
 
-| Method | Path                                            | Auth                | Purpose                                                                                                 |
-| ------ | ----------------------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------- |
-| GET    | `/api/v1/ping`                                  | none                | Health check                                                                                            |
-| POST   | `/api/v1/auth/token`                            | none                | Email + password + `device_name` (+ `code` or `recovery_code` with 2FA) → token that expires in 60 days |
-| POST   | `/api/v1/auth/google`, `/api/v1/auth/microsoft` | none                | `id_token` from the app's own Google or Microsoft sign-in + `device_name` (+ 2FA code) → token          |
-| DELETE | `/api/v1/auth/token`                            | token               | Revoke the current token                                                                                |
-| GET    | `/api/v1/me/devices`                            | token               | Signed-in devices                                                                                       |
-| DELETE | `/api/v1/me/devices/{id}`                       | token               | Sign a device out                                                                                       |
-| GET    | `/api/v1/me`                                    | token               | The signed-in user                                                                                      |
-| PATCH  | `/api/v1/me/locale`                             | token               | Save the interface language                                                                             |
-| GET    | `/api/v1/companies`                             | token               | The user's companies, with role and permissions                                                         |
-| POST   | `/api/v1/companies`                             | token               | Register a company (verified email)                                                                     |
-| GET    | `/api/v1/company`                               | token + `X-Company` | The current company                                                                                     |
-| GET    | `/api/v1/members`                               | token + `X-Company` | Members (cursor pagination)                                                                             |
-| POST   | `/api/v1/invitations`                           | token + `X-Company` | Invite by email                                                                                         |
-| GET    | `/api/v1/departments`                           | token + `X-Company` | Departments                                                                                             |
+| Method        | Path                                                             | Auth                | Purpose                                                                                                 |
+| ------------- | ---------------------------------------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------- |
+| GET           | `/api/v1/ping`                                                   | none                | Health check                                                                                            |
+| POST          | `/api/v1/auth/token`                                             | none                | Email + password + `device_name` (+ `code` or `recovery_code` with 2FA) → token that expires in 60 days |
+| POST          | `/api/v1/auth/google`, `/api/v1/auth/microsoft`                  | none                | `id_token` from the app's own Google or Microsoft sign-in + `device_name` (+ 2FA code) → token          |
+| DELETE        | `/api/v1/auth/token`                                             | token               | Revoke the current token                                                                                |
+| GET           | `/api/v1/me/devices`                                             | token               | Signed-in devices                                                                                       |
+| DELETE        | `/api/v1/me/devices/{id}`                                        | token               | Sign a device out                                                                                       |
+| GET           | `/api/v1/app`                                                    | none                | What the server offers: sign-in ways, live updates, links                                               |
+| DELETE        | `/api/v1/me`                                                     | token               | Close the account (`password`, or `email` for one with no password)                                     |
+| PUT, DELETE   | `/api/v1/me/push-device`                                         | token               | The phone's push `token` and `platform`                                                                 |
+| GET, POST     | `/api/v1/tasks/{id}/comments`, `/api/v1/projects/{key}/comments` | token + `X-Company` | Read and write comments (`body`, `mention_ids[]`, `files[]`)                                            |
+| PATCH, DELETE | `/api/v1/comments/{id}`                                          | token + `X-Company` | Change or remove a comment                                                                              |
+| GET           | `/api/v1/notifications`                                          | token + `X-Company` | The bell: 30 at a time (`before`), and how many are unread                                              |
+| POST          | `/api/v1/notifications/read`, `/api/v1/notifications/{id}/read`  | token + `X-Company` | Mark all, or one, as read                                                                               |
+| GET           | `/api/v1/me`                                                     | token               | The signed-in user                                                                                      |
+| PATCH         | `/api/v1/me/locale`                                              | token               | Save the interface language                                                                             |
+| GET           | `/api/v1/companies`                                              | token               | The user's companies, with role and permissions                                                         |
+| POST          | `/api/v1/companies`                                              | token               | Register a company (verified email)                                                                     |
+| GET           | `/api/v1/company`                                                | token + `X-Company` | The current company                                                                                     |
+| GET           | `/api/v1/members`                                                | token + `X-Company` | Members (cursor pagination)                                                                             |
+| POST          | `/api/v1/invitations`                                            | token + `X-Company` | Invite by email                                                                                         |
+| GET           | `/api/v1/departments`                                            | token + `X-Company` | Departments                                                                                             |
 
 Projects and tasks (all need a token and `X-Company`):
 

@@ -1,0 +1,80 @@
+# The app's main path on Android, against a Taskora with demo data. The
+# phone is in English; the demo member's account is in Arabic, so signing
+# in turns the whole app around.
+appId: app.taskora.mobile
+---
+- launchApp:
+      clearState: true
+      permissions:
+          all: allow
+- extendedWaitUntil:
+      visible:
+          id: server
+      timeout: 60000
+- tapOn:
+      id: server
+- inputText: http://10.0.2.2:8123
+- hideKeyboard
+- tapOn: Continue
+- extendedWaitUntil:
+      visible:
+          id: email
+      timeout: 30000
+- takeScreenshot: screens/01-sign-in
+- tapOn:
+      id: email
+- inputText: member@taskora.test
+- tapOn:
+      id: password
+- inputText: password
+- hideKeyboard
+- tapOn: Log in
+
+# Arabic from here on.
+- extendedWaitUntil:
+      visible: أهلًا Mona
+      timeout: 60000
+- takeScreenshot: screens/02-today
+
+- tapOn: المهام
+- extendedWaitUntil:
+      visible: القادمة.*
+      timeout: 30000
+- takeScreenshot: screens/03-tasks
+- tapOn: مهمة جديدة
+- tapOn:
+      text: العنوان
+      index: 1
+- inputText: From the phone
+- hideKeyboard
+- takeScreenshot: screens/04-new-task
+- scrollUntilVisible:
+      element: إنشاء المهمة
+- tapOn: إنشاء المهمة
+- extendedWaitUntil:
+      visible: From the phone
+      timeout: 30000
+- tapOn: تشغيل المؤقت
+- extendedWaitUntil:
+      visible: إيقاف المؤقت
+      timeout: 30000
+- takeScreenshot: screens/05-task
+- back
+
+- tapOn: المحادثات.*
+- waitForAnimationToEnd
+- takeScreenshot: screens/06-chats
+- tapOn: الاجتماعات
+- waitForAnimationToEnd
+- takeScreenshot: screens/07-meetings
+- tapOn: المزيد
+- tapOn: الإعدادات
+- extendedWaitUntil:
+      visible: الأجهزة
+      timeout: 30000
+- takeScreenshot: screens/08-settings
+- tapOn: English
+- extendedWaitUntil:
+      visible: Devices
+      timeout: 30000
+- takeScreenshot: screens/09-english

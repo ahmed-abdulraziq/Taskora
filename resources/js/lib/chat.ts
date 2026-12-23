@@ -28,7 +28,9 @@ export function mentionQuery(
         return null;
     }
 
-    return { start: caret - match[2].length - 1, query: match[2] };
+    const query = match[2] ?? '';
+
+    return { start: caret - query.length - 1, query };
 }
 
 /** People whose name matches the query, best matches first. */
@@ -208,5 +210,5 @@ const PERSON_COLORS: ColorName[] = [
 
 /** The same colour for a person everywhere in chat. */
 export function personColor(id: number): ColorName {
-    return PERSON_COLORS[id % PERSON_COLORS.length];
+    return PERSON_COLORS[id % PERSON_COLORS.length] ?? 'blue';
 }

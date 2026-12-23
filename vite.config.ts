@@ -36,6 +36,7 @@ export default defineConfig({
                 '**/.claude/**',
                 '**/.cursor/**',
                 '**/.junie/**',
+                '**/mobile/**',
                 '**/vendor/**',
             ],
         },
@@ -51,6 +52,8 @@ export default defineConfig({
             'resources/js/components/ui/*',
             'resources/js/routes/**',
             'resources/js/wayfinder/**',
+            // The phone app has its own (mobile/eslint.config.js).
+            'mobile/**',
         ],
         options: {
             denyWarnings: true,
@@ -88,6 +91,7 @@ export default defineConfig({
         ignorePatterns: [
             '.github/**',
             'composer.json',
+            'mobile/package.json',
             'resources/js/components/ui/*',
             'resources/views/mail/*',
         ],
