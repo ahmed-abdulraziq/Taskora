@@ -12,11 +12,15 @@ use App\Domain\Erp\Models\Advance;
 use App\Domain\Erp\Models\AttendanceEntry;
 use App\Domain\Erp\Models\BillRate;
 use App\Domain\Erp\Models\CatalogItem;
+use App\Domain\Erp\Models\Contract;
 use App\Domain\Erp\Models\CostRate;
 use App\Domain\Erp\Models\ErpDocument;
 use App\Domain\Erp\Models\Expense;
 use App\Domain\Erp\Models\LeaveRequest;
 use App\Domain\Erp\Models\LeaveType;
+use App\Domain\Erp\Models\Payroll;
+use App\Domain\Erp\Models\PayrollRate;
+use App\Domain\Erp\Models\Payslip;
 use App\Domain\Files\Models\AccessGrant;
 use App\Domain\Files\Models\AccessRequest;
 use App\Domain\Files\Models\File;
@@ -275,6 +279,46 @@ class Company extends Model
     public function advances(): HasMany
     {
         return $this->hasMany(Advance::class);
+    }
+
+    /**
+     * Named for the {contract} route parameter (ERP).
+     *
+     * @return HasMany<Contract, $this>
+     */
+    public function contracts(): HasMany
+    {
+        return $this->hasMany(Contract::class);
+    }
+
+    /**
+     * Named for the {payroll} route parameter (ERP).
+     *
+     * @return HasMany<Payroll, $this>
+     */
+    public function payrolls(): HasMany
+    {
+        return $this->hasMany(Payroll::class);
+    }
+
+    /**
+     * Named for the {payslip} route parameter (ERP).
+     *
+     * @return HasMany<Payslip, $this>
+     */
+    public function payslips(): HasMany
+    {
+        return $this->hasMany(Payslip::class);
+    }
+
+    /**
+     * Named for the {payrollRate} route parameter (ERP).
+     *
+     * @return HasMany<PayrollRate, $this>
+     */
+    public function payrollRates(): HasMany
+    {
+        return $this->hasMany(PayrollRate::class);
     }
 
     /**

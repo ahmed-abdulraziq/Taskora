@@ -7,6 +7,7 @@ use App\Domain\Companies\Models\Company;
 use App\Domain\Erp\Enums\AdvanceStatus;
 use App\Domain\Erp\Models\Advance;
 use App\Domain\Erp\Models\AdvanceRepayment;
+use App\Domain\Erp\Models\Payslip;
 use App\Domain\Erp\Notifications\PeopleRequestReviewed;
 use App\Domain\Erp\Notifications\PeopleRequestSent;
 use App\Domain\Erp\Support\Erp;
@@ -93,10 +94,11 @@ class ManageAdvance
 
     /**
      * @param  array<string, mixed>  $data
+     * @param  Payslip|null  $payslip  the one it came off
      */
-    public function repay(Advance $advance, User $actor, array $data): AdvanceRepayment
+    public function repay(Advance $advance, User $actor, array $data, ?Payslip $payslip = null): AdvanceRepayment
     {
-        return DB::transaction(function () use ($advance, $actor, $data) {
+        return DB::transaction(function () use ($advance, $actor, $data, $payslip) {
             $advance = $this->locked($advance, [AdvanceStatus::Paid]);
             $this->erp->assertPeriodOpen($data['repaid_on'], 'repaid_on');
 
@@ -113,6 +115,7 @@ class ManageAdvance
             $repayment = AdvanceRepayment::query()->create([
                 'company_id' => $advance->company_id,
                 'advance_id' => $advance->id,
+                'payslip_id' => $payslip?->id,
                 'amount' => $amount,
                 'repaid_on' => $data['repaid_on'],
                 'method' => $data['method'],
@@ -126,8 +129,15 @@ class ManageAdvance
         });
     }
 
-    public function removeRepayment(Advance $advance, AdvanceRepayment $repayment, User $actor): void
+    /**
+     * One that came off a payslip goes only with its payroll.
+     */
+    public function removeRepayment(Advance $advance, AdvanceRepayment $repayment, User $actor, bool $byPayroll = false): void
     {
+        if ($repayment->payslip_id !== null && ! $byPayroll) {
+            throw ValidationException::withMessages(['advance' => __('erp.errors.repaid_by_payroll')]);
+        }
+
         DB::transaction(function () use ($advance, $repayment, $actor) {
             $advance = $this->locked($advance, [AdvanceStatus::Paid, AdvanceStatus::Settled]);
             $this->erp->assertPeriodOpen($repayment->repaid_on, 'advance');

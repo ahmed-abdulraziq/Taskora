@@ -516,7 +516,7 @@ Each project has a **Backlog** tab (`/acme/projects/WEB/backlog`).
   to keep it among the company's staff. Guests aren't mentioned in an
   internal comment, and the activity it makes is hidden from them too.
 
-## ERP: quotes, statements of dues, expenses and profit
+## ERP: quotes, statements of dues, expenses, people and payroll
 
 A company's Owner or Admin turns it on from **ERP** in the company menu.
 A switch at the top of the sidebar then moves between the company's work
@@ -531,11 +531,13 @@ it and keeps its data. The code is in `app/Domain/Erp`.
 - **Who sees what.** `erp.sales` is quotes, statements, payments, clients,
   catalogue and rates; `erp.expenses` approves the company's expenses;
   `erp.finance` sees what hours cost and the profit, and closes periods.
-  `erp.people` runs everyone's leave, attendance and advances. Owners have
-  all four and Admins all but `erp.finance`. An **Accountant** role (the
-  first three) and an **HR** role (`erp.people`) are added the first time
-  the ERP is turned on. Everyone but Guests has **My page**: their own
-  leave, attendance, advances and expenses.
+  `erp.people` runs everyone's leave, attendance and advances.
+  `erp.payroll` runs contracts and payroll, and is the only one that shows
+  salaries. Owners have all five. Admins have all but `erp.finance` and
+  `erp.payroll`. An **Accountant** role (the first three) and an **HR**
+  role (`erp.people`) are added the first time the ERP is turned on; an
+  Owner adds `erp.payroll` to a role by hand. Everyone but Guests has **My
+  page**: their own leave, attendance, advances, salary and expenses.
 - **Quotes** are written in Arabic or English, issued, and sent as a link
   the client opens without an account to read, download, accept or
   decline. An accepted one becomes a statement in one click.
@@ -568,6 +570,25 @@ it and keeps its data. The code is in `app/Domain/Erp`.
 - **Advances** go from a request to approval (maybe for less), paying out
   and monthly repayments. Only the person and `erp.people` see them, not
   their manager. As with payments, no money moves.
+- **Contracts** are what someone is paid from a day until another: basic,
+  housing, transport and other, with their insurance. A raise or a renewal
+  is a new contract, which ends the one before it. Whoever has
+  `erp.payroll` hears about contracts and IDs 60 days before they run out,
+  and trial periods 14 (`erp:remind-contracts`, daily). ID numbers and
+  IBANs are encrypted, and the signed copy opens only for its person and
+  `erp.payroll`.
+- **Payroll** is one draft a month, worked out from contracts, absence,
+  unpaid leave, advances and rates, with additions and deductions by hand.
+  Approving works it out once more, records the advances' repayments and
+  shows each person their payslip; it can be reopened until it's marked as
+  paid. A 30-day basis is the default, late days only show, and nobody but
+  an Owner changes their own. Amounts never go in the audit log or an
+  email. The bank file is a CSV to copy from, not Mudad's own format, and
+  no money moves. End-of-service pay isn't worked out.
+- **Insurance and tax rates** are dated settings, for Saudi Arabia or
+  Egypt (`PayrollDefaults` says where each came from). They are a starting
+  point: the pages say so until someone records an accountant's review,
+  and changing a rate takes the review away.
 - **Profit** is what statements bill before tax, less the cost of hours
   and approved expenses, per project and client, with a CSV. A company
   can let project leads see their own project's total.

@@ -6,6 +6,7 @@ use App\Domain\Companies\Models\Company;
 use App\Domain\Files\Enums\FolderKind;
 use App\Domain\Files\Support\FileStorage;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File as Disk;
 use Illuminate\Support\Facades\Storage;
@@ -34,6 +35,7 @@ class ExportCompanyData
         'clients', 'erp_settings', 'erp_items', 'erp_bill_rates', 'erp_cost_rates', 'erp_documents', 'erp_document_lines',
         'erp_billed_entries', 'erp_payments', 'erp_expenses',
         'erp_leave_types', 'erp_leave_allowances', 'erp_leave_requests', 'erp_leave_days', 'erp_attendance', 'erp_advances', 'erp_advance_repayments',
+        'erp_payroll_rates', 'erp_employee_files', 'erp_contracts', 'erp_payrolls', 'erp_payslips', 'erp_payslip_lines',
     ];
 
     /** Link tables: [their key, the company table it points at]. */
@@ -51,10 +53,13 @@ class ExportCompanyData
     /** Columns never exported. */
     private const SECRET = ['token', 'token_hash', 'password', 'remember_token'];
 
+    /** Columns kept encrypted, written so the Owner can read them. */
+    private const ENCRYPTED = ['erp_employee_files' => ['id_number', 'iban']];
+
     /** Columns that hold a person's id, so people.json can name them. */
     private const PEOPLE = [
         'user_id', 'created_by', 'organizer_id', 'assignee_id', 'reviewed_by', 'lead_user_id',
-        'head_user_id', 'invited_by', 'manager_id', 'uploaded_by', 'running_user_id', 'issued_by', 'edited_by',
+        'head_user_id', 'invited_by', 'manager_id', 'uploaded_by', 'running_user_id', 'issued_by', 'edited_by', 'approved_by',
     ];
 
     /** @var array<int, true> */
@@ -108,7 +113,8 @@ class ExportCompanyData
             }
 
             $this->addFiles($zip, $work, $company);
-            $this->addReceipts($zip, $work, $company);
+            $this->addErpFiles($zip, $work, $company, 'erp_expenses', 'receipt', 'receipts');
+            $this->addErpFiles($zip, $work, $company, 'erp_contracts', 'file', 'contracts');
 
             $people = DB::table('users')->whereIn('id', array_keys($this->people))->orderBy('id')->get(['id', 'name', 'email']);
             $zip->addFromString('people.json', $this->json($people->all()));
@@ -153,6 +159,10 @@ class ExportCompanyData
 
         foreach ($query->cursor() as $row) {
             $row = array_diff_key((array) $row, array_flip(self::SECRET));
+
+            foreach (self::ENCRYPTED[$table] ?? [] as $column) {
+                $row[$column] = isset($row[$column]) ? Crypt::decryptString((string) $row[$column]) : null;
+            }
 
             foreach (self::PEOPLE as $column) {
                 if (isset($row[$column]) && is_numeric($row[$column])) {
@@ -221,17 +231,16 @@ class ExportCompanyData
     }
 
     /**
-     * The receipts of the company's expenses, each named by its expense's
-     * id in data/erp_expenses.json.
+     * Receipts of expenses and signed contracts, each named by its row's id
+     * in data/<table>.json.
      */
-    private function addReceipts(ZipArchive $zip, string $work, Company $company): void
+    private function addErpFiles(ZipArchive $zip, string $work, Company $company, string $table, string $prefix, string $folder): void
     {
-        $expenses = DB::table('erp_expenses')->where('company_id', $company->id)->whereNotNull('receipt_path')
-            ->orderBy('id')->select(['id', 'receipt_disk', 'receipt_path', 'receipt_name'])->cursor();
+        $rows = DB::table($table)->where('company_id', $company->id)->whereNotNull($prefix.'_path')
+            ->orderBy('id')->select(['id', $prefix.'_disk as disk', $prefix.'_path as path', $prefix.'_name as name'])->cursor();
 
-        foreach ($expenses as $expense) {
-            $name = 'receipts/'.$expense->id.'-'.$this->segment((string) $expense->receipt_name);
-            $this->addBlob($zip, $work.'/receipt-'.$expense->id, (string) $expense->receipt_disk, (string) $expense->receipt_path, $name);
+        foreach ($rows as $row) {
+            $this->addBlob($zip, $work.'/'.$folder.'-'.$row->id, (string) $row->disk, (string) $row->path, $folder.'/'.$row->id.'-'.$this->segment((string) $row->name));
         }
     }
 

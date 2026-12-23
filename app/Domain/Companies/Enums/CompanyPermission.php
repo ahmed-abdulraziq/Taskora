@@ -51,4 +51,6 @@ enum CompanyPermission: string
     case ErpFinance = 'erp.finance';
     // Everyone's leave, attendance and advances, and how each works.
     case ErpPeople = 'erp.people';
+    // Contracts, payroll and what everyone is paid.
+    case ErpPayroll = 'erp.payroll';
 }

@@ -170,7 +170,8 @@ class DemoPeople
     private function advances(Company $company, array $staff): void
     {
         $rows = [
-            ['6000', 6, AdvanceStatus::Paid, 2, $this->text('مصاريف مدرسة الأولاد', 'School fees')],
+            // Its first installment comes off last month's salary.
+            ['6000', 6, AdvanceStatus::Paid, 0, $this->text('مصاريف مدرسة الأولاد', 'School fees')],
             ['2500', 2, AdvanceStatus::Submitted, 0, $this->text('ظرف عائلي', 'A family matter')],
             ['4000', 4, AdvanceStatus::Approved, 0, $this->text('تجهيز شقة', 'Setting up a flat')],
             ['1500', 1, AdvanceStatus::Settled, 1, null],
@@ -182,8 +183,8 @@ class DemoPeople
 
         foreach (array_slice($askers, 0, count($rows)) as $i => $person) {
             [$amount, $installments, $status, $paidMonths, $reason] = $rows[$i];
-            $first = $this->calendar->today()->startOfMonth()->subMonths(max(0, $paidMonths - 1));
-            $out = $paidMonths > 0;
+            $first = $this->calendar->today()->startOfMonth()->subMonths($status === AdvanceStatus::Paid ? 1 : 0);
+            $out = in_array($status, [AdvanceStatus::Paid, AdvanceStatus::Settled], true);
             $advance = Advance::query()->create([
                 'user_id' => $person->id,
                 'currency' => $this->erp->settings()->currency,

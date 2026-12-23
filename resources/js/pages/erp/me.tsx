@@ -22,13 +22,14 @@ import { index as advances } from '@/routes/erp/advances';
 import { index as attendance } from '@/routes/erp/attendance';
 import { index as expenses } from '@/routes/erp/expenses';
 import { index as leave } from '@/routes/erp/leave';
+import { index as payslips } from '@/routes/erp/payslips';
 import type { MyErp } from '@/types';
 
 /** Everything in the ERP that is the person's own, on one page. */
 export default function Me({ mine }: { mine: MyErp }) {
     const { t } = useTranslation();
     const days = useDays();
-    const { date } = useErpFormat();
+    const { date, month } = useErpFormat();
     const { totals } = mine.attendance;
     const review = [
         ['leave', mine.review.leave, leave],
@@ -164,6 +165,19 @@ export default function Me({ mine }: { mine: MyErp }) {
 
                     <Panel title={t('erp.me.money')}>
                         <ul className="divide-y text-sm">
+                            {mine.payslip && (
+                                <MoneyRow
+                                    href={payslips()}
+                                    label={t('erp.me.salary', {
+                                        month: month(mine.payslip.month),
+                                    })}
+                                    amount={mine.payslip.net}
+                                    currency={mine.payslip.currency}
+                                    note={t(
+                                        `erp.payslips.states.${mine.payslip.status}`,
+                                    )}
+                                />
+                            )}
                             <MoneyRow
                                 href={advances({}, { query: { view: 'mine' } })}
                                 label={t('erp.me.advanceLeft')}

@@ -439,27 +439,30 @@ function Schedule({ advance }: { advance: Advance }) {
                                     amount={repayment.amount}
                                     currency={advance.currency}
                                 />
-                                {advance.can.remove_repayment && (
-                                    <Button
-                                        variant="ghost"
-                                        size="icon"
-                                        className="size-7 text-destructive"
-                                        aria-label={t(
-                                            'erp.advances.removeRepayment',
-                                        )}
-                                        onClick={() =>
-                                            confirmDelete(
-                                                t('erp.advances.confirmRemove'),
-                                                destroyRepayment.url({
-                                                    advance: advance.id,
-                                                    repayment: repayment.id,
-                                                }),
-                                            )
-                                        }
-                                    >
-                                        <Trash2 className="size-3.5" />
-                                    </Button>
-                                )}
+                                {advance.can.remove_repayment &&
+                                    !repayment.by_payroll && (
+                                        <Button
+                                            variant="ghost"
+                                            size="icon"
+                                            className="size-7 text-destructive"
+                                            aria-label={t(
+                                                'erp.advances.removeRepayment',
+                                            )}
+                                            onClick={() =>
+                                                confirmDelete(
+                                                    t(
+                                                        'erp.advances.confirmRemove',
+                                                    ),
+                                                    destroyRepayment.url({
+                                                        advance: advance.id,
+                                                        repayment: repayment.id,
+                                                    }),
+                                                )
+                                            }
+                                        >
+                                            <Trash2 className="size-3.5" />
+                                        </Button>
+                                    )}
                             </li>
                         ))}
                     </ul>

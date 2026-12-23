@@ -25,7 +25,8 @@ export type CompanyPermission =
     | 'erp.sales'
     | 'erp.expenses'
     | 'erp.finance'
-    | 'erp.people';
+    | 'erp.people'
+    | 'erp.payroll';
 
 export type CurrentCompany = {
     id: number;

@@ -7,11 +7,13 @@ use App\Domain\Companies\Models\AuditLog;
 use App\Domain\Companies\Models\Company;
 use App\Domain\Companies\Models\CustomRole;
 use App\Domain\Erp\Models\Advance;
+use App\Domain\Erp\Models\Contract;
 use App\Domain\Erp\Models\ErpDocument;
 use App\Domain\Erp\Models\ErpSettings;
 use App\Domain\Erp\Models\Expense;
 use App\Domain\Erp\Support\Erp;
 use App\Domain\Erp\Support\LegalDetails;
+use App\Domain\Erp\Support\PayrollDefaults;
 use App\Domain\Erp\Support\PeopleDefaults;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -52,11 +54,12 @@ class ManageErp
             if ($first) {
                 $this->addAccountantRole($company, $actor);
                 PeopleDefaults::add($company->id, (string) $company->country, $company->locale);
+                PayrollDefaults::add($company->id, (string) $company->country);
             }
 
             AuditLog::record($actor, 'erp.enabled');
 
-            return $settings;
+            return $settings->refresh();
         });
     }
 
@@ -106,7 +109,8 @@ class ManageErp
     {
         return ErpDocument::query()->where('company_id', $company->id)->exists()
             || Expense::query()->where('company_id', $company->id)->exists()
-            || Advance::query()->where('company_id', $company->id)->exists();
+            || Advance::query()->where('company_id', $company->id)->exists()
+            || Contract::query()->where('company_id', $company->id)->exists();
     }
 
     /**
