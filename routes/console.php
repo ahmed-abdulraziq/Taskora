@@ -3,9 +3,11 @@
 use App\Domain\Chat\Actions\ChatHousekeeping;
 use App\Domain\Collaboration\Actions\RemindDueTasks;
 use App\Domain\Collaboration\Actions\SendNotificationDigests;
+use App\Domain\Companies\Actions\DeleteCompany;
 use App\Domain\Companies\Jobs\ExportCompany;
 use App\Domain\Files\Actions\FileLifecycle;
 use App\Domain\Files\Support\FileStorage;
+use App\Domain\Identity\Actions\DeleteAccount;
 use App\Domain\Identity\Models\SecurityEvent;
 use App\Domain\Meetings\Actions\CheckMeetingConnections;
 use App\Domain\Meetings\Actions\RemindMeetings;
@@ -147,8 +149,12 @@ Artisan::command('companies:prune-exports', function (FileStorage $storage) {
         }
     }
 
-    $this->info("Removed {$removed} company exports.");
-})->purpose('Delete company exports whose download link has run out');
+    $this->info("Removed {$removed} exports.");
+})->purpose('Delete company and personal exports whose download link has run out');
+
+Artisan::command('taskora:purge-deleted', function (DeleteCompany $companies, DeleteAccount $accounts) {
+    $this->info('Erased '.$accounts->purge().' accounts and queued '.$companies->purge().' companies for erasing.');
+})->purpose('Erase the accounts and companies deleted more than 14 days ago');
 
 Artisan::command('taskora:backup {--keep-old : Skip deleting backups older than TASKORA_BACKUP_KEEP_DAYS}', function (Backups $backups) {
     $name = $backups->create();
@@ -219,6 +225,7 @@ Artisan::command('taskora:health', function (Health $health, Backups $backups) {
 
 Schedule::command('sanctum:prune-expired --hours=24')->daily()->withoutOverlapping();
 Schedule::command('companies:prune-exports')->dailyAt('03:15')->withoutOverlapping();
+Schedule::command('taskora:purge-deleted')->hourly()->withoutOverlapping();
 
 if (config('taskora.backup.enabled')) {
     Schedule::command('taskora:backup')->dailyAt((string) config('taskora.backup.at', '01:30'))->withoutOverlapping();

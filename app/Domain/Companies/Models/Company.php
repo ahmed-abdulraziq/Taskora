@@ -59,7 +59,10 @@ use Illuminate\Validation\ValidationException;
  * @property int|null $created_by
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
- * @property Carbon|null $deleted_at
+ * @property Carbon|null $deleted_at When an Owner deleted it; it's closed from then on
+ * @property Carbon|null $purge_at When it's erased for good, unless restored first (T-603)
+ * @property int|null $deleted_by
+ * @property bool $deleted_with_account Deleted because its only person deleted their account
  * @property-read string|null $logo_url
  * @property-read Membership|null $membership The pivot, when loaded through User::companies()
  */
@@ -89,6 +92,8 @@ class Company extends Model
             'settings' => 'array',
             'limit_overrides' => 'array',
             'two_factor_required' => 'boolean',
+            'purge_at' => 'datetime',
+            'deleted_with_account' => 'boolean',
         ];
     }
 

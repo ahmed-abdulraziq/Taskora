@@ -17,35 +17,18 @@ use Illuminate\Support\Facades\Storage;
 | H16: deleting a company takes its files off the disk, deleting an
 | account deals with the companies it owns and keeps what it did in the
 | others, and an Owner can take all the company's data away as a ZIP.
+| Both deletions wait 14 days (T-603), so the tests run the clock on.
 */
+
+function eraseDeleted(): void
+{
+    test()->travel(15)->days();
+    test()->artisan('taskora:purge-deleted')->assertSuccessful();
+}
 
 beforeEach(function () {
     Storage::fake('local');
 });
-
-/**
- * The entries of a ZIP, by name.
- *
- * @return array<string, string>
- */
-function zipEntries(string $bytes): array
-{
-    $path = tempnam(sys_get_temp_dir(), 'zip');
-    file_put_contents($path, $bytes);
-    $zip = new ZipArchive;
-    expect($zip->open($path))->toBeTrue();
-    $entries = [];
-
-    for ($i = 0; $i < $zip->numFiles; $i++) {
-        $name = (string) $zip->getNameIndex($i);
-        $entries[$name] = (string) $zip->getFromIndex($i);
-    }
-
-    $zip->close();
-    unlink($path);
-
-    return $entries;
-}
 
 it('deletes a company with its files, for everyone, once the Owner types its name', function () {
     [$owner, $company] = memberOf();
@@ -63,7 +46,8 @@ it('deletes a company with its files, for everyone, once the Owner types its nam
         ->assertSessionHasErrors('password');
 
     $this->actingAs($owner)->delete(route('company.destroy', $company), ['name' => $company->name, 'password' => 'password'])
-        ->assertRedirect(route('dashboard'));
+        ->assertRedirect(route('companies.deleted'));
+    eraseDeleted();
 
     expect(Company::withTrashed()->find($company->id))->toBeNull()
         ->and(Storage::disk('local')->allFiles('companies/'.$company->id))->toBe([])
@@ -129,6 +113,8 @@ it('deletes an account, its lone company and its personal data, but keeps its wo
     $user->createToken('Pixel 9');
 
     $this->actingAs($user)->delete(route('profile.destroy'), ['password' => 'password'])->assertRedirect('/');
+    $this->assertGuest();
+    eraseDeleted();
 
     $user->refresh();
     expect($user->anonymized_at)->not->toBeNull()
@@ -139,7 +125,6 @@ it('deletes an account, its lone company and its personal data, but keeps its wo
         ->and(Storage::disk('local')->allFiles('companies/'.$alone->id))->toBe([])
         ->and(Membership::query()->where('company_id', $company->id)->where('user_id', $user->id)->exists())->toBeFalse()
         ->and((int) TimeEntry::withoutGlobalScopes()->where('user_id', $user->id)->sum('duration_seconds'))->toBe(45 * 60);
-    $this->assertGuest();
 });
 
 it('keeps the account while it alone owns a company others work in', function () {

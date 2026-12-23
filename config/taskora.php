@@ -61,6 +61,22 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Deletion and personal export (T-603)
+    |--------------------------------------------------------------------------
+    |
+    | Deleting a company or an account closes it at once and erases it this
+    | many days later; until then it can be restored. A personal export's
+    | link works for export_link_hours.
+    |
+    */
+
+    'deletion' => [
+        'grace_days' => (int) env('TASKORA_DELETION_GRACE_DAYS', 14),
+        'export_link_hours' => 48,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Terms and privacy (T-602)
     |--------------------------------------------------------------------------
     |

@@ -16,4 +16,7 @@ enum SecurityEventType: string
     case TwoFactorDisabled = 'two_factor_disabled';
     case TokenCreated = 'token_created';
     case TokenRevoked = 'token_revoked';
+    case DeletionRequested = 'deletion_requested';
+    case DeletionCanceled = 'deletion_canceled';
+    case DataExported = 'data_exported';
 }

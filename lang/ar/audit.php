@@ -15,6 +15,8 @@ return [
         'company' => [
             'ownership_transferred' => 'نقل ملكية الشركة',
             'exported' => 'تصدير بيانات الشركة',
+            'deleted' => 'حذف الشركة',
+            'restored' => 'استعادة الشركة',
             'domain_verified' => 'توثيق دومين الشركة',
             'sign_in_rules' => 'تغيير قواعد الانضمام وتسجيل الدخول',
         ],

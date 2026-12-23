@@ -48,6 +48,13 @@ class AuthTokenController extends Controller
             ]);
         }
 
+        // Keeping an account its person asked to delete happens on the web (T-603).
+        if ($user->isLeaving()) {
+            throw ValidationException::withMessages([
+                'email' => __('identity.leaving.blocked'),
+            ]);
+        }
+
         if (! $user->hasVerifiedEmail()) {
             throw ValidationException::withMessages([
                 'email' => __('auth.unverified'),

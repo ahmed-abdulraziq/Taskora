@@ -41,6 +41,7 @@ use Laravel\Sanctum\HasApiTokens;
  * @property string|null $last_sign_in_via password, google or microsoft (T-121)
  * @property Carbon|null $terms_accepted_at When they accepted the terms and privacy policy (T-602)
  * @property string|null $terms_version Which version they accepted
+ * @property Carbon|null $deletes_at When the account they asked to delete is erased (T-603)
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read Collection<int, Membership> $memberships
@@ -68,6 +69,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             'password' => 'hashed',
             'two_factor_confirmed_at' => 'datetime',
             'anonymized_at' => 'datetime',
+            'deletes_at' => 'datetime',
             'notification_preferences' => 'array',
         ];
     }
@@ -129,6 +131,23 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     public function hasPassword(): bool
     {
         return $this->password !== null;
+    }
+
+    /**
+     * Whether they asked to delete the account and it waits out its grace
+     * period (T-603).
+     */
+    public function isLeaving(): bool
+    {
+        return $this->deletes_at !== null && $this->anonymized_at === null;
+    }
+
+    /**
+     * No email goes to an account being deleted, or already deleted.
+     */
+    public function routeNotificationForMail(): ?string
+    {
+        return $this->deletes_at === null && $this->anonymized_at === null ? $this->email : null;
     }
 
     /**

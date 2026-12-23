@@ -47,6 +47,7 @@ class SyncMeetingAttendance
         $online = array_values(array_map(fn (MeetingProvider $p) => $p->value, array_filter(MeetingProvider::cases(), fn (MeetingProvider $p) => $p->isOnline())));
 
         return Meeting::withoutGlobalScopes()
+            ->whereHas('company')
             ->whereIn('provider', $online)
             ->whereNotNull('external_id')
             ->where('status', MeetingStatus::Scheduled)
