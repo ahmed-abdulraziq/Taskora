@@ -10,10 +10,12 @@ use App\Domain\Erp\Actions\ManageStock;
 use App\Domain\Erp\Actions\RemindClients;
 use App\Domain\Erp\Actions\VoidDocument;
 use App\Domain\Erp\Models\Advance;
+use App\Domain\Erp\Models\Contract;
 use App\Domain\Erp\Models\ErpDocument;
 use App\Domain\Erp\Models\ErpSettings;
 use App\Domain\Erp\Models\Expense;
 use App\Domain\Erp\Models\Payroll;
+use App\Domain\Erp\Models\Settlement;
 use App\Domain\Erp\Models\Supplier;
 use App\Domain\Erp\Notifications\ClientOwes;
 use App\Domain\Erp\Queries\ClientAccount;
@@ -234,6 +236,22 @@ it('shows salaries and advances only to someone who sees salaries', function () 
 
     $admin = joinCompany(User::factory()->create(), $company, CompanyRole::Admin);
     $this->actingAs($admin)->get(route('erp.journal.index', $company))->assertForbidden();
+});
+
+it('writes what someone who left is owed, less their advance', function () {
+    [$owner, $company] = erpCompany();
+    inCompany($company, function () use ($company, $owner) {
+        $contract = Contract::query()->forceCreate(['company_id' => $company->id, 'user_id' => $owner->id, 'person_name' => 'Sara', 'kind' => 'open', 'starts_on' => '2025-01-01', 'currency' => 'SAR', 'basic' => '6000']);
+        Settlement::query()->create([
+            'contract_id' => $contract->id, 'user_id' => $owner->id, 'person_name' => 'Sara', 'status' => 'paid', 'currency' => 'SAR', 'reason' => 'resigned',
+            'service_from' => '2025-01-01', 'left_on' => '2027-02-28', 'excluded_days' => 0, 'leave_days' => '0',
+        ])->forceFill(['award' => '5000', 'advances' => '1000', 'total' => '4000', 'approved_at' => '2027-03-01 22:30', 'paid_on' => '2027-03-05', 'method' => 'transfer'])->save();
+        $company->forceFill(['timezone' => 'Asia/Riyadh'])->save();
+    });
+
+    // Approved at 22:30 UTC, which was already the 2nd in Riyadh.
+    expect(balances($company->refresh(), '2027-03-02', '2027-03-02'))->toBe(['advances' => '-1000.00', 'salaries_payable' => '-4000.00', 'end_of_service' => '5000.00'])
+        ->and(balances($company))->toBe(['bank' => '-4000.00', 'advances' => '-1000.00', 'salaries_payable' => '0.00', 'end_of_service' => '5000.00']);
 });
 
 it('exports the entries under the accountant’s own numbers, and in the API', function () {
