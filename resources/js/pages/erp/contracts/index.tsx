@@ -90,7 +90,7 @@ export default function Contracts({ people }: { people: Row[] }) {
                                 <Cell>
                                     <Link
                                         href={show({ user: person.id })}
-                                        className="hover:underline"
+                                        className="block min-w-36 hover:underline"
                                     >
                                         <PersonName
                                             person={person}

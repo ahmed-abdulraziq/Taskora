@@ -293,7 +293,7 @@ function Row({
                 aria-expanded={open}
                 onClick={onToggle}
             >
-                <span className="min-w-0 flex-1 basis-44">
+                <span className="min-w-0 flex-1 basis-28">
                     <PersonName person={person} note={slip.job_title} />
                 </span>
                 <span className="flex flex-wrap gap-1.5 empty:hidden">
@@ -318,7 +318,7 @@ function Row({
                 />
                 <ChevronDown
                     className={cn(
-                        'size-4 text-muted-foreground',
+                        'size-4 shrink-0 text-muted-foreground',
                         open && 'rotate-180',
                     )}
                 />
