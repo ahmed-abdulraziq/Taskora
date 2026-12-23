@@ -1,7 +1,10 @@
+import type { ChatMessage, ColorName } from '@/types';
+
 /**
  * Helpers for chat messages: finding the @mention being typed, which
- * people a message mentions, and splitting text so mentions and task
- * references can be shown apart.
+ * people a message mentions, splitting text so mentions and task
+ * references can be shown apart, and laying messages out by day and
+ * sender.
  */
 
 /** Typed as "@room" to notify everyone in a room or group. */
@@ -124,4 +127,86 @@ export function formatMessageTime(
         day: 'numeric',
         month: 'short',
     }).format(date);
+}
+
+const DAY_MS = 86_400_000;
+
+function localeTag(locale: string): string {
+    return locale === 'ar' ? 'ar-EG' : 'en-GB';
+}
+
+/** "10:42": the day is on the separator above the messages. */
+export function formatClock(iso: string, locale: string): string {
+    return new Intl.DateTimeFormat(localeTag(locale), {
+        hour: '2-digit',
+        minute: '2-digit',
+    }).format(new Date(iso));
+}
+
+/** "Today", "Yesterday", "Monday", or "Monday 3 December" further back. */
+export function formatDay(
+    iso: string,
+    locale: string,
+    now: Date = new Date(),
+): string {
+    const date = new Date(iso);
+    const midnight = (d: Date) =>
+        Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+    const days = (midnight(now) - midnight(date)) / DAY_MS;
+    const tag = localeTag(locale);
+
+    if (days === 0 || days === 1) {
+        const text = new Intl.RelativeTimeFormat(tag, {
+            numeric: 'auto',
+        }).format(-days, 'day');
+
+        return text.charAt(0).toLocaleUpperCase(tag) + text.slice(1);
+    }
+
+    return new Intl.DateTimeFormat(tag, {
+        weekday: 'long',
+        ...(days > 0 && days < 7 ? {} : { day: 'numeric', month: 'long' }),
+        ...(date.getFullYear() === now.getFullYear()
+            ? {}
+            : { year: 'numeric' }),
+    }).format(date);
+}
+
+type Placed = Pick<ChatMessage, 'user' | 'created_at'>;
+
+/**
+ * Where a message sits after the one before it: whether it opens a new
+ * day, and whether it carries on the same person's run of messages.
+ */
+export function placeMessage(
+    message: Placed,
+    previous: Placed | undefined,
+): { newDay: boolean; grouped: boolean } {
+    const newDay =
+        !previous ||
+        new Date(previous.created_at).toDateString() !==
+            new Date(message.created_at).toDateString();
+
+    return {
+        newDay,
+        grouped:
+            !newDay &&
+            message.user !== null &&
+            message.user.id === previous?.user?.id,
+    };
+}
+
+const PERSON_COLORS: ColorName[] = [
+    'blue',
+    'orange',
+    'green',
+    'purple',
+    'pink',
+    'teal',
+    'amber',
+];
+
+/** The same colour for a person everywhere in chat. */
+export function personColor(id: number): ColorName {
+    return PERSON_COLORS[id % PERSON_COLORS.length];
 }

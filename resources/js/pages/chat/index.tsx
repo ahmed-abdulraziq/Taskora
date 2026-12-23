@@ -28,8 +28,12 @@ import {
     NewChatDialog,
     NewRoomDialog,
 } from '@/components/chat/dialogs';
-import { MessageItem } from '@/components/chat/message-item';
-import { AvatarStack, PersonAvatar } from '@/components/projects/bits';
+import {
+    ChatAvatar,
+    MessageFeed,
+    MessageItem,
+} from '@/components/chat/message-item';
+import { AvatarStack } from '@/components/projects/bits';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -87,8 +91,11 @@ const TYPING_MS = 4_000;
 const TYPING_EVENT = 'typing';
 const UPDATE_EVENT = '.chat.updated';
 const MAX_BADGE = 99;
+const FEED_CLASS =
+    '@container min-h-0 flex-1 overflow-y-auto bg-muted/40 px-4 py-6 [scrollbar-width:thin] dark:bg-transparent';
 const NAME_JOINER = '، ';
 const DOT = ' · ';
+const NAME_COLON = ': ';
 
 function go(query: Query, replace = false) {
     router.get(
@@ -249,10 +256,12 @@ export default function ChatPage(props: Props) {
     return (
         <>
             <Head title={active ? active.name : t('chat.title')} />
-            <div className="flex h-[calc(100svh-4rem)] min-h-0 overflow-hidden">
+            {/* The window less the top bar, which is shorter with the sidebar
+                collapsed, and the frame around the page from md up. */}
+            <div className="flex h-[calc(100svh-4rem)] min-h-0 overflow-hidden group-has-data-[collapsible=icon]/sidebar-wrapper:h-[calc(100svh-3rem)] md:h-[calc(100svh-5rem)] md:group-has-data-[collapsible=icon]/sidebar-wrapper:h-[calc(100svh-4rem)]">
                 <aside
                     className={cn(
-                        'flex w-full shrink-0 flex-col border-e md:w-72',
+                        'flex w-full shrink-0 flex-col border-e md:w-72 xl:w-80',
                         active && 'hidden md:flex',
                     )}
                 >
@@ -361,10 +370,7 @@ function ChatIcon({
     if (chat.type === 'direct' && chat.people[0]) {
         return (
             <span className="relative shrink-0">
-                <PersonAvatar
-                    person={chat.people[0]}
-                    className="size-7 ring-0"
-                />
+                <ChatAvatar person={chat.people[0]} className="size-9" />
                 {chat.direct_user_id !== null &&
                     online.includes(chat.direct_user_id) && (
                         <span className="absolute end-0 bottom-0 size-2.5 rounded-full bg-emerald-500 ring-2 ring-background" />
@@ -381,7 +387,7 @@ function ChatIcon({
               : Hash;
 
     return (
-        <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-muted">
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary dark:bg-primary/25 dark:text-indigo-300">
             <Icon className="size-4" />
         </span>
     );
@@ -414,8 +420,8 @@ function ChatList(
 
     const section = (title: string, list: ConversationListItem[]) =>
         list.length > 0 && (
-            <div className="grid gap-0.5">
-                <h2 className="px-3 pt-3 pb-1 text-xs font-medium text-muted-foreground">
+            <div className="grid grid-cols-1 gap-0.5 px-2">
+                <h2 className="px-2 pt-3 pb-1 text-xs font-medium text-muted-foreground">
                     {title}
                 </h2>
                 {list.map((chat) => (
@@ -423,23 +429,27 @@ function ChatList(
                         key={chat.id}
                         type="button"
                         onClick={() => props.onOpen(chat.id)}
+                        aria-current={chat.id === activeId || undefined}
                         className={cn(
-                            'mx-1 flex items-center gap-2 rounded-md px-2 py-1.5 text-start hover:bg-muted',
-                            chat.id === activeId && 'bg-muted',
+                            'flex min-w-0 items-center gap-3 rounded-xl p-2 text-start',
+                            chat.id === activeId
+                                ? 'bg-accent'
+                                : 'hover:bg-muted',
                             chat.archived && 'opacity-60',
                         )}
                     >
                         <ChatIcon chat={chat} online={props.online} />
-                        <span className="min-w-0 flex-1">
+                        <span className="grid min-w-0 flex-1 grid-cols-1 gap-0.5">
                             <span className="flex items-center gap-1">
                                 <span
                                     className={cn(
                                         'truncate text-sm',
-                                        chat.unread > 0 && 'font-semibold',
+                                        chat.unread > 0
+                                            ? 'font-semibold'
+                                            : 'font-medium',
                                     )}
-                                    dir="auto"
                                 >
-                                    {chat.name}
+                                    <bdi>{chat.name}</bdi>
                                 </span>
                                 {chat.muted && (
                                     <BellOff className="size-3 shrink-0 text-muted-foreground" />
@@ -447,35 +457,46 @@ function ChatList(
                                 {chat.archived && (
                                     <Archive className="size-3 shrink-0 text-muted-foreground" />
                                 )}
+                                {chat.last_message && (
+                                    <span
+                                        className={cn(
+                                            'ms-auto shrink-0 ps-2 text-[11px]',
+                                            chat.unread > 0
+                                                ? 'font-medium text-primary dark:text-indigo-300'
+                                                : 'text-muted-foreground',
+                                        )}
+                                    >
+                                        {formatMessageTime(
+                                            chat.last_message.at,
+                                            locale,
+                                        )}
+                                    </span>
+                                )}
                             </span>
                             {chat.last_message && (
-                                <span
-                                    className="block truncate text-xs text-muted-foreground"
-                                    dir="auto"
-                                >
-                                    {chat.last_message.mine
-                                        ? t('chat.you')
-                                        : chat.type !== 'direct' &&
-                                            chat.last_message.from
-                                          ? `${chat.last_message.from}: `
-                                          : ''}
-                                    {chat.last_message.text ??
-                                        t('chat.sentFiles')}
-                                </span>
-                            )}
-                        </span>
-                        <span className="flex shrink-0 flex-col items-end gap-1">
-                            {chat.last_message && (
-                                <span className="text-[10px] text-muted-foreground">
-                                    {formatMessageTime(
-                                        chat.last_message.at,
-                                        locale,
+                                <span className="flex items-center gap-2">
+                                    <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
+                                        {chat.last_message.mine ? (
+                                            t('chat.you')
+                                        ) : chat.type !== 'direct' &&
+                                          chat.last_message.from ? (
+                                            <>
+                                                <bdi>
+                                                    {chat.last_message.from}
+                                                </bdi>
+                                                {NAME_COLON}
+                                            </>
+                                        ) : null}
+                                        <bdi>
+                                            {chat.last_message.text ??
+                                                t('chat.sentFiles')}
+                                        </bdi>
+                                    </span>
+                                    {chat.unread > 0 && (
+                                        <span className="min-w-5 shrink-0 rounded-full bg-primary px-1.5 text-center text-[11px] leading-5 font-medium text-primary-foreground">
+                                            {Math.min(chat.unread, MAX_BADGE)}
+                                        </span>
                                     )}
-                                </span>
-                            )}
-                            {chat.unread > 0 && (
-                                <span className="min-w-5 rounded-full bg-primary px-1.5 text-center text-[10px] leading-5 font-medium text-primary-foreground">
-                                    {Math.min(chat.unread, MAX_BADGE)}
                                 </span>
                             )}
                         </span>
@@ -544,17 +565,17 @@ function ChatList(
                     </DropdownMenuContent>
                 </DropdownMenu>
             </div>
-            <form onSubmit={submit} className="relative p-2">
-                <Search className="absolute start-4 top-4.5 size-4 text-muted-foreground" />
+            <form onSubmit={submit} className="relative p-3 pb-1">
+                <Search className="absolute start-6 top-5.5 size-4 text-muted-foreground" />
                 <Input
                     value={q}
                     onChange={(e) => setQ(e.target.value)}
                     placeholder={t('chat.searchPlaceholder')}
-                    className="h-8 ps-8"
+                    className="h-9 rounded-xl ps-9"
                     type="search"
                 />
             </form>
-            <div className="min-h-0 flex-1 overflow-y-auto pb-3">
+            <div className="min-h-0 flex-1 [scrollbar-width:thin] overflow-y-auto pb-3">
                 {props.search ? (
                     <SearchResults
                         search={props.search}
@@ -720,7 +741,7 @@ function OpenChat({
 
     return (
         <>
-            <header className="flex items-center gap-2 border-b px-3 py-2">
+            <header className="flex items-center gap-3 border-b px-4 py-2.5">
                 <Button
                     variant="ghost"
                     size="icon"
@@ -817,8 +838,8 @@ function OpenChat({
             </header>
 
             {showPinned && (
-                <div className="max-h-64 overflow-y-auto border-b bg-amber-500/5 p-2">
-                    <h2 className="px-2 pb-1 text-xs font-medium text-muted-foreground">
+                <div className="@container max-h-64 [scrollbar-width:thin] overflow-y-auto border-b bg-amber-500/5 px-4 py-3">
+                    <h2 className="pb-2 text-xs font-medium text-muted-foreground">
                         {t('chat.pinned')}
                     </h2>
                     {chat.pinned.map((message) => (
@@ -832,13 +853,13 @@ function OpenChat({
                             canPost={chat.can.post}
                             canMakeTask={canMakeTask}
                             onMakeTask={onMakeTask}
-                            compact
+                            fullTime
                         />
                     ))}
                 </div>
             )}
 
-            <div ref={list} className="min-h-0 flex-1 overflow-y-auto p-3">
+            <div ref={list} className={FEED_CLASS}>
                 {hasMore && (
                     <div className="flex justify-center pb-2">
                         <Button
@@ -860,30 +881,29 @@ function OpenChat({
                         {t('chat.empty')}
                     </p>
                 )}
-                {messages.map((message) => (
-                    <MessageItem
-                        key={message.id}
-                        message={message}
-                        people={chat.members}
-                        emojis={emojis}
-                        canPin={chat.can.pin}
-                        canModerate={chat.can.manage}
-                        canPost={chat.can.post}
-                        canMakeTask={canMakeTask}
-                        onReply={openThread}
-                        onMakeTask={onMakeTask}
-                    />
-                ))}
+                <MessageFeed
+                    messages={messages}
+                    people={chat.members}
+                    emojis={emojis}
+                    canPin={chat.can.pin}
+                    canModerate={chat.can.manage}
+                    canPost={chat.can.post}
+                    canMakeTask={canMakeTask}
+                    onReply={openThread}
+                    onMakeTask={onMakeTask}
+                    showName={chat.type !== 'direct'}
+                />
             </div>
 
-            <footer className="border-t p-3">
-                <p className="h-4 truncate pb-1 text-xs text-muted-foreground">
-                    {typing.length > 0 &&
-                        t('chat.typing', {
+            <footer className="relative border-t p-3">
+                {typing.length > 0 && (
+                    <p className="absolute start-4 bottom-full mb-1 max-w-[80%] truncate rounded-full border bg-background px-3 py-0.5 text-xs text-muted-foreground">
+                        {t('chat.typing', {
                             names: typing.join(NAME_JOINER),
                             count: typing.length,
                         })}
-                </p>
+                    </p>
+                )}
                 {chat.archived ? (
                     <p className="rounded-md bg-muted p-2 text-center text-sm text-muted-foreground">
                         {t('chat.archivedNote')}
@@ -932,10 +952,9 @@ function ThreadPanel({
         }
     }, [lastId]);
 
-    const item = (message: ChatMessage) => (
-        <MessageItem
-            key={message.id}
-            message={message}
+    const feed = (messages: ChatMessage[]) => (
+        <MessageFeed
+            messages={messages}
             people={chat.members}
             emojis={emojis}
             canPin={chat.can.pin}
@@ -943,6 +962,7 @@ function ThreadPanel({
             canPost={chat.can.post}
             canMakeTask={canMakeTask}
             onMakeTask={onMakeTask}
+            showName={chat.type !== 'direct'}
         />
     );
 
@@ -960,15 +980,15 @@ function ThreadPanel({
                     <X className="size-4" />
                 </Button>
             </header>
-            <div ref={list} className="min-h-0 flex-1 overflow-y-auto p-3">
-                {item(thread.root)}
-                <div className="my-2 flex items-center gap-2 text-xs text-muted-foreground">
+            <div ref={list} className={FEED_CLASS}>
+                {feed([thread.root])}
+                <div className="my-4 flex items-center gap-2 text-xs text-muted-foreground">
                     <span>
                         {t('chat.replies', { count: thread.replies.length })}
                     </span>
                     <span className="h-px flex-1 bg-border" />
                 </div>
-                {thread.replies.map(item)}
+                {feed(thread.replies)}
             </div>
             {chat.can.post && !thread.root.deleted && (
                 <footer className="border-t p-3">

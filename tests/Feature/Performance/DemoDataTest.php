@@ -75,6 +75,16 @@ it('fills in every part of the app', function () {
         ->and(DB::table('folders')->where('company_id', $company->id)->where('restricted', true)->count())->toBe(1);
 });
 
+it('sends chat messages in time order', function () {
+    $this->seed(DemoSeeder::class);
+
+    foreach (DB::table('messages')->orderBy('id')->get(['company_id', 'created_at'])->groupBy('company_id') as $messages) {
+        $times = $messages->pluck('created_at')->all();
+
+        expect($times)->toBe(collect($times)->sort()->values()->all());
+    }
+});
+
 it('refuses to seed demo accounts in production', function () {
     app()->detectEnvironment(fn () => 'production');
 

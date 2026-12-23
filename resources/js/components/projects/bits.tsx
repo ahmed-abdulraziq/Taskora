@@ -183,9 +183,12 @@ export function BlockedBadge() {
 export function PersonAvatar({
     person,
     className,
+    fallbackClassName,
 }: {
     person: Person;
     className?: string;
+    /** Styles the initials shown when there is no picture. */
+    fallbackClassName?: string;
 }) {
     const getInitials = useInitials();
 
@@ -194,7 +197,7 @@ export function PersonAvatar({
             {person.avatar_url && (
                 <AvatarImage src={person.avatar_url} alt={person.name} />
             )}
-            <AvatarFallback className="text-[10px]">
+            <AvatarFallback className={cn('text-[10px]', fallbackClassName)}>
                 {getInitials(person.name)}
             </AvatarFallback>
         </Avatar>

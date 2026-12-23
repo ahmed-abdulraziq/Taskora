@@ -206,7 +206,7 @@ export function Composer({
                 </ul>
             )}
 
-            <div className="flex items-end gap-2 rounded-lg border bg-background p-1.5 focus-within:ring-2 focus-within:ring-ring/40">
+            <div className="flex items-end gap-2 rounded-2xl border bg-background p-1.5 shadow-xs focus-within:ring-2 focus-within:ring-ring/40">
                 <input
                     ref={fileInput}
                     type="file"
@@ -222,7 +222,7 @@ export function Composer({
                     type="button"
                     variant="ghost"
                     size="icon"
-                    className="size-8 shrink-0"
+                    className="size-8 shrink-0 rounded-xl"
                     aria-label={t('chat.attach')}
                     onClick={() => fileInput.current?.click()}
                 >
@@ -231,7 +231,8 @@ export function Composer({
                 <Textarea
                     ref={input}
                     value={body}
-                    dir="auto"
+                    // Empty, it follows the page, not the placeholder.
+                    dir={body === '' ? undefined : 'auto'}
                     rows={1}
                     placeholder={placeholder}
                     className="max-h-48 min-h-8 resize-none border-0 px-1 py-1.5 shadow-none focus-visible:ring-0 dark:bg-transparent"
@@ -299,7 +300,7 @@ export function Composer({
                 <Button
                     type="button"
                     size="icon"
-                    className="size-8 shrink-0"
+                    className="size-8 shrink-0 rounded-xl"
                     aria-label={t('chat.send')}
                     disabled={
                         sending || (body.trim() === '' && files.length === 0)
