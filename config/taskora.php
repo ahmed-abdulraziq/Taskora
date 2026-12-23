@@ -31,6 +31,7 @@ return [
         'register_per_hour' => (int) env('TASKORA_REGISTER_PER_HOUR', 20),
         'invitations_per_hour' => (int) env('TASKORA_INVITATIONS_PER_HOUR', 50),
         'api_per_minute' => (int) env('TASKORA_API_PER_MINUTE', 120),
+        'api_docs_per_minute' => (int) env('TASKORA_API_DOCS_PER_MINUTE', 30),
         'companies_per_hour' => (int) env('TASKORA_COMPANIES_PER_HOUR', 5),
     ],
 
@@ -53,6 +54,9 @@ return [
         'trusted_proxies' => env('TRUSTED_PROXIES'),
         // How long sign-ins and other account events are kept (H10).
         'events_days' => (int) env('TASKORA_SECURITY_EVENTS_DAYS', 180),
+        // The API reference at /docs/api (T-106): open to everyone, or
+        // only on a local machine when false.
+        'api_docs' => (bool) env('TASKORA_API_DOCS', true),
     ],
 
     'invitations' => [

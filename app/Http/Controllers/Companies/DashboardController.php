@@ -49,7 +49,10 @@ class DashboardController extends Controller
         ]);
 
         return Inertia::render('dashboard', [
-            ...$list->for($request->user()),
+            'projects' => $list->projects($request->user()),
+            // The project list sits below the fold: its tasks come right
+            // after the page, which opens in well under a second (T-208).
+            'tasks' => Inertia::defer(fn () => $list->tasks($request->user())),
             'stats' => fn () => $stats->for(
                 $request->user(),
                 isset($filters['track_project']) ? (int) $filters['track_project'] : null,

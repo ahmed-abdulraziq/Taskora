@@ -11,12 +11,16 @@ use Symfony\Component\HttpFoundation\Response;
  * Security headers on every response (H3). Pages also get a Content
  * Security Policy: scripts only from this site (Vite's tags and the
  * inline theme script carry a per-request nonce) and Cloudflare
- * Turnstile. Responses that set their own policy, such as file previews,
+ * Turnstile; the API reference (/docs/api) also loads its pinned viewer
+ * from unpkg, checked by hash. Responses that set their own policy, such as file previews,
  * keep theirs. While the Vite dev server runs, the policy is left off so
  * hot reload works.
  */
 class SecurityHeaders
 {
+    /** Where the API reference's viewer comes from. */
+    public const API_DOCS_VIEWER = 'https://unpkg.com/@stoplight/elements@8.4.2/';
+
     public function handle(Request $request, Closure $next): Response
     {
         $csp = (bool) config('taskora.security.csp') && ! Vite::isRunningHot();
@@ -40,20 +44,21 @@ class SecurityHeaders
         }
 
         if ($csp && ! $headers->has('Content-Security-Policy') && $this->isHtml($response)) {
-            $headers->set('Content-Security-Policy', $this->policy(Vite::cspNonce()));
+            $headers->set('Content-Security-Policy', $this->policy(Vite::cspNonce(), $request->is('docs/api')));
         }
 
         return $response;
     }
 
-    private function policy(?string $nonce): string
+    private function policy(?string $nonce, bool $apiDocs = false): string
     {
         $turnstile = 'https://challenges.cloudflare.com';
+        $viewer = $apiDocs ? ' '.self::API_DOCS_VIEWER : '';
 
         return implode('; ', [
             "default-src 'self'",
-            "script-src 'self' 'nonce-{$nonce}' {$turnstile}",
-            "style-src 'self' 'unsafe-inline'",
+            "script-src 'self' 'nonce-{$nonce}' {$turnstile}{$viewer}",
+            "style-src 'self' 'unsafe-inline'{$viewer}",
             "img-src 'self' data: blob: https:",
             "font-src 'self' data:",
             trim("connect-src 'self' ".$this->socket()),
