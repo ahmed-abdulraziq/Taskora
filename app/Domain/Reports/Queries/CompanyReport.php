@@ -348,7 +348,7 @@ class CompanyReport
         foreach ($projects as $p) {
             $logged = $hours[$p->id] ?? ['seconds' => 0, 'billable_seconds' => 0];
             $client = $p->client;
-            $key = $client?->id ?? 0;
+            $key = $p->client_id ?? 0;
 
             if ($logged['seconds'] === 0 && ($client === null || $client->isArchived() || $p->archived_at !== null)) {
                 continue;

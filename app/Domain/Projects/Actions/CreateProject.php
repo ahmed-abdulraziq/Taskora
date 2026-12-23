@@ -25,7 +25,7 @@ class CreateProject
     ) {}
 
     /**
-     * @param  array{name: string, key: string, description?: string|null, icon?: string|null, color?: string|null, status?: string|null, starts_on?: string|null, due_on?: string|null, team_ids?: list<int>|null}  $data
+     * @param  array{name: string, key: string, description?: string|null, icon?: string|null, color?: string|null, status?: string|null, starts_on?: string|null, due_on?: string|null, team_ids?: list<int>|null, client_id?: int|string|null, billable?: bool|null}  $data
      */
     public function handle(Company $company, User $creator, array $data): Project
     {
