@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Meetings;
 use App\Domain\Companies\Models\Company;
 use App\Domain\Files\Actions\UploadFile;
 use App\Domain\Meetings\Actions\CancelMeeting;
+use App\Domain\Meetings\Actions\LinkOnlineMeeting;
 use App\Domain\Meetings\Actions\ScheduleMeeting;
 use App\Domain\Meetings\Actions\UpdateMeeting;
 use App\Domain\Meetings\Enums\MeetingProvider;
@@ -54,15 +55,21 @@ class MeetingController extends Controller
         ]);
     }
 
-    public function show(Request $request, Company $company, Meeting $meeting, MeetingPresenter $presenter, MeetingProviders $providers, MeetingSchedule $schedule, MeetingFormOptions $options): Response
+    public function show(Request $request, Company $company, Meeting $meeting, MeetingPresenter $presenter, MeetingProviders $providers, MeetingSchedule $schedule, MeetingFormOptions $options, LinkOnlineMeeting $link): Response
     {
         Gate::authorize('view', $meeting);
 
         return Inertia::render('meetings/show', [
             'meeting' => $presenter->detail($meeting, $request->user()),
             'people' => $options->people($company),
-            'providers' => array_map(fn (MeetingProvider $p) => $p->value, $providers->available($company)),
+            // What it can move to, and where it is now even if that's no
+            // longer offered (Teams while its organizer signs in again).
+            'providers' => array_values(array_unique([
+                ...array_map(fn (MeetingProvider $p) => $p->value, $providers->available($company)),
+                $meeting->provider->value,
+            ])),
             'timezone' => $schedule->timezone($company),
+            'onlineCandidates' => Inertia::optional(fn () => $link->candidates($meeting)),
         ]);
     }
 

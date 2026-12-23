@@ -83,6 +83,24 @@ return [
     |
     */
 
+    /*
+    |--------------------------------------------------------------------------
+    | Online meetings (T-305)
+    |--------------------------------------------------------------------------
+    |
+    | Each company connects its own Microsoft Teams app in Settings →
+    | Integrations. MEETINGS_ENABLED=false turns that off for everyone at
+    | once (meetings in a room or on a pasted link keep working). With
+    | TASKORA_MEETINGS_FAKE=true no call leaves the server: a stand-in
+    | answers instead, for trying Taskora without a Microsoft account.
+    |
+    */
+
+    'meetings' => [
+        'online' => (bool) env('MEETINGS_ENABLED', true),
+        'fake' => (bool) env('TASKORA_MEETINGS_FAKE', false),
+    ],
+
     'reports' => [
         'queue_after_rows' => (int) env('TASKORA_REPORT_QUEUE_AFTER_ROWS', 300),
     ],

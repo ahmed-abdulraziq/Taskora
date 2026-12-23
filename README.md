@@ -243,9 +243,9 @@ Pages: `/acme/meetings` (upcoming and past, by project) and
   invite the members of their projects and the people in their
   departments or reporting to them. Members schedule meetings inside
   their projects with that project's members. Guests only attend.
-- **Where.** In person (a room or address) or an online link. Owners and
-  Admins pick the default from the gear on the Meetings page. Microsoft
-  Teams shows up once the Teams connection (T-306) is built.
+- **Where.** In person (a room or address), an online link, or Microsoft
+  Teams once the company has connected it (below). Owners and Admins pick
+  the default from the gear on the Meetings page.
 - **Repeating.** Every work day, every week or every two weeks, up to a
   year ahead (100 meetings at most). Changing or cancelling one asks
   whether it's this meeting only or this and the following ones.
@@ -258,6 +258,53 @@ Pages: `/acme/meetings` (upcoming and past, by project) and
   the project's folder when it has one) that only its attendees can open.
 - **Reminders.** `meetings:remind` (every 5 minutes) emails attendees 15
   minutes before the start.
+
+### Microsoft Teams (each company's own account)
+
+Each company connects **its own** Microsoft 365 from
+`/acme/integrations` (Owners and Admins). Taskora holds no Microsoft
+account of its own for this, and one company's settings are never used
+for another.
+
+1. In the company's [Microsoft Entra admin center](https://entra.microsoft.com/)
+    > **App registrations > New registration**, single tenant.
+2. Redirect URI (Web): the one shown on the Integrations page, i.e.
+   `APP_URL/integrations/teams/callback`.
+3. **API permissions > Microsoft Graph**: delegated `OnlineMeetings.ReadWrite`,
+   `OnlineMeetingArtifact.Read.All`, `Calendars.Read`, `User.Read`,
+   `offline_access`; then **Grant admin consent**.
+4. **Certificates & secrets > New client secret**. Paste the tenant ID,
+   client ID, the secret's value and its expiry date in Taskora, then
+   **Test connection**.
+5. **Connect organizer account**: sign in once with the Microsoft 365
+   account that will own the meetings (a shared meetings mailbox works).
+   Only that account is accepted.
+
+What it does:
+
+- A meeting scheduled on Teams gets its Teams link before the invitations
+  go out; a repeating meeting shares one link. Moving a single meeting
+  moves it in Teams; cancelling deletes it if nobody else uses it. If
+  Teams refuses, the meeting page says why and offers **Retry** or
+  **Link a Teams meeting** (pick one from the organizer's calendar that
+  day, or paste a link).
+- Attendance is read from Teams' report at 15 minutes, 1 hour, 6 hours
+  and 24 hours after the end (`meetings:sync-attendance`, every 5
+  minutes, needs the queue worker), or on **Sync now** (once per 5
+  minutes). It ticks who attended without touching what people marked
+  themselves, and suggests each person's attended minutes when they log
+  the meeting's time.
+- If the secret stops working or the organizer's sign-in expires, Owners
+  and Admins get an email and Teams stops being offered until it's fixed.
+  `meetings:check-connections` (daily, 08:00) emails them 30 days before
+  the secret's expiry date.
+- The secret and the organizer's refresh token are stored encrypted and
+  never sent back to the browser or written to logs.
+
+`MEETINGS_ENABLED=false` turns online meetings off for the whole platform.
+`TASKORA_MEETINGS_FAKE=true` swaps Microsoft for a stand-in that accepts
+any details (except the secret `wrong-secret`), for trying the screens
+locally without a Microsoft 365 tenant. Never set it in production.
 
 ## Sprints, backlog, burndown and velocity
 

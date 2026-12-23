@@ -65,6 +65,7 @@ export type MeetingDetail = MeetingSummary & {
     folder_id: number | null;
     series_id: number | null;
     duration_minutes: number;
+    online: MeetingOnline;
     can: { edit: boolean; attend: boolean };
     me: {
         attendee_id: number;
@@ -73,6 +74,50 @@ export type MeetingDetail = MeetingSummary & {
         time_suggestion: number | null;
     } | null;
     tasks: { id: number; ref: string; title: string }[];
+};
+
+/**
+ * The meeting's Teams side: why Teams refused, what can be done, and who
+ * its attendance report found.
+ */
+export type MeetingOnline = {
+    error: OnlineReason | null;
+    linked: boolean;
+    can_retry: boolean;
+    can_link: boolean;
+    can_sync: boolean;
+    reads_attendance: boolean;
+    attendance_synced_at: string | null;
+    attendance: OnlineAttendance[];
+};
+
+export type OnlineReason =
+    | 'credentials'
+    | 'organizer'
+    | 'permission'
+    | 'throttled'
+    | 'unavailable'
+    | 'not_found'
+    | 'rejected';
+
+export type OnlineAttendance = {
+    person: Person | null;
+    name: string;
+    email: string | null;
+    role: string | null;
+    matched: boolean;
+    seconds: number;
+    joined_at: string;
+    left_at: string;
+    times: number;
+};
+
+/** A meeting made in Teams that can be linked. */
+export type OnlineCandidate = {
+    join_url: string;
+    title: string | null;
+    starts_at: string | null;
+    ends_at: string | null;
 };
 
 export type MeetingPerson = Person & { email: string };

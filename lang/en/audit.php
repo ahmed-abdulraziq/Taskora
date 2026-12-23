@@ -30,6 +30,12 @@ return [
         'timesheet' => [
             'reopened' => 'Reopened a timesheet',
         ],
+        'integration' => [
+            'updated' => 'Changed an integration',
+            'reset' => 'Removed an integration',
+            'organizer_connected' => 'Connected an organizer account',
+            'organizer_disconnected' => 'Disconnected an organizer account',
+        ],
     ],
 
     'details' => [
@@ -59,6 +65,12 @@ return [
         ],
         'timesheet' => [
             'reopened' => ':user, week of :week_start: :reason',
+        ],
+        'integration' => [
+            'updated' => ':service: :fields',
+            'reset' => ':service',
+            'organizer_connected' => ':service: :account',
+            'organizer_disconnected' => ':service',
         ],
     ],
 

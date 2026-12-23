@@ -2,6 +2,9 @@ import { Head, Link, router, useForm } from '@inertiajs/react';
 import {
     CalendarPlus,
     Check,
+    CircleAlert,
+    Link2,
+    RefreshCw,
     Download,
     ListTodo,
     MapPin,
@@ -21,6 +24,7 @@ import type { FormEvent, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ItemIcon } from '@/components/files/file-icon';
 import InputError from '@/components/input-error';
+import { LinkTeamsDialog } from '@/components/meetings/link-teams-dialog';
 import { MeetingFormDialog } from '@/components/meetings/meeting-form-dialog';
 import { NativeSelect } from '@/components/native-select';
 import { ColorDot, PersonAvatar } from '@/components/projects/bits';
@@ -38,6 +42,7 @@ import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { useLocale } from '@/hooks/use-locale';
+import { formatDuration } from '@/lib/duration';
 import { formatBytes } from '@/lib/files';
 import { formatWhen } from '@/lib/meetings';
 import { cn } from '@/lib/utils';
@@ -53,9 +58,11 @@ import {
 import { update as updateAgenda } from '@/routes/meetings/agenda';
 import {
     confirm as confirmAttendance,
+    sync as syncAttendance,
     update as updateAttendance,
 } from '@/routes/meetings/attendance';
 import { store as storeFiles } from '@/routes/meetings/files';
+import { retry as retryOnline } from '@/routes/meetings/online';
 import {
     close as closeMinutes,
     update as updateMinutes,
@@ -79,6 +86,8 @@ type Props = {
 };
 
 const KEEP = { preserveScroll: true } as const;
+
+const JOIN_EARLY_MS = 15 * 60 * 1000;
 
 const ANSWERS: AttendeeResponse[] = ['accepted', 'tentative', 'declined'];
 
@@ -116,8 +125,14 @@ export default function MeetingPage({
     const { t } = useTranslation();
     const { locale } = useLocale();
     const [editing, setEditing] = useState(false);
+    const [linking, setLinking] = useState(false);
     const cancelled = meeting.status === 'cancelled';
     const started = Date.parse(meeting.starts_at) <= Date.now();
+    // Join shows from 15 minutes before until the end (T-308); before
+    // that the link is still there, as a plain link.
+    const joinOpen =
+        Date.parse(meeting.starts_at) - JOIN_EARLY_MS <= Date.now() &&
+        Date.now() <= Date.parse(meeting.ends_at);
     const canEdit = meeting.can.edit && !cancelled;
     const PlaceIcon = meeting.provider === 'in_person' ? MapPin : Video;
 
@@ -197,14 +212,19 @@ export default function MeetingPage({
                     </div>
                     <div className="flex items-center gap-2">
                         {meeting.join_url && !cancelled && (
-                            <Button asChild>
+                            <Button
+                                asChild
+                                variant={joinOpen ? 'default' : 'outline'}
+                            >
                                 <a
                                     href={meeting.join_url}
                                     target="_blank"
                                     rel="noreferrer noopener"
                                 >
                                     <Video />
-                                    {t('meetings.join')}
+                                    {joinOpen
+                                        ? t('meetings.join')
+                                        : t('meetings.openLink')}
                                 </a>
                             </Button>
                         )}
@@ -232,6 +252,14 @@ export default function MeetingPage({
                                         <Pencil />
                                         {t('meetings.edit')}
                                     </DropdownMenuItem>
+                                    {meeting.online.can_link && (
+                                        <DropdownMenuItem
+                                            onSelect={() => setLinking(true)}
+                                        >
+                                            <Link2 />
+                                            {t('meetings.online.linkTitle')}
+                                        </DropdownMenuItem>
+                                    )}
                                     <DropdownMenuSeparator />
                                     <DropdownMenuItem
                                         variant="destructive"
@@ -257,6 +285,12 @@ export default function MeetingPage({
                     </div>
                 </header>
 
+                {meeting.online.error && !cancelled && !meeting.join_url && (
+                    <OnlineProblem
+                        meeting={meeting}
+                        onLink={() => setLinking(true)}
+                    />
+                )}
                 {meeting.me && !meeting.is_organizer && !cancelled && (
                     <Answer meeting={meeting} />
                 )}
@@ -285,12 +319,21 @@ export default function MeetingPage({
                             meeting={meeting}
                             canEdit={canEdit}
                             started={started}
+                            timezone={timezone}
                         />
                         <Files meeting={meeting} />
                     </div>
                 </div>
             </div>
 
+            {meeting.online.can_link && (
+                <LinkTeamsDialog
+                    meetingId={meeting.id}
+                    timezone={timezone}
+                    open={linking}
+                    onOpenChange={setLinking}
+                />
+            )}
             {canEdit && (
                 <MeetingFormDialog
                     open={editing}
@@ -303,6 +346,61 @@ export default function MeetingPage({
                 />
             )}
         </>
+    );
+}
+
+/**
+ * Teams refused to make the meeting (T-308): say why, and offer to try
+ * again or link one made in Teams. The meeting itself is saved.
+ */
+function OnlineProblem({
+    meeting,
+    onLink,
+}: {
+    meeting: MeetingDetail;
+    onLink: () => void;
+}) {
+    const { t } = useTranslation();
+    const [retrying, setRetrying] = useState(false);
+
+    return (
+        <div
+            role="alert"
+            className="flex flex-wrap items-center gap-3 rounded-2xl border border-destructive/30 bg-destructive/5 px-4 py-3"
+        >
+            <CircleAlert className="size-5 shrink-0 text-destructive" />
+            <div className="min-w-0 flex-1 space-y-0.5 text-sm">
+                <p className="font-medium">{t('meetings.online.failed')}</p>
+                <p className="text-muted-foreground">
+                    {t(`integrations.reasons.${meeting.online.error}`)}
+                </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+                {meeting.online.can_retry && (
+                    <Button
+                        size="sm"
+                        disabled={retrying}
+                        onClick={() => {
+                            setRetrying(true);
+                            router.post(
+                                retryOnline.url({ meeting: meeting.id }),
+                                {},
+                                { ...KEEP, onFinish: () => setRetrying(false) },
+                            );
+                        }}
+                    >
+                        {retrying ? <Spinner /> : <RefreshCw />}
+                        {t('meetings.online.retry')}
+                    </Button>
+                )}
+                {meeting.online.can_link && (
+                    <Button size="sm" variant="outline" onClick={onLink}>
+                        <Link2 />
+                        {t('meetings.online.linkTitle')}
+                    </Button>
+                )}
+            </div>
+        </div>
     );
 }
 
@@ -888,10 +986,12 @@ function Attendees({
     meeting,
     canEdit,
     started,
+    timezone,
 }: {
     meeting: MeetingDetail;
     canEdit: boolean;
     started: boolean;
+    timezone: string;
 }) {
     const { t } = useTranslation();
     const [marks, setMarks] = useState<Record<number, boolean> | null>(null);
@@ -969,6 +1069,13 @@ function Attendees({
                                     aria-label={t('meetings.attended')}
                                 />
                             )}
+                            {a.attended !== null && a.attendance_source && (
+                                <span className="text-xs text-muted-foreground">
+                                    {t(
+                                        `meetings.attendanceSources.${a.attendance_source}`,
+                                    )}
+                                </span>
+                            )}
                             <span
                                 className={cn(
                                     'rounded-full px-2 py-0.5 text-xs',
@@ -1007,7 +1114,103 @@ function Attendees({
                         {t('meetings.iAttended')}
                     </Button>
                 )}
+            {meeting.online.reads_attendance && (
+                <OnlineAttendanceList meeting={meeting} timezone={timezone} />
+            )}
         </Section>
+    );
+}
+
+/**
+ * Who Teams' attendance report found (T-503): everyone who joined, with
+ * their time there, including people who aren't members.
+ */
+function OnlineAttendanceList({
+    meeting,
+    timezone,
+}: {
+    meeting: MeetingDetail;
+    timezone: string;
+}) {
+    const { t } = useTranslation();
+    const { locale } = useLocale();
+    const [syncing, setSyncing] = useState(false);
+    const online = meeting.online;
+
+    return (
+        <div className="space-y-2 border-t pt-3">
+            <div className="flex items-center justify-between gap-2">
+                <h3 className="text-xs font-semibold text-muted-foreground">
+                    {t('meetings.online.attendanceTitle')}
+                </h3>
+                {online.can_sync && (
+                    <Button
+                        size="sm"
+                        variant="ghost"
+                        disabled={syncing}
+                        onClick={() => {
+                            setSyncing(true);
+                            router.post(
+                                syncAttendance.url({ meeting: meeting.id }),
+                                {},
+                                { ...KEEP, onFinish: () => setSyncing(false) },
+                            );
+                        }}
+                    >
+                        {syncing ? <Spinner /> : <RefreshCw />}
+                        {t('meetings.online.syncNow')}
+                    </Button>
+                )}
+            </div>
+            {online.attendance.length === 0 ? (
+                <p className="text-xs text-muted-foreground">
+                    {online.attendance_synced_at
+                        ? t('meetings.online.nobodyJoined')
+                        : t('meetings.online.notReadYet')}
+                </p>
+            ) : (
+                <ul className="space-y-1.5 text-sm">
+                    {online.attendance.map((row) => (
+                        <li
+                            key={`${row.email ?? row.name}`}
+                            className="flex items-center gap-2"
+                        >
+                            {row.person && (
+                                <PersonAvatar
+                                    person={row.person}
+                                    className="size-5"
+                                />
+                            )}
+                            <span className="min-w-0 flex-1 truncate">
+                                {row.name}
+                                {!row.matched && (
+                                    <span className="ms-1 text-xs text-muted-foreground">
+                                        {t('meetings.online.notMember')}
+                                    </span>
+                                )}
+                            </span>
+                            <span
+                                className="text-xs text-muted-foreground tabular-nums"
+                                dir="ltr"
+                            >
+                                {formatDuration(row.seconds)}
+                            </span>
+                        </li>
+                    ))}
+                </ul>
+            )}
+            {online.attendance_synced_at && (
+                <p className="text-xs text-muted-foreground">
+                    {t('meetings.online.syncedAt', {
+                        when: formatWhen(
+                            online.attendance_synced_at,
+                            timezone,
+                            locale,
+                        ),
+                    })}
+                </p>
+            )}
+        </div>
     );
 }
 

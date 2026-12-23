@@ -6,6 +6,7 @@ use App\Domain\Companies\Support\BelongsToCompany;
 use App\Domain\Files\Models\Folder;
 use App\Domain\Meetings\Enums\MeetingProvider;
 use App\Domain\Meetings\Enums\MeetingStatus;
+use App\Domain\Meetings\Enums\OnlineOrigin;
 use App\Domain\Projects\Models\Project;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -32,6 +33,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $location
  * @property string|null $join_url
  * @property string|null $external_id
+ * @property OnlineOrigin|null $created_via
+ * @property string|null $online_error
+ * @property int $attendance_checks
+ * @property CarbonImmutable|null $attendance_check_at
+ * @property CarbonImmutable|null $attendance_synced_at
  * @property MeetingStatus $status
  * @property string $uid
  * @property int $sequence
@@ -49,6 +55,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property-read Collection<int, MeetingAttendee> $attendees
  * @property-read Collection<int, MeetingAgendaItem> $agendaItems
  * @property-read Collection<int, MeetingActionItem> $actionItems
+ * @property-read Collection<int, MeetingAttendanceRecord> $attendanceRecords
  */
 class Meeting extends Model
 {
@@ -56,7 +63,7 @@ class Meeting extends Model
 
     protected $fillable = [
         'company_id', 'series_id', 'project_id', 'organizer_id', 'title', 'description', 'starts_at', 'ends_at',
-        'provider', 'location', 'join_url', 'external_id', 'status', 'uid', 'sequence',
+        'provider', 'location', 'join_url', 'external_id', 'created_via', 'online_error', 'status', 'uid', 'sequence',
         'minutes', 'decisions', 'minutes_closed_at', 'reminded_at', 'folder_id',
     ];
 
@@ -73,7 +80,11 @@ class Meeting extends Model
             'ends_at' => 'datetime',
             'minutes_closed_at' => 'datetime',
             'reminded_at' => 'datetime',
+            'attendance_checks' => 'integer',
+            'attendance_check_at' => 'datetime',
+            'attendance_synced_at' => 'datetime',
             'provider' => MeetingProvider::class,
+            'created_via' => OnlineOrigin::class,
             'status' => MeetingStatus::class,
         ];
     }
@@ -132,6 +143,23 @@ class Meeting extends Model
     public function actionItems(): HasMany
     {
         return $this->hasMany(MeetingActionItem::class)->orderBy('id');
+    }
+
+    /**
+     * @return HasMany<MeetingAttendanceRecord, $this>
+     */
+    public function attendanceRecords(): HasMany
+    {
+        return $this->hasMany(MeetingAttendanceRecord::class)->orderBy('joined_at')->orderBy('id');
+    }
+
+    /**
+     * Whether the meeting is on an online meeting service the company
+     * connected (Teams), as opposed to a room or a pasted link.
+     */
+    public function isOnline(): bool
+    {
+        return $this->provider->isOnline();
     }
 
     public function isCancelled(): bool

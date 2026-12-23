@@ -6,6 +6,7 @@ use App\Domain\Meetings\Enums\MeetingStatus;
 use App\Domain\Meetings\Models\Meeting;
 use App\Domain\Meetings\Notifications\MeetingCancelled;
 use App\Domain\Meetings\Support\MeetingMail;
+use App\Domain\Meetings\Support\OnlineMeetings;
 use App\Models\User;
 use Illuminate\Validation\ValidationException;
 
@@ -16,7 +17,7 @@ use Illuminate\Validation\ValidationException;
  */
 class CancelMeeting
 {
-    public function __construct(private MeetingMail $mail) {}
+    public function __construct(private MeetingMail $mail, private OnlineMeetings $online) {}
 
     public function handle(Meeting $meeting, User $actor, bool $following = false): int
     {
@@ -31,6 +32,8 @@ class CancelMeeting
 
         foreach ($meetings as $item) {
             $item->forceFill(['status' => MeetingStatus::Cancelled, 'sequence' => $item->sequence + 1])->save();
+            // Teams' meeting goes too, once no meeting still uses it.
+            $this->online->release($item, $item->provider, $item->external_id, $item->created_via);
 
             if (! $item->hasEnded()) {
                 $this->mail->toAttendees($item, fn () => new MeetingCancelled($item), exceptUserId: $actor->id);
