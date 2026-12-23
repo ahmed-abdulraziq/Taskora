@@ -2,6 +2,8 @@ import {
     BadgePercent,
     Banknote,
     BookOpen,
+    BookText,
+    Boxes,
     Briefcase,
     Building2,
     CalendarDays,
@@ -21,6 +23,7 @@ import {
     ListChecks,
     MessagesSquare,
     Network,
+    PackagePlus,
     PlugZap,
     Receipt,
     ScrollText,
@@ -28,6 +31,7 @@ import {
     ShieldCheck,
     Timer,
     TreePalm,
+    Truck,
     UserCog,
     Users,
     Video,
@@ -56,14 +60,18 @@ import { index as erpAttendance } from '@/routes/erp/attendance';
 import { index as erpClients } from '@/routes/erp/clients';
 import { index as erpContracts } from '@/routes/erp/contracts';
 import { index as erpExpenses } from '@/routes/erp/expenses';
+import { index as erpJournal } from '@/routes/erp/journal';
 import { index as erpItems } from '@/routes/erp/items';
 import { index as erpLeave } from '@/routes/erp/leave';
 import { index as erpPayroll } from '@/routes/erp/payroll';
 import { index as erpPayslips } from '@/routes/erp/payslips';
 import { index as erpProfit } from '@/routes/erp/profit';
+import { index as erpPurchases } from '@/routes/erp/purchases';
 import { index as erpQuotes } from '@/routes/erp/quotes';
 import { index as erpRates } from '@/routes/erp/rates';
 import { index as erpStatements } from '@/routes/erp/statements';
+import { index as erpStock } from '@/routes/erp/stock';
+import { index as erpSuppliers } from '@/routes/erp/suppliers';
 import { index as files } from '@/routes/files';
 import { index as integrations } from '@/routes/integrations';
 import { index as meetings } from '@/routes/meetings';
@@ -289,6 +297,12 @@ export function erpNavItems(company: CurrentCompany | null): NavItem[] {
             show: company.erp.profit,
         },
         {
+            title: 'nav.erpJournal',
+            href: erpJournal(),
+            icon: BookText,
+            show: can('erp.finance'),
+        },
+        {
             title: 'nav.erpClients',
             href: erpClients(),
             icon: Briefcase,
@@ -299,6 +313,24 @@ export function erpNavItems(company: CurrentCompany | null): NavItem[] {
             href: erpItems(),
             icon: BookOpen,
             show: sales,
+        },
+        {
+            title: 'nav.erpStock',
+            href: erpStock(),
+            icon: Boxes,
+            show: company.erp.stock,
+        },
+        {
+            title: 'nav.erpPurchases',
+            href: erpPurchases(),
+            icon: PackagePlus,
+            show: company.erp.stock,
+        },
+        {
+            title: 'nav.erpSuppliers',
+            href: erpSuppliers(),
+            icon: Truck,
+            show: company.erp.stock,
         },
         { title: 'nav.erpRates', href: erpRates(), icon: Clock, show: sales },
         {

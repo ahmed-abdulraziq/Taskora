@@ -11,6 +11,7 @@ import {
     useErpFormat,
 } from '@/components/erp/bits';
 import { confirmDelete, FormDialog, KEEP } from '@/components/erp/dialogs';
+import { PayRulesPanel, WagesFilePanel } from '@/components/erp/pay-rules';
 import { RatesNotice } from '@/components/erp/payroll';
 import InputError from '@/components/input-error';
 import { NativeSelect } from '@/components/native-select';
@@ -38,6 +39,8 @@ type Props = {
     schemes: Scheme[];
     /** Latest first. */
     rates: PayrollRate[];
+    /** Banks by the letters the wages file wants. */
+    banks: string[];
     today: string;
 };
 
@@ -46,6 +49,7 @@ export default function PayrollSettings({
     settings,
     schemes,
     rates,
+    banks,
     today,
 }: Props) {
     const { t } = useTranslation();
@@ -110,6 +114,17 @@ export default function PayrollSettings({
                             </Panel>
                         );
                     })}
+                    <PayRulesPanel
+                        key={settings.country}
+                        rules={settings.pay_rules}
+                        country={settings.country}
+                    />
+                    {settings.country === 'SA' && (
+                        <WagesFilePanel
+                            saved={settings.wages_file}
+                            banks={banks}
+                        />
+                    )}
                 </div>
             </ErpPage>
 

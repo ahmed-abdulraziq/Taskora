@@ -17,7 +17,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { index as companyClients } from '@/routes/clients';
 import { index as erpHome } from '@/routes/erp';
-import { index as clientsIndex, update } from '@/routes/erp/clients';
+import { index as clientsIndex, show, update } from '@/routes/erp/clients';
 import { index as statements } from '@/routes/erp/statements';
 import type { Amount, LegalDetails } from '@/types';
 
@@ -90,9 +90,13 @@ export default function ErpClients({
                                 }
                             >
                                 <Cell className="min-w-40">
-                                    <span className="font-medium" dir="auto">
+                                    <Link
+                                        href={show({ client: client.id })}
+                                        className="font-medium hover:underline"
+                                        dir="auto"
+                                    >
                                         {client.name}
-                                    </span>{' '}
+                                    </Link>{' '}
                                     {client.archived && (
                                         <Pill tone="neutral">
                                             {t('erp.items.archived')}

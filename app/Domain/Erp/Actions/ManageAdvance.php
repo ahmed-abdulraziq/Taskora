@@ -8,6 +8,7 @@ use App\Domain\Erp\Enums\AdvanceStatus;
 use App\Domain\Erp\Models\Advance;
 use App\Domain\Erp\Models\AdvanceRepayment;
 use App\Domain\Erp\Models\Payslip;
+use App\Domain\Erp\Models\Settlement;
 use App\Domain\Erp\Notifications\PeopleRequestReviewed;
 use App\Domain\Erp\Notifications\PeopleRequestSent;
 use App\Domain\Erp\Support\Erp;
@@ -95,10 +96,11 @@ class ManageAdvance
     /**
      * @param  array<string, mixed>  $data
      * @param  Payslip|null  $payslip  the one it came off
+     * @param  Settlement|null  $settlement  or the settlement it came off
      */
-    public function repay(Advance $advance, User $actor, array $data, ?Payslip $payslip = null): AdvanceRepayment
+    public function repay(Advance $advance, User $actor, array $data, ?Payslip $payslip = null, ?Settlement $settlement = null): AdvanceRepayment
     {
-        return DB::transaction(function () use ($advance, $actor, $data, $payslip) {
+        return DB::transaction(function () use ($advance, $actor, $data, $payslip, $settlement) {
             $advance = $this->locked($advance, [AdvanceStatus::Paid]);
             $this->erp->assertPeriodOpen($data['repaid_on'], 'repaid_on');
 
@@ -116,6 +118,7 @@ class ManageAdvance
                 'company_id' => $advance->company_id,
                 'advance_id' => $advance->id,
                 'payslip_id' => $payslip?->id,
+                'settlement_id' => $settlement?->id,
                 'amount' => $amount,
                 'repaid_on' => $data['repaid_on'],
                 'method' => $data['method'],
@@ -130,11 +133,11 @@ class ManageAdvance
     }
 
     /**
-     * One that came off a payslip goes only with its payroll.
+     * One that came off a payslip or a settlement goes only with it.
      */
     public function removeRepayment(Advance $advance, AdvanceRepayment $repayment, User $actor, bool $byPayroll = false): void
     {
-        if ($repayment->payslip_id !== null && ! $byPayroll) {
+        if (($repayment->payslip_id ?? $repayment->settlement_id) !== null && ! $byPayroll) {
             throw ValidationException::withMessages(['advance' => __('erp.errors.repaid_by_payroll')]);
         }
 

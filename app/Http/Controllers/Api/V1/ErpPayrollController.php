@@ -19,6 +19,7 @@ use App\Domain\Erp\Support\Erp;
 use App\Domain\Erp\Support\PayrollAccess;
 use App\Domain\Erp\Support\PayrollExport;
 use App\Domain\Erp\Support\PayslipPdf;
+use App\Domain\Erp\Support\WagesFile;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Erp\PayrollRules;
 use Illuminate\Http\JsonResponse;
@@ -126,6 +127,49 @@ class ErpPayrollController extends Controller
         $amount = $request->validate(PayrollRules::advance())['amount'];
 
         return $this->slip($request, $this->manage->setAdvance($this->company(), $payslip, $request->user(), $amount === null ? null : (string) $amount));
+    }
+
+    public function setOvertime(Request $request, Payslip $payslip): JsonResponse
+    {
+        $this->access->authorizeChange($request->user(), $payslip->user_id);
+
+        return $this->slip($request, $this->manage->setOvertime($this->company(), $payslip, $request->user(), $request->validate(PayrollRules::overtime())));
+    }
+
+    /** The month as the file Saudi banks take, and who it leaves out. */
+    public function checkWages(Payroll $payroll, WagesFile $file): JsonResponse
+    {
+        $this->access->authorize();
+
+        return response()->json(['data' => $file->check($payroll)]);
+    }
+
+    public function wages(Request $request, Payroll $payroll, WagesFile $file): Response
+    {
+        $this->access->authorize();
+        $day = $request->validate(PayrollRules::valueDate())['day'];
+        $check = $file->check($payroll);
+        abort_unless($check !== null && $check['ready'] && $check['people'] > 0, 404);
+        $content = $file->content($payroll, $day);
+        AuditLog::record($request->user(), 'erp.payroll_exported', $payroll, ['month' => $payroll->month->format('Y-m')]);
+
+        return response($content, 200, ['Content-Type' => 'text/plain; charset=UTF-8', 'Cache-Control' => 'private, no-store']);
+    }
+
+    public function updateRules(Request $request): JsonResponse
+    {
+        $this->access->authorize();
+        $this->rates->rules($this->company(), $request->user(), $request->validate(PayrollRules::rules()));
+
+        return $this->rules();
+    }
+
+    public function updateWagesFile(Request $request): JsonResponse
+    {
+        $this->access->authorize();
+        $this->rates->wagesFile($this->company(), $request->user(), $request->validate(PayrollRules::wagesFile()));
+
+        return $this->rules();
     }
 
     /** A person's own payslips. */

@@ -8,6 +8,7 @@ use App\Domain\Erp\Models\ErpSettings;
 use App\Domain\Erp\Models\Payroll;
 use App\Domain\Erp\Models\PayrollRate;
 use App\Domain\Erp\Models\Payslip;
+use App\Domain\Erp\Models\Settlement;
 use App\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
@@ -53,6 +54,17 @@ class PayrollList
             ->with(['payroll', 'lines', 'user:id,name,avatar_url'])
             ->orderByDesc('erp_payrolls.month')->paginate(12)
             ->through(fn (Payslip $slip) => $this->present->payslip($slip, $user));
+    }
+
+    /**
+     * Their own settlements, once approved.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function mySettlements(User $user): array
+    {
+        return array_values(Settlement::query()->where('user_id', $user->id)->where('status', '!=', PayrollStatus::Draft)->with(['user:id,name,avatar_url', 'approver:id,name'])
+            ->orderByDesc('left_on')->get()->map(fn (Settlement $one) => $this->present->settlement($one, $user))->all());
     }
 
     /**

@@ -533,7 +533,8 @@ it and keeps its data. The code is in `app/Domain/Erp`.
   `erp.finance` sees what hours cost and the profit, and closes periods.
   `erp.people` runs everyone's leave, attendance and advances.
   `erp.payroll` runs contracts and payroll, and is the only one that shows
-  salaries. Owners have all five. Admins have all but `erp.finance` and
+  salaries. `erp.stock` runs suppliers, purchases and stock. Owners have
+  all six. Admins have all but `erp.finance` and
   `erp.payroll`. An **Accountant** role (the first three) and an **HR**
   role (`erp.people`) are added the first time the ERP is turned on; an
   Owner adds `erp.payroll` to a role by hand. Everyone but Guests has **My
@@ -546,6 +547,16 @@ it and keeps its data. The code is in `app/Domain/Erp`.
   is never on two statements. The rate is the project's, else the
   client's, else the person's, else the general one. Payments are only
   recorded: no money moves.
+- **Client accounts** run what a client was billed and paid over a
+  period, with a PDF to send, and split what they owe by how late it is.
+  A reminder goes by hand, or on its own once ERP settings turn it on: 3,
+  14 and 30 days after the due date, at most one email a week
+  (`erp:remind-clients`, daily).
+- **The journal** gives the accountant the period as double entries, with
+  a CSV and their own account numbers. It's worked out from the records,
+  not stored, so close the period before handing it over. It isn't a full
+  set of books. Salaries and advances are in it only for someone with
+  `erp.payroll`.
 - **Issued is final.** An issued document has a number with no gaps and
   can't be edited or deleted, only cancelled with a reason. Projects,
   tasks, clients and weeks with billed hours can't be deleted or
@@ -570,6 +581,13 @@ it and keeps its data. The code is in `app/Domain/Erp`.
 - **Advances** go from a request to approval (maybe for less), paying out
   and monthly repayments. Only the person and `erp.people` see them, not
   their manager. As with payments, no money moves.
+- **Purchasing and stock** are for companies that sell products, and off
+  until ERP settings turn them on. A purchase is ordered, received in one
+  go or more, sent back or closed short, and paid. Stock is one warehouse
+  at average cost, with shipping shared by value. Issuing a statement
+  takes its tracked products out and refuses more than there is;
+  cancelling puts them back. A mistake is put right with a count, never by
+  editing. What products sold, used or lost had cost comes off the profit.
 - **Contracts** are what someone is paid from a day until another: basic,
   housing, transport and other, with their insurance. A raise or a renewal
   is a new contract, which ends the one before it. Whoever has
@@ -583,8 +601,13 @@ it and keeps its data. The code is in `app/Domain/Erp`.
   shows each person their payslip; it can be reopened until it's marked as
   paid. A 30-day basis is the default, late days only show, and nobody but
   an Owner changes their own. Amounts never go in the audit log or an
-  email. The bank file is a CSV to copy from, not Mudad's own format, and
-  no money moves. End-of-service pay isn't worked out.
+  email. The bank list is a CSV to copy from, and no money moves.
+- **Overtime, sick pay, leaving and the wages file.** Attendance suggests
+  overtime but none is paid until its hours are written on the payslip. A
+  leave type can pay less as it goes on, as Saudi sick leave does. A
+  contract with an end date can have a settlement: the end-of-service
+  award, unused leave and advances still owed. Saudi companies get a wage
+  protection file for approved months; try the first one with the bank.
 - **Insurance and tax rates** are dated settings, for Saudi Arabia or
   Egypt (`PayrollDefaults` says where each came from). They are a starting
   point: the pages say so until someone records an accountant's review,

@@ -41,8 +41,8 @@ class PayrollExport
                 self::digits($file?->id_number),
                 self::text((string) $file?->bank_name),
                 (string) $file?->iban,
-                $sum(Kind::Basic), $sum(Kind::Housing), $sum(Kind::Transport, Kind::Other, Kind::Addition), $slip->gross,
-                $sum(Kind::Absence, Kind::UnpaidLeave), $sum(Kind::Insurance), $sum(Kind::Tax, Kind::Levy), $sum(Kind::Advance), $sum(Kind::Deduction),
+                $sum(Kind::Basic), $sum(Kind::Housing), $sum(Kind::Transport, Kind::Other, Kind::Overtime, Kind::Addition), $slip->gross,
+                $sum(Kind::Absence, Kind::UnpaidLeave, Kind::SickLeave), $sum(Kind::Insurance), $sum(Kind::Tax, Kind::Levy), $sum(Kind::Advance), $sum(Kind::Deduction),
                 $slip->net, $slip->employer, $payroll->currency,
             ], escape: '');
         }

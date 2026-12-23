@@ -20,7 +20,7 @@ it('keeps the permission table as agreed', function () {
             'company.update', 'members.view', 'members.invite', 'members.manage', 'departments.manage',
             'projects.create', 'projects.view-all', 'projects.manage-all', 'projects.delete', 'teams.manage',
             'reports.view', 'usage.view', 'timesheets.manage', 'files.manage', 'meetings.manage', 'chat.manage',
-            'audit.view', 'clients.manage', 'erp.sales', 'erp.expenses', 'erp.people',
+            'audit.view', 'clients.manage', 'erp.sales', 'erp.stock', 'erp.expenses', 'erp.people',
         ])->sort()->values()->all(),
         'manager' => collect(['members.view', 'members.invite', 'projects.create', 'teams.manage', 'reports.view', 'clients.manage'])->sort()->values()->all(),
         'member' => ['members.view'],

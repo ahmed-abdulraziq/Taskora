@@ -12,7 +12,9 @@ use App\Domain\Erp\Models\Payroll;
 use App\Domain\Erp\Models\PayrollRate;
 use App\Domain\Erp\Models\Payslip;
 use App\Domain\Erp\Models\PayslipLine;
+use App\Domain\Erp\Models\Settlement;
 use App\Domain\Erp\Support\PayrollAccess;
+use App\Domain\Erp\Support\PayRules;
 use App\Domain\TimeTracking\Support\CompanyCalendar;
 use App\Models\User;
 
@@ -130,11 +132,14 @@ class PayrollPresenter
             'net' => $slip->net,
             'employer' => $slip->employer,
             'advance_amount' => $slip->advance_amount,
+            'overtime' => $slip->overtime ?? (object) [],
             'facts' => [
                 'basis' => (int) ($facts['basis'] ?? 30),
                 'days' => (int) ($facts['days'] ?? 0),
                 'absent_days' => (float) ($facts['absent_days'] ?? 0),
                 'unpaid_days' => (float) ($facts['unpaid_days'] ?? 0),
+                'reduced_days' => $facts['reduced_days'] ?? [],
+                'extra_hours' => $facts['extra_hours'] ?? null,
                 'late_days' => (int) ($facts['late_days'] ?? 0),
                 'late_minutes' => (int) ($facts['late_minutes'] ?? 0),
                 'insurance' => $facts['insurance'] ?? null,
@@ -153,6 +158,44 @@ class PayrollPresenter
                     'amount' => $line->amount,
                 ])->values()->all(),
             'can' => ['change' => $payroll->status === PayrollStatus::Draft && $this->access->canChange($viewer, $slip->user_id)],
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function settlement(Settlement $settlement, User $viewer): array
+    {
+        $runs = $this->access->runs();
+        $change = $this->access->canChange($viewer, $settlement->user_id);
+
+        return [
+            'id' => $settlement->id,
+            'contract_id' => $settlement->contract_id,
+            'user' => $settlement->user?->only(['id', 'name', 'avatar_url']),
+            'person_name' => $settlement->person_name,
+            'job_title' => $settlement->job_title,
+            'status' => $settlement->status->value,
+            'currency' => $settlement->currency,
+            'reason' => $settlement->reason->value,
+            'service_from' => $settlement->service_from->toDateString(),
+            'left_on' => $settlement->left_on->toDateString(),
+            'excluded_days' => $settlement->excluded_days,
+            'wage' => $settlement->wage,
+            'award' => $settlement->award,
+            'leave_days' => (float) $settlement->leave_days,
+            'leave_pay' => $settlement->leave_pay,
+            'lines' => $settlement->lines ?? [],
+            'advances' => $settlement->advances,
+            'total' => $settlement->total,
+            'facts' => $settlement->facts,
+            'note' => $runs ? $settlement->note : null,
+            'approver' => $settlement->approver?->only(['id', 'name']),
+            'approved_on' => $settlement->approved_at?->setTimezone($this->calendar->timezone())->toDateString(),
+            'paid_on' => $settlement->paid_on?->toDateString(),
+            'method' => $settlement->method?->value,
+            'reference' => $settlement->reference,
+            'can' => ['change' => $change],
         ];
     }
 
@@ -179,6 +222,8 @@ class PayrollPresenter
             'country' => $settings->payroll_country,
             'day_basis' => $settings->payroll_day_basis,
             'deducts_absence' => $settings->payroll_deducts_absence,
+            'pay_rules' => PayRules::for($settings),
+            'wages_file' => $settings->wages_file,
             'attendance_on' => $settings->attendance_from !== null,
             'reviewer' => $settings->rates_reviewer,
             'reviewed_on' => $settings->rates_reviewed_at?->setTimezone($this->calendar->timezone())->toDateString(),

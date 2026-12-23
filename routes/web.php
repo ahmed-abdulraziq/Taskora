@@ -35,11 +35,16 @@ use App\Http\Controllers\Erp\DocumentController;
 use App\Http\Controllers\Erp\ErpClientController;
 use App\Http\Controllers\Erp\ErpController;
 use App\Http\Controllers\Erp\ExpenseController;
+use App\Http\Controllers\Erp\JournalController;
 use App\Http\Controllers\Erp\LeaveController;
 use App\Http\Controllers\Erp\PayrollController;
 use App\Http\Controllers\Erp\ProfitController;
+use App\Http\Controllers\Erp\PurchaseController;
 use App\Http\Controllers\Erp\RateController;
+use App\Http\Controllers\Erp\SettlementController;
 use App\Http\Controllers\Erp\SharedDocumentController;
+use App\Http\Controllers\Erp\StockController;
+use App\Http\Controllers\Erp\SupplierController;
 use App\Http\Controllers\Files\FileAccessController;
 use App\Http\Controllers\Files\FileAdminController;
 use App\Http\Controllers\Files\FileBlobController;
@@ -67,6 +72,7 @@ use App\Http\Controllers\Time\TimeTrackerController;
 use App\Http\Controllers\Webhooks\GitHubWebhookController;
 use App\Http\Middleware\EnforceSignInRules;
 use App\Http\Middleware\EnsureErpEnabled;
+use App\Http\Middleware\EnsureStockEnabled;
 use App\Http\Middleware\SetCurrentCompany;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\Route;
@@ -297,6 +303,12 @@ Route::prefix('{company}')
 
             Route::get('clients', [ErpClientController::class, 'index'])->name('clients.index');
             Route::put('clients/{client}', [ErpClientController::class, 'update'])->name('clients.update');
+            Route::get('clients/{client}', [ErpClientController::class, 'show'])->whereNumber('client')->name('clients.show');
+            Route::get('clients/{client}/pdf', [ErpClientController::class, 'pdf'])->name('clients.pdf');
+            Route::post('clients/{client}/remind', [ErpClientController::class, 'remind'])->middleware('throttle:60,60')->name('clients.remind');
+
+            Route::get('journal', [JournalController::class, 'index'])->name('journal.index');
+            Route::get('journal/export', [JournalController::class, 'export'])->name('journal.export');
 
             Route::get('quotes', [DocumentController::class, 'quotes'])->name('quotes.index');
             Route::get('statements', [DocumentController::class, 'statements'])->name('statements.index');
@@ -367,10 +379,20 @@ Route::prefix('{company}')
             Route::get('contracts/{contract}/file', [ContractController::class, 'file'])->name('contracts.file');
             Route::post('contracts/{contract}/file', [ContractController::class, 'attach'])->name('contracts.file.store');
             Route::delete('contracts/{contract}/file', [ContractController::class, 'detach'])->name('contracts.file.destroy');
+            Route::post('contracts/{contract}/settlement', [SettlementController::class, 'store'])->name('settlements.store');
+            Route::get('settlements/{settlement}', [SettlementController::class, 'show'])->name('settlements.show');
+            Route::put('settlements/{settlement}', [SettlementController::class, 'update'])->name('settlements.update');
+            Route::delete('settlements/{settlement}', [SettlementController::class, 'destroy'])->name('settlements.destroy');
+            Route::post('settlements/{settlement}/approve', [SettlementController::class, 'approve'])->name('settlements.approve');
+            Route::post('settlements/{settlement}/reopen', [SettlementController::class, 'reopen'])->name('settlements.reopen');
+            Route::post('settlements/{settlement}/pay', [SettlementController::class, 'pay'])->name('settlements.pay');
+            Route::get('settlements/{settlement}/pdf', [SettlementController::class, 'pdf'])->name('settlements.pdf');
             Route::get('payroll', [PayrollController::class, 'index'])->name('payroll.index');
             Route::post('payroll', [PayrollController::class, 'store'])->middleware('throttle:60,60')->name('payroll.store');
             Route::get('payroll/settings', [PayrollController::class, 'settings'])->name('payroll.settings');
             Route::put('payroll/settings', [PayrollController::class, 'updateSettings'])->name('payroll.settings.update');
+            Route::put('payroll/rules', [PayrollController::class, 'updateRules'])->name('payroll.rules.update');
+            Route::put('payroll/wages-file', [PayrollController::class, 'updateWagesFile'])->name('payroll.wages-file.update');
             Route::post('payroll/rates', [PayrollController::class, 'storeRate'])->name('payroll.rates.store');
             Route::post('payroll/rates/review', [PayrollController::class, 'review'])->name('payroll.rates.review');
             Route::delete('payroll/rates/{payrollRate}', [PayrollController::class, 'destroyRate'])->name('payroll.rates.destroy');
@@ -381,11 +403,42 @@ Route::prefix('{company}')
             Route::post('payroll/{payroll}/approve', [PayrollController::class, 'approve'])->name('payroll.approve');
             Route::post('payroll/{payroll}/reopen', [PayrollController::class, 'reopen'])->name('payroll.reopen');
             Route::post('payroll/{payroll}/pay', [PayrollController::class, 'pay'])->name('payroll.pay');
+            Route::get('payroll/{payroll}/wages', [PayrollController::class, 'wages'])->name('payroll.wages');
             Route::get('payslips', [PayrollController::class, 'mine'])->name('payslips.index');
             Route::get('payslips/{payslip}/pdf', [PayrollController::class, 'pdf'])->name('payslips.pdf');
             Route::post('payslips/{payslip}/lines', [PayrollController::class, 'storeLine'])->name('payslips.lines.store');
             Route::delete('payslips/{payslip}/lines/{line}', [PayrollController::class, 'destroyLine'])->name('payslips.lines.destroy');
             Route::put('payslips/{payslip}/advance', [PayrollController::class, 'setAdvance'])->name('payslips.advance.update');
+            Route::put('payslips/{payslip}/overtime', [PayrollController::class, 'setOvertime'])->name('payslips.overtime.update');
+
+            // Purchasing and stock, when the company sells products.
+            Route::middleware(EnsureStockEnabled::class)->group(function () {
+                Route::get('stock', [StockController::class, 'index'])->name('stock.index');
+                Route::get('stock/movements', [StockController::class, 'movements'])->name('stock.movements');
+                Route::post('stock/count', [StockController::class, 'count'])->name('stock.count');
+                Route::post('stock/{catalogItem}/take-out', [StockController::class, 'takeOut'])->name('stock.take-out');
+                Route::get('suppliers', [SupplierController::class, 'index'])->name('suppliers.index');
+                Route::post('suppliers', [SupplierController::class, 'store'])->name('suppliers.store');
+                Route::patch('suppliers/{supplier}', [SupplierController::class, 'update'])->name('suppliers.update');
+                Route::post('suppliers/{supplier}/archive', [SupplierController::class, 'archive'])->name('suppliers.archive');
+                Route::delete('suppliers/{supplier}', [SupplierController::class, 'destroy'])->name('suppliers.destroy');
+                Route::get('purchases', [PurchaseController::class, 'index'])->name('purchases.index');
+                Route::get('purchases/create', [PurchaseController::class, 'create'])->name('purchases.create');
+                Route::post('purchases', [PurchaseController::class, 'store'])->name('purchases.store');
+                Route::get('purchases/{purchase}', [PurchaseController::class, 'show'])->whereNumber('purchase')->name('purchases.show');
+                Route::get('purchases/{purchase}/edit', [PurchaseController::class, 'edit'])->name('purchases.edit');
+                Route::put('purchases/{purchase}', [PurchaseController::class, 'update'])->name('purchases.update');
+                Route::delete('purchases/{purchase}', [PurchaseController::class, 'destroy'])->name('purchases.destroy');
+                Route::get('purchases/{purchase}/pdf', [PurchaseController::class, 'pdf'])->name('purchases.pdf');
+                Route::post('purchases/{purchase}/order', [PurchaseController::class, 'order'])->name('purchases.order');
+                Route::post('purchases/{purchase}/reopen', [PurchaseController::class, 'reopen'])->name('purchases.reopen');
+                Route::post('purchases/{purchase}/cancel', [PurchaseController::class, 'cancel'])->name('purchases.cancel');
+                Route::post('purchases/{purchase}/close', [PurchaseController::class, 'close'])->name('purchases.close');
+                Route::post('purchases/{purchase}/receive', [PurchaseController::class, 'receive'])->name('purchases.receive');
+                Route::post('purchases/{purchase}/send-back', [PurchaseController::class, 'sendBack'])->name('purchases.send-back');
+                Route::post('purchases/{purchase}/payments', [PurchaseController::class, 'pay'])->name('purchases.payments.store');
+                Route::delete('purchases/{purchase}/payments/{payment}', [PurchaseController::class, 'destroyPayment'])->name('purchases.payments.destroy');
+            });
 
             Route::get('profit', [ProfitController::class, 'index'])->name('profit.index');
             Route::get('profit/export', [ProfitController::class, 'export'])->name('profit.export');

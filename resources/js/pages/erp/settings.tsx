@@ -102,6 +102,8 @@ function Form({ settings, currencies, currencyLocked, can }: Props) {
         terms: settings.terms ?? '',
         legal: settings.legal,
         leads_see_profit: settings.leads_see_profit,
+        uses_stock: settings.uses_stock,
+        remind_clients: settings.remind_clients,
         locked_until: settings.locked_until ?? '',
     });
 
@@ -242,7 +244,28 @@ function Form({ settings, currencies, currencyLocked, can }: Props) {
                                 }
                             />
                         </Field>
+                        <div className="sm:col-span-2">
+                            <Tick
+                                id="remind-clients"
+                                label={t('erp.settings.remindClients')}
+                                hint={t('erp.settings.remindClientsHelp')}
+                                checked={form.data.remind_clients}
+                                onChange={(on) =>
+                                    form.setData('remind_clients', on)
+                                }
+                            />
+                        </div>
                     </div>
+                </Panel>
+
+                <Panel title={t('erp.settings.products')}>
+                    <Tick
+                        id="uses-stock"
+                        label={t('erp.settings.usesStock')}
+                        hint={t('erp.settings.usesStockHelp')}
+                        checked={form.data.uses_stock}
+                        onChange={(on) => form.setData('uses_stock', on)}
+                    />
                 </Panel>
 
                 {can.finance && (

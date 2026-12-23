@@ -11,6 +11,7 @@ use App\Domain\Erp\Enums\PayrollStatus;
 use App\Domain\Erp\Models\Contract;
 use App\Domain\Erp\Models\EmployeeFile;
 use App\Domain\Erp\Models\Payroll;
+use App\Domain\Erp\Models\Settlement;
 use App\Domain\Erp\Support\Erp;
 use App\Domain\Erp\Support\Money;
 use App\Domain\Erp\Support\People;
@@ -53,6 +54,7 @@ class ManageContract
 
             // The one still running ends the day before this one begins.
             if ($before?->covers($contract->starts_on->toDateString())) {
+                $this->assertNotSettled($before);
                 $before->forceFill(['ends_on' => $contract->starts_on->subDay()->toDateString()])->save();
             }
 
@@ -305,13 +307,26 @@ class ManageContract
         }
     }
 
+    /**
+     * What someone was paid when they left stands on the contract.
+     */
+    private function assertNotSettled(Contract $contract): void
+    {
+        if (Settlement::query()->where('contract_id', $contract->id)->where('status', '!=', PayrollStatus::Draft)->exists()) {
+            throw ValidationException::withMessages(['contract' => __('erp.errors.contract_settled')]);
+        }
+    }
+
     private function locked(Contract $contract): Contract
     {
         if ($contract->user_id !== null) {
             $this->people->lock($contract->company_id, $contract->user_id);
         }
 
-        return Contract::query()->lockForUpdate()->findOrFail($contract->id);
+        $contract = Contract::query()->lockForUpdate()->findOrFail($contract->id);
+        $this->assertNotSettled($contract);
+
+        return $contract;
     }
 
     /**

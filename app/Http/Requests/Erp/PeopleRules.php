@@ -64,6 +64,9 @@ class PeopleRules
         return [
             'name' => ['required', 'string', 'max:80'],
             'paid' => ['nullable', 'boolean'],
+            'pay_steps' => ['nullable', 'array', 'max:6'],
+            'pay_steps.*.days' => ['required', 'integer', 'min:1', 'max:366'],
+            'pay_steps.*.percent' => ['required', 'numeric', 'decimal:0,2', 'min:0', 'max:100'],
             'yearly_days' => ['nullable', 'numeric', 'multiple_of:0.5', 'min:0', 'max:366'],
             'counts_weekends' => ['nullable', 'boolean'],
             'parent_id' => ['nullable', 'integer'],

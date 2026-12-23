@@ -39,6 +39,8 @@ export type ErpSettings = {
     terms: string | null;
     legal: LegalDetails;
     leads_see_profit: boolean;
+    uses_stock: boolean;
+    remind_clients: boolean;
     locked_until: string | null;
 };
 
@@ -144,6 +146,112 @@ export type CatalogItem = {
     tax_rate: Amount | null;
     description: string | null;
     archived: boolean;
+    /** Whether its quantity is kept. */
+    tracks_stock: boolean;
+    on_hand: Amount;
+    low_at: Amount | null;
+};
+
+export type StockItem = {
+    id: number;
+    name: string;
+    sku: string | null;
+    unit: string | null;
+    on_hand: Amount;
+    stock_value: Amount;
+    /** The average cost of one; null before any came. */
+    unit_cost: Amount | null;
+    low_at: Amount | null;
+    low: boolean;
+    archived: boolean;
+};
+
+export type StockReason =
+    | 'opening'
+    | 'received'
+    | 'returned'
+    | 'sold'
+    | 'unsold'
+    | 'counted'
+    | 'damaged'
+    | 'used';
+
+export type StockMovement = {
+    id: number;
+    reason: StockReason;
+    day: string;
+    /** Below zero for what left. */
+    quantity: Amount;
+    value: Amount;
+    on_hand: Amount;
+    note: string | null;
+    item: { id: number; name: string; unit: string | null };
+    document: { id: number; number: string | null } | null;
+    purchase: { id: number; number: string | null } | null;
+    project: ErpProjectRef | null;
+    by: string | null;
+};
+
+export type Supplier = {
+    id: number;
+    name: string;
+    contact_name: string | null;
+    email: string | null;
+    phone: string | null;
+    tax_number: string | null;
+    address: string | null;
+    note: string | null;
+    archived: boolean;
+};
+
+export type PurchaseStatus = 'draft' | 'ordered' | 'received' | 'cancelled';
+
+export type PurchaseRow = {
+    id: number;
+    number: string | null;
+    status: PurchaseStatus;
+    supplier: { id: number; name: string };
+    supplier_ref: string | null;
+    currency: string;
+    ordered_on: string | null;
+    expected_on: string | null;
+    late: boolean;
+    total: Amount;
+    paid_total: Amount;
+    /** Below zero when the supplier owes some back. */
+    balance: Amount;
+};
+
+export type PurchaseLine = {
+    id: number;
+    item_id: number;
+    description: string;
+    unit: string | null;
+    quantity: Amount;
+    received: Amount;
+    unit_price: Amount;
+    tax_rate: Amount;
+    net: Amount;
+    unit_cost: Amount | null;
+    on_hand: Amount;
+};
+
+export type Purchase = Omit<PurchaseRow, 'supplier'> & {
+    supplier: Supplier;
+    extra_costs: Amount;
+    subtotal: Amount;
+    tax_total: Amount;
+    note: string | null;
+    created_by: string | null;
+    lines: PurchaseLine[];
+    payments: {
+        id: number;
+        amount: Amount;
+        paid_on: string;
+        method: PaymentMethod;
+        reference: string | null;
+    }[];
+    movements: StockMovement[];
 };
 
 export type ErpExpense = {
@@ -180,6 +288,8 @@ export type LeaveType = {
     id: number;
     name: string;
     paid: boolean;
+    /** What it pays as it goes on, and nothing after. */
+    pay_steps: { days: number; percent: string }[];
     /** Null when it has no limit. */
     yearly_days: number | null;
     counts_weekends: boolean;
@@ -351,6 +461,7 @@ export type Contract = {
     file_name: string | null;
     /** A salary was approved on it, so its amounts are fixed. */
     used?: boolean;
+    settlement?: { id: number; status: PayrollStatus; total: Amount } | null;
 };
 
 export type EmployeeFile = {
@@ -387,9 +498,11 @@ export type PayslipLineKind =
     | 'housing'
     | 'transport'
     | 'other'
+    | 'overtime'
     | 'addition'
     | 'absence'
     | 'unpaid_leave'
+    | 'sick_leave'
     | 'insurance'
     | 'tax'
     | 'levy'
@@ -420,11 +533,17 @@ export type Payslip = {
     net: Amount;
     employer: Amount;
     advance_amount: Amount | null;
+    /** Hours by when they were worked. */
+    overtime: Partial<Record<OvertimeKind, string>>;
     facts: {
         basis: number;
         days: number;
         absent_days: number;
         unpaid_days: number;
+        /** Leave paid below the whole wage, by what it pays. */
+        reduced_days: { percent: string; days: number }[];
+        /** Found in the attendance, and not paid on their own. */
+        extra_hours: { day: number; rest: number } | null;
         late_days: number;
         late_minutes: number;
         insurance: {
@@ -440,10 +559,104 @@ export type Payslip = {
     can: { change: boolean };
 };
 
+export type OvertimeKind = 'day' | 'night' | 'rest';
+
+export type PayBase = 'basic' | 'gross';
+
+export type PayRules = {
+    overtime: { hours: string; base: PayBase } & Record<OvertimeKind, string>;
+    service: {
+        award: boolean;
+        base: PayBase;
+        bands: { to: string | null; months: string }[];
+        resigned: { years: string; percent: string; over: boolean }[];
+        long_term: string | null;
+    };
+};
+
+/** The company as its bank knows it. */
+export type WagesFile = {
+    bank: string;
+    account: string;
+    establishment: string;
+    labor_id: string;
+};
+
+/** Whether a month has a wages file, and who it leaves out. */
+export type WagesCheck = {
+    ready: boolean;
+    people: number;
+    left_out: { name: string; why: ('nothing' | 'id' | 'iban' | 'name')[] }[];
+    unknown_bank: string[];
+};
+
+export type LeavingReason =
+    | 'ended'
+    | 'resigned'
+    | 'resigned_full'
+    | 'dismissed'
+    | 'long_term'
+    | 'after_sixty';
+
+export type SettlementLine = {
+    kind: 'addition' | 'deduction';
+    label: string;
+    amount: Amount;
+};
+
+export type SettlementStart = {
+    service_from: string;
+    left_on: string;
+    leave_days: number;
+    leave_type: string | null;
+    unpaid_days: number;
+};
+
+export type Settlement = {
+    id: number;
+    contract_id: number;
+    user: { id: number; name: string; avatar_url: string | null } | null;
+    person_name: string;
+    job_title: string | null;
+    status: PayrollStatus;
+    currency: string;
+    reason: LeavingReason;
+    service_from: string;
+    left_on: string;
+    excluded_days: number;
+    wage: Amount;
+    award: Amount;
+    leave_days: number;
+    leave_pay: Amount;
+    lines: SettlementLine[];
+    advances: Amount;
+    total: Amount;
+    facts: {
+        years: number;
+        days: number;
+        months: string;
+        percent: string;
+        steps: { years: string; months: string; amount: Amount }[];
+        due_on: string | null;
+        leave_wage: Amount;
+        /** Advances past what this covers. */
+        owed: Amount;
+    };
+    note: string | null;
+    approver: { id: number; name: string } | null;
+    approved_on: string | null;
+    paid_on: string | null;
+    method: PaymentMethod | null;
+    reference: string | null;
+    can: { change: boolean };
+};
+
 export type PayrollSettings = {
     country: 'SA' | 'EG' | null;
     day_basis: '30' | 'calendar';
     deducts_absence: boolean;
+    pay_rules: PayRules;
+    wages_file: WagesFile | null;
     attendance_on: boolean;
     reviewer: string | null;
     reviewed_on: string | null;
@@ -506,6 +719,8 @@ export type ProfitReport = {
         seconds: number;
         labor: Amount | null;
         expenses: Amount | null;
+        /** Products sold or used, at what they cost. */
+        goods: Amount | null;
         uncosted_seconds: number | null;
     })[];
     clients: (ErpResult & { client: { id: number; name: string } | null })[];
@@ -513,6 +728,8 @@ export type ProfitReport = {
         seconds: number;
         labor: Amount | null;
         expenses: Amount | null;
+        /** Products sold or used, at what they cost. */
+        goods: Amount | null;
         uncosted_seconds: number | null;
     };
 };

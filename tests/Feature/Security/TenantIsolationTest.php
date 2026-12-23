@@ -23,11 +23,15 @@ use App\Domain\Erp\Models\CatalogItem;
 use App\Domain\Erp\Models\Contract;
 use App\Domain\Erp\Models\CostRate;
 use App\Domain\Erp\Models\ErpDocument;
+use App\Domain\Erp\Models\ErpSettings;
 use App\Domain\Erp\Models\Expense;
 use App\Domain\Erp\Models\LeaveRequest;
 use App\Domain\Erp\Models\LeaveType;
 use App\Domain\Erp\Models\Payroll;
 use App\Domain\Erp\Models\PayrollRate;
+use App\Domain\Erp\Models\Purchase;
+use App\Domain\Erp\Models\Settlement;
+use App\Domain\Erp\Models\Supplier;
 use App\Domain\Files\Models\AccessGrant;
 use App\Domain\Files\Models\AccessRequest;
 use App\Domain\Files\Models\Folder;
@@ -206,7 +210,12 @@ function isolationFixture(Company $company, User $owner, string $key): array
         $payroll = Payroll::query()->create(['month' => '2027-01-01', 'status' => 'draft', 'currency' => 'SAR']);
         $payslip = $payroll->payslips()->create(['company_id' => $company->id, 'user_id' => $owner->id, 'person_name' => $owner->name]);
         $payslipLine = $payslip->lines()->create(['company_id' => $company->id, 'kind' => 'addition', 'label' => 'Bonus', 'amount' => '10']);
+        $settlement = Settlement::query()->create(['contract_id' => $contract->id, 'user_id' => $owner->id, 'person_name' => $owner->name, 'status' => 'draft', 'currency' => 'SAR', 'reason' => 'ended', 'service_from' => '2027-01-01', 'left_on' => '2027-02-01']);
         $payrollRate = PayrollRate::query()->create(['scheme' => 'sa_foreign', 'effective_from' => '2030-01-01', 'data' => ['employee' => '0', 'employer' => '2']]);
+
+        ErpSettings::query()->where('company_id', $company->id)->update(['uses_stock' => true]);
+        $supplier = Supplier::query()->create(['name' => 'Supplier '.$key]);
+        $purchase = Purchase::query()->create(['supplier_id' => $supplier->id, 'status' => 'draft', 'currency' => 'SAR']);
 
         $export = (string) Str::uuid();
         Storage::disk('local')->put('exports/'.$company->id.'/'.$export.'.zip', 'zip');
@@ -266,6 +275,9 @@ function isolationFixture(Company $company, User $owner, string $key): array
             'payslip' => $payslip->id,
             'line' => $payslipLine->id,
             'payrollRate' => $payrollRate->id,
+            'settlement' => $settlement->id,
+            'supplier' => $supplier->id,
+            'purchase' => $purchase->id,
             'notification' => (string) $notification->getKey(),
         ];
     });

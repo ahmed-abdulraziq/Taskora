@@ -2,6 +2,9 @@
 
 use App\Domain\Companies\Enums\CompanyRole;
 use App\Domain\Companies\Models\Company;
+use App\Domain\Companies\Support\CurrentCompany;
+use App\Domain\Erp\Queries\Journal;
+use App\Domain\Erp\Support\Money;
 use App\Domain\Sprints\Enums\SprintStatus;
 use App\Models\User;
 use Database\Seeders\DemoSeeder;
@@ -51,7 +54,7 @@ it('fills in every part of the app', function () {
     $company = Company::query()->where('slug', 'nile-digital')->firstOrFail();
     $count = fn (string $table) => DB::table($table)->where('company_id', $company->id)->count();
 
-    foreach (['clients', 'sprints', 'sprint_snapshots', 'milestones', 'comments', 'company_roles', 'audit_logs', 'invitations', 'meeting_agenda_items', 'meeting_action_items', 'access_grants', 'timesheets', 'erp_leave_requests', 'erp_leave_days', 'erp_attendance', 'erp_advances', 'erp_advance_repayments', 'erp_contracts', 'erp_employee_files', 'erp_payrolls', 'erp_payslips', 'erp_payslip_lines'] as $table) {
+    foreach (['clients', 'sprints', 'sprint_snapshots', 'milestones', 'comments', 'company_roles', 'audit_logs', 'invitations', 'meeting_agenda_items', 'meeting_action_items', 'access_grants', 'timesheets', 'erp_leave_requests', 'erp_leave_days', 'erp_attendance', 'erp_advances', 'erp_advance_repayments', 'erp_contracts', 'erp_employee_files', 'erp_payrolls', 'erp_payslips', 'erp_payslip_lines', 'erp_settlements', 'erp_suppliers', 'erp_purchases', 'erp_purchase_lines', 'erp_purchase_payments', 'erp_stock_movements'] as $table) {
         expect($count($table))->toBeGreaterThan(0, $table);
     }
 
@@ -91,4 +94,30 @@ it('refuses to seed demo accounts in production', function () {
     $this->artisan('db:seed', ['--class' => DemoSeeder::class, '--force' => true])->assertSuccessful();
 
     expect(User::query()->where('email', 'owner@taskora.test')->exists())->toBeFalse();
+});
+
+it('has ERP books that agree with its records', function () {
+    $this->seed(DemoSeeder::class);
+
+    foreach (Company::query()->whereIn('slug', ['nile-digital', 'delta-labs'])->get() as $company) {
+        app(CurrentCompany::class)->runAs($company, function () use ($company) {
+            $journal = app(Journal::class);
+            $entries = $journal->entries('2000-01-01', '2099-12-31', true);
+
+            foreach ($entries as $entry) {
+                expect(Money::sum(array_column($entry['lines'], 'amount')))->toBe('0.00', $entry['kind'].' '.$entry['reference']);
+            }
+
+            $found = array_column($journal->totals($entries), 'balance', 'account');
+            $sum = fn (string $table, string $column) => Money::sum(DB::table($table)->where('company_id', $company->id)->pluck($column));
+            $owed = DB::table('erp_documents')->where('company_id', $company->id)->where('type', 'statement')->where('status', 'issued')->get()
+                ->map(fn ($d) => Money::minus($d->total, $d->paid_total));
+            $lent = DB::table('erp_advances')->where('company_id', $company->id)->whereNotNull('paid_on')->get()
+                ->map(fn ($a) => Money::minus($a->amount, $a->repaid_total));
+
+            expect($found['receivables'])->toBe(Money::sum($owed))
+                ->and($found['inventory'])->toBe($sum('erp_items', 'stock_value'))
+                ->and($found['advances'])->toBe(Money::sum($lent));
+        });
+    }
 });

@@ -18,15 +18,20 @@ use Illuminate\Database\Eloquent\Model;
  * @property numeric-string $tax_rate
  * @property int $payment_days
  * @property int $quote_valid_days
+ * @property bool $remind_clients whether clients late to pay are emailed on their own
  * @property string|null $terms
  * @property array<string, string|null>|null $legal
  * @property bool $leads_see_profit
+ * @property bool $uses_stock whether it sells products and keeps their quantities
  * @property CarbonImmutable|null $locked_until
+ * @property array<string, string|null>|null $account_codes the accountant's own numbers, see Accounts
  * @property CarbonImmutable|null $attendance_from null while attendance is off
  * @property int $late_grace_minutes
  * @property string|null $payroll_country whose insurance and tax rules it follows
  * @property string $payroll_day_basis 30 or calendar
  * @property bool $payroll_deducts_absence
+ * @property array<string, mixed>|null $pay_rules overtime and end of service, see PayRules
+ * @property array<string, string|null>|null $wages_file the company at its bank, see WagesFile
  * @property string|null $rates_reviewer
  * @property CarbonImmutable|null $rates_reviewed_at
  */
@@ -38,9 +43,9 @@ class ErpSettings extends Model
 
     protected $fillable = [
         'company_id', 'currency', 'tax_registered', 'tax_rate', 'payment_days', 'quote_valid_days',
-        'terms', 'legal', 'leads_see_profit', 'locked_until',
+        'terms', 'legal', 'leads_see_profit', 'uses_stock', 'locked_until', 'remind_clients', 'account_codes',
         'attendance_from', 'late_grace_minutes',
-        'payroll_country', 'payroll_day_basis', 'payroll_deducts_absence',
+        'payroll_country', 'payroll_day_basis', 'payroll_deducts_absence', 'pay_rules', 'wages_file',
     ];
 
     protected function casts(): array
@@ -52,12 +57,17 @@ class ErpSettings extends Model
             'tax_rate' => 'decimal:2',
             'payment_days' => 'integer',
             'quote_valid_days' => 'integer',
+            'remind_clients' => 'boolean',
             'legal' => 'array',
+            'account_codes' => 'array',
             'leads_see_profit' => 'boolean',
+            'uses_stock' => 'boolean',
             'locked_until' => 'immutable_date',
             'attendance_from' => 'immutable_date',
             'late_grace_minutes' => 'integer',
             'payroll_deducts_absence' => 'boolean',
+            'pay_rules' => 'array',
+            'wages_file' => 'array',
             'rates_reviewed_at' => 'immutable_datetime',
         ];
     }

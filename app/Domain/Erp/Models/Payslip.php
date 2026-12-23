@@ -24,6 +24,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property numeric-string $net
  * @property numeric-string $employer
  * @property numeric-string|null $advance_amount
+ * @property array<string, string>|null $overtime hours by OvertimeKind
  * @property array<string, mixed>|null $facts
  * @property-read User|null $user
  * @property-read Payroll $payroll
@@ -50,6 +51,7 @@ class Payslip extends Model
             'net' => 'decimal:2',
             'employer' => 'decimal:2',
             'advance_amount' => 'decimal:2',
+            'overtime' => 'array',
             'facts' => 'array',
         ];
     }

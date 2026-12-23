@@ -9,6 +9,7 @@ use App\Domain\Erp\Enums\ExpenseStatus;
 use App\Domain\Erp\Enums\ItemKind;
 use App\Domain\Erp\Enums\PaymentMethod;
 use App\Domain\Erp\Queries\UnbilledWork;
+use App\Domain\Erp\Support\Accounts;
 use App\Domain\Erp\Support\Erp;
 use App\Domain\Erp\Support\ExpenseReceipts;
 use Illuminate\Validation\Rule;
@@ -38,6 +39,10 @@ class ErpRules
             'terms' => ['sometimes', 'nullable', 'string', 'max:5000'],
             ...self::legal(),
             'leads_see_profit' => ['sometimes', 'boolean'],
+            'uses_stock' => ['sometimes', 'boolean'],
+            'remind_clients' => ['sometimes', 'boolean'],
+            'account_codes' => ['sometimes', 'nullable', 'array:'.implode(',', array_keys(Accounts::DEFAULTS))],
+            'account_codes.*' => ['nullable', 'string', 'max:20', 'regex:/^[A-Za-z0-9.\-\/]+$/'],
             'locked_until' => ['sometimes', 'nullable', ...self::DAY, 'before_or_equal:today'],
         ];
     }
@@ -86,6 +91,8 @@ class ErpRules
             'price' => ['required', ...self::MONEY],
             'tax_rate' => ['nullable', ...self::PERCENT],
             'description' => ['nullable', 'string', 'max:1000'],
+            'tracks_stock' => ['sometimes', 'boolean'],
+            'low_at' => ['nullable', 'numeric', 'decimal:0,4', 'min:0', 'max:9999999'],
         ];
     }
 
