@@ -60,7 +60,7 @@ class UpdateSignInRules
 
             AuditLog::record($actor, 'company.sign_in_rules', $company, [
                 'join' => $policy->value,
-                'sso' => $provider?->value ?? 'none',
+                'sso' => $provider->value ?? 'none',
                 'on' => $company->two_factor_required,
             ]);
         }

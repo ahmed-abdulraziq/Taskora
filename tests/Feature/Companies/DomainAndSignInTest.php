@@ -23,20 +23,19 @@ use Laravel\Socialite\Two\User as SocialiteUser;
 | for password sign-ins.
 */
 
-final class FakeDns extends DnsTxtLookup
-{
-    /** @var array<string, list<string>> */
-    public array $records = [];
-
-    public function records(string $domain): array
-    {
-        return $this->records[$domain] ?? [];
-    }
-}
-
 beforeEach(function () {
     Notification::fake();
-    $this->dns = new FakeDns;
+    // DNS answers the test controls: domain => TXT records.
+    $this->dns = new class extends DnsTxtLookup
+    {
+        /** @var array<string, list<string>> */
+        public array $records = [];
+
+        public function records(string $domain): array
+        {
+            return $this->records[$domain] ?? [];
+        }
+    };
     app()->instance(DnsTxtLookup::class, $this->dns);
 
     [$this->owner, $this->company] = memberOf();

@@ -28,7 +28,7 @@ final class SignInMethod
 
     public static function expect(Request $request, User $user, SocialProvider $provider): void
     {
-        $request->session()->put(self::PENDING, ['user' => $user->id, 'via' => $provider->value, 'at' => now()->timestamp]);
+        $request->session()->put(self::PENDING, ['user' => $user->id, 'via' => $provider->value, 'at' => now()->getTimestamp()]);
     }
 
     public static function signedIn(Request $request, User $user, bool $remembered): void
@@ -46,7 +46,7 @@ final class SignInMethod
             $via = is_array($pending)
                 && ($pending['user'] ?? null) === $user->id
                 && is_string($pending['via'] ?? null)
-                && now()->timestamp - (int) ($pending['at'] ?? 0) <= self::PENDING_SECONDS
+                && now()->getTimestamp() - (int) ($pending['at'] ?? 0) <= self::PENDING_SECONDS
                     ? $pending['via']
                     : self::PASSWORD;
 
