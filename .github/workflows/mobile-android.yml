@@ -1,13 +1,11 @@
 name: mobile-android
 
-# Builds the Android app and runs its main path on an emulator against a
-# seeded Taskora, in Arabic and English (mobile/e2e/main.yaml). The APK is
-# for trying the app on a phone: it is signed with the debug key and lets
-# the app talk to a server without HTTPS. Store builds come from EAS (see
-# mobile/README.md).
+# Builds the phone app, and runs its main path on an Android emulator
+# against a seeded Taskora, in Arabic and English
+# (mobile/integration_test). The APK is for trying the app on a phone: it
+# is signed with the debug key. See mobile/README.md for store builds.
 #
-# It takes a while, so pull requests run it only when the native side or
-# this flow changes. Run it by hand from the Actions tab for any branch.
+# Run it by hand from the Actions tab for any branch.
 
 on:
   workflow_dispatch:
@@ -17,9 +15,8 @@ on:
         default: ''
   pull_request:
     paths:
-      - mobile/package-lock.json
-      - mobile/app.config.ts
-      - mobile/e2e/**
+      - mobile/**
+      - '!mobile/**.md'
       - .github/workflows/mobile-android.yml
 
 permissions:
@@ -29,6 +26,9 @@ concurrency:
   group: mobile-android-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  FLUTTER_VERSION: 3.50.4
+
 jobs:
   android:
     runs-on: ubuntu-latest
@@ -37,9 +37,6 @@ jobs:
     env:
       DB_CONNECTION: sqlite
       DB_DATABASE: database/database.sqlite
-      TASKORA_ALLOW_HTTP: '1'
-      MAESTRO_VERSION: 2.13.0
-      MAESTRO_CLI_NO_ANALYTICS: '1'
 
     steps:
       - name: Checkout code
@@ -54,22 +51,21 @@ jobs:
           tools: composer:v2
           coverage: none
 
-      - name: Setup Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - name: Setup Flutter
+        uses: subosito/flutter-action@1c5eb12d812966ca84680edc38353a0851c8fd56 # v2.14.0
         with:
-          node-version: '22'
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
 
       - name: Build the app
         working-directory: mobile
         env:
-          EXPO_PUBLIC_SERVER_URL: ${{ inputs.server }}
+          SERVER: ${{ inputs.server }}
         run: |
-          npm ci
-          npx expo prebuild --platform android --no-install
-          cd android
+          flutter pub get --enforce-lockfile
           # Real phones, and the emulator below.
-          ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,x86_64
-          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/taskora.apk"
+          flutter build apk --release --target-platform android-arm64,android-x64 --dart-define=TASKORA_SERVER="$SERVER"
+          cp build/app/outputs/flutter-apk/app-release.apk "$GITHUB_WORKSPACE/taskora.apk"
 
       - name: Keep the APK
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -87,12 +83,6 @@ jobs:
           php artisan migrate --seed --force
           php artisan serve --port 8123 > server.log 2>&1 &
 
-      - name: Install Maestro
-        run: |
-          curl -fsSL -o maestro.zip "https://github.com/mobile-dev-inc/maestro/releases/download/cli-$MAESTRO_VERSION/maestro.zip"
-          unzip -q maestro.zip -d "$HOME"
-          echo "$HOME/maestro/bin" >> "$GITHUB_PATH"
-
       - name: Let the emulator use the CPU
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
@@ -107,7 +97,7 @@ jobs:
           target: google_apis
           profile: pixel_6
           disable-animations: true
-          script: bash mobile/e2e/run.sh
+          script: bash mobile/tool/try-android.sh
 
       - name: Keep the screenshots
         if: always()
@@ -118,3 +108,26 @@ jobs:
             screens/
             server.log
           retention-days: 14
+
+  ios:
+    runs-on: macos-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@1c5eb12d812966ca84680edc38353a0851c8fd56 # v2.14.0
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      # Signing needs the Apple account, so this only shows that it builds.
+      - name: Build the app
+        working-directory: mobile
+        run: |
+          flutter pub get --enforce-lockfile
+          flutter build ios --release --no-codesign

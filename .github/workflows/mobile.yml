@@ -1,7 +1,7 @@
 name: mobile
 
-# The phone app (mobile/): types, lint, tests, and both bundles build.
-# mobile-android.yml builds the Android app itself.
+# The phone app (mobile/): format, lint and tests.
+# mobile-android.yml builds the apps themselves.
 
 on:
   push:
@@ -9,9 +9,8 @@ on:
       - main
     paths: &paths
       - mobile/**
-      # Shared with the app: its words and a few helpers.
+      # The app says the same words.
       - resources/js/i18n/locales/**
-      - resources/js/lib/**
       - .github/workflows/mobile.yml
   pull_request:
     paths: *paths
@@ -34,13 +33,13 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Setup Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - name: Setup Flutter
+        uses: subosito/flutter-action@1c5eb12d812966ca84680edc38353a0851c8fd56 # v2.14.0
         with:
-          node-version: '22'
+          flutter-version: 3.50.4
+          cache: true
 
-      - run: npm ci
-      - run: npm run types:check
-      - run: npm run lint
-      - run: npm test
-      - run: npx expo export -p android -p ios --output-dir /tmp/bundles
+      - run: flutter pub get --enforce-lockfile
+      - run: dart format --output none --set-exit-if-changed lib test integration_test
+      - run: flutter analyze
+      - run: flutter test

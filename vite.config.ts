@@ -52,7 +52,7 @@ export default defineConfig({
             'resources/js/components/ui/*',
             'resources/js/routes/**',
             'resources/js/wayfinder/**',
-            // The phone app has its own (mobile/eslint.config.js).
+            // The phone app is Dart, apart from one script.
             'mobile/**',
         ],
         options: {
@@ -91,7 +91,7 @@ export default defineConfig({
         ignorePatterns: [
             '.github/**',
             'composer.json',
-            'mobile/package.json',
+            'mobile/**',
             'resources/js/components/ui/*',
             'resources/views/mail/*',
         ],

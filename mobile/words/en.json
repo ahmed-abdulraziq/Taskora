@@ -1,0 +1,55 @@
+{
+    "errors": {
+        "offline": "Can’t reach the server. Check your connection and try again.",
+        "forbidden": "You’re not allowed to do this.",
+        "notFound": "This isn’t here any more, or you can’t see it.",
+        "tooMany": "Too many tries. Wait a minute and try again."
+    },
+    "server": {
+        "short": "Server",
+        "title": "Server address",
+        "hint": "Where your company’s Taskora is.",
+        "failed": "There’s no Taskora at this address. Check it and your connection."
+    },
+    "tabs": {
+        "today": "Today",
+        "tasks": "Tasks"
+    },
+    "photos": {
+        "camera": "Take a photo",
+        "library": "Choose photos",
+        "noCamera": "Taskora can’t use the camera. Allow it from the phone’s settings."
+    },
+    "push": {
+        "channel": "Tasks and meetings"
+    },
+    "retry": "Try again",
+    "more": "Show more",
+    "noDate": "No date",
+    "clearDate": "Remove the date",
+    "comment": "Write a comment…",
+    "hello": "Hi {{name}}",
+    "dueTasks": "To do today",
+    "todaysMeetings": "Today’s meetings",
+    "noMeetingsToday": "No meetings today.",
+    "openTasks": "Open: {{count}}",
+    "noChats": "No chats yet.",
+    "emptyWeek": "No time this week yet. Start a timer from a task.",
+    "timerSince": "Running since {{time}}",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "leaveSent": "Request sent: {{days}}",
+    "thisDevice": "This phone",
+    "privacy": "Privacy policy",
+    "terms": "Terms of use",
+    "confirmLogOut": "Log out of Taskora on this phone?",
+    "noCompany": "Create a company or accept an invitation on the web, then come back here.",
+    "openWeb": "Open Taskora on the web",
+    "signIn": {
+        "both": "Continue with Google or Microsoft",
+        "google": "Continue with Google",
+        "microsoft": "Continue with Microsoft",
+        "browser": "Log in with the browser"
+    },
+    "yesterday": "Yesterday"
+}

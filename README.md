@@ -3,7 +3,7 @@
 A free, multi-company work platform: projects and tasks, time tracking,
 meetings, files and internal chat, in **Arabic (RTL)** and **English (LTR)**.
 
-This repository is the web app and the API for the future mobile app.
+This repository is the web app and the API for the mobile app.
 
 | Layer     | Stack                                                          |
 | --------- | -------------------------------------------------------------- |
@@ -726,7 +726,9 @@ unread.
 
 - **Mobile sign-in.** `POST /api/v1/auth/token` needs a verified email
   and, with two-factor sign-in on, a code from the authenticator app or a
-  recovery code. Tries are limited per email and per address.
+  recovery code. Tries are limited per email and per address. Google,
+  Microsoft and passkeys go through the web's own sign-in page
+  (`/app/sign-in`), which gives the app a one-time code (PKCE).
 - **Tokens.** API tokens expire after 60 days (`SANCTUM_TOKEN_EXPIRATION`,
   in minutes); expired ones are cleared daily. Settings > Devices lists
   them and signs any of them out.
@@ -855,7 +857,7 @@ password from **Settings > Security**.
 
 ## Mobile app
 
-`mobile/` is the Android and iPhone app (React Native and Expo). How to
+`mobile/` is the Android and iPhone app (Flutter). How to
 try it on a phone, build it, and turn on push notifications:
 [mobile/README.md](mobile/README.md).
 
@@ -931,12 +933,13 @@ test fails if an endpoint is missing from it. It is open to everyone;
 | GET           | `/api/v1/ping`                                                   | none                | Health check                                                                                            |
 | POST          | `/api/v1/auth/token`                                             | none                | Email + password + `device_name` (+ `code` or `recovery_code` with 2FA) → token that expires in 60 days |
 | POST          | `/api/v1/auth/google`, `/api/v1/auth/microsoft`                  | none                | `id_token` from the app's own Google or Microsoft sign-in + `device_name` (+ 2FA code) → token          |
+| POST          | `/api/v1/auth/browser`                                           | none                | `code` from the page `/app/sign-in`, its `verifier` and `device_name` → token                           |
 | DELETE        | `/api/v1/auth/token`                                             | token               | Revoke the current token                                                                                |
 | GET           | `/api/v1/me/devices`                                             | token               | Signed-in devices                                                                                       |
 | DELETE        | `/api/v1/me/devices/{id}`                                        | token               | Sign a device out                                                                                       |
 | GET           | `/api/v1/app`                                                    | none                | What the server offers: sign-in ways, live updates, links                                               |
 | DELETE        | `/api/v1/me`                                                     | token               | Close the account (`password`, or `email` for one with no password)                                     |
-| PUT, DELETE   | `/api/v1/me/push-device`                                         | token               | The phone's push `token` and `platform`                                                                 |
+| PUT, DELETE   | `/api/v1/me/push-device`                                         | token               | The phone's push `token` (its Firebase installation id) and `platform`                                  |
 | GET, POST     | `/api/v1/tasks/{id}/comments`, `/api/v1/projects/{key}/comments` | token + `X-Company` | Read and write comments (`body`, `mention_ids[]`, `files[]`)                                            |
 | PATCH, DELETE | `/api/v1/comments/{id}`                                          | token + `X-Company` | Change or remove a comment                                                                              |
 | GET           | `/api/v1/notifications`                                          | token + `X-Company` | The bell: 30 at a time (`before`), and how many are unread                                              |
