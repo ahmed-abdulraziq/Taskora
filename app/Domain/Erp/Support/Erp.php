@@ -80,6 +80,7 @@ class Erp
             'quote_valid_days' => 30,
             'leads_see_profit' => false,
             'uses_stock' => false,
+            'remind_clients' => false,
             'late_grace_minutes' => 15,
             'payroll_day_basis' => '30',
             'payroll_deducts_absence' => true,

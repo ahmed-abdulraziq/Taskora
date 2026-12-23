@@ -9,6 +9,7 @@ use App\Domain\Erp\Enums\ExpenseStatus;
 use App\Domain\Erp\Enums\ItemKind;
 use App\Domain\Erp\Enums\PaymentMethod;
 use App\Domain\Erp\Queries\UnbilledWork;
+use App\Domain\Erp\Support\Accounts;
 use App\Domain\Erp\Support\Erp;
 use App\Domain\Erp\Support\ExpenseReceipts;
 use Illuminate\Validation\Rule;
@@ -39,6 +40,9 @@ class ErpRules
             ...self::legal(),
             'leads_see_profit' => ['sometimes', 'boolean'],
             'uses_stock' => ['sometimes', 'boolean'],
+            'remind_clients' => ['sometimes', 'boolean'],
+            'account_codes' => ['sometimes', 'nullable', 'array:'.implode(',', array_keys(Accounts::DEFAULTS))],
+            'account_codes.*' => ['nullable', 'string', 'max:20', 'regex:/^[A-Za-z0-9.\-\/]+$/'],
             'locked_until' => ['sometimes', 'nullable', ...self::DAY, 'before_or_equal:today'],
         ];
     }

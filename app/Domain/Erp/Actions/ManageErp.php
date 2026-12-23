@@ -29,7 +29,7 @@ use Illuminate\Validation\ValidationException;
 class ManageErp
 {
     /** What only people with erp.finance may change. */
-    private const FINANCE_FIELDS = ['leads_see_profit', 'locked_until'];
+    private const FINANCE_FIELDS = ['leads_see_profit', 'locked_until', 'account_codes'];
 
     public function __construct(private Erp $erp) {}
 

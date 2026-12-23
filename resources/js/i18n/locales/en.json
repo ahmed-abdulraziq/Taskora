@@ -95,7 +95,8 @@
         "erpContracts": "Contracts",
         "erpStock": "Stock",
         "erpPurchases": "Purchases",
-        "erpSuppliers": "Suppliers"
+        "erpSuppliers": "Suppliers",
+        "erpJournal": "Journal"
     },
     "welcome": {
         "title": "Welcome",
@@ -2478,7 +2479,9 @@
             "confirmOff": "Turn off the ERP? Its data is kept and comes back when you turn it on.",
             "products": "Products and stock",
             "usesStock": "We sell products and keep their stock",
-            "usesStockHelp": "Adds suppliers, purchases and stock. Issuing a statement of dues takes its products out of stock. Leave it off if you only sell services."
+            "usesStockHelp": "Adds suppliers, purchases and stock. Issuing a statement of dues takes its products out of stock. Leave it off if you only sell services.",
+            "remindClients": "Remind clients by email when they’re late",
+            "remindClientsHelp": "A client with a contact email hears 3, 14 and 30 days after a statement’s due date, never more than once a week."
         },
         "items": {
             "description": "What the company sells and for how much, to pick from in quotes and statements.",
@@ -3339,6 +3342,51 @@
             "confirmDelete": "Delete this draft?",
             "titleOf": "Purchase {{number}}",
             "toPay": "Left to pay"
+        },
+        "account": {
+            "pdf": "Download account",
+            "remind": "Send a reminder",
+            "confirmRemind": "Email {{email}} about what is late?",
+            "noEmail": "No contact email",
+            "remindedOn": "Last reminder {{date}}",
+            "owedNow": "Owes now:",
+            "ages": {
+                "not_due": "Not due yet",
+                "1_30": "1 to 30 days late",
+                "31_60": "31 to 60 days late",
+                "61_90": "61 to 90 days late",
+                "over_90": "Over 90 days late"
+            },
+            "day": "Date",
+            "about": "Details",
+            "billed": "Owed",
+            "paid": "Paid",
+            "balance": "Balance",
+            "opening": "Balance before the period",
+            "closing": "Total and balance at the end",
+            "statement": "Statement {{number}}",
+            "payment": "Payment on {{number}}",
+            "due": "Due {{date}}"
+        },
+        "journal": {
+            "description": "What the ERP recorded, as double entries your accountant can import into their own program. This isn’t a full set of books.",
+            "numbers": "Account numbers",
+            "numbersHelp": "Put your accountant’s own numbers here. Leave one empty to go back to ours.",
+            "export": "Download entries (CSV)",
+            "open": "This period is still open, so these entries can change. Close it in ERP settings before you hand them over.",
+            "noSalaries": "Salaries, settlements and advances aren’t here: you need the payroll permission to see them.",
+            "emptyTitle": "Nothing recorded in this period",
+            "emptyText": "Pick other dates.",
+            "totals": "Accounts in this period",
+            "number": "Number",
+            "account": "Account",
+            "debit": "Debit",
+            "credit": "Credit",
+            "balance": "Balance",
+            "entries": "Entries",
+            "latest": "Latest {{n}} of {{of}} entries. The file has them all.",
+            "day": "Date",
+            "entry": "Entry"
         }
     }
 }

@@ -50,6 +50,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property CarbonImmutable|null $issued_at
  * @property int|null $issued_by
  * @property CarbonImmutable|null $viewed_at
+ * @property int $reminders emails sent about it being late
+ * @property CarbonImmutable|null $reminded_at
  * @property CarbonImmutable|null $responded_at
  * @property string|null $response_name
  * @property string|null $response_note
@@ -74,6 +76,8 @@ class ErpDocument extends Model
         'company_id', 'type', 'status', 'client_id', 'project_id', 'source_id', 'title', 'language', 'currency',
         'issued_on', 'due_on', 'period_from', 'period_to', 'discount_percent', 'notes', 'terms', 'created_by',
     ];
+
+    protected $attributes = ['reminders' => 0];
 
     protected $hidden = ['token', 'token_hash', 'response_ip'];
 
@@ -105,6 +109,8 @@ class ErpDocument extends Model
             'issued_at' => 'immutable_datetime',
             'issued_by' => 'integer',
             'viewed_at' => 'immutable_datetime',
+            'reminders' => 'integer',
+            'reminded_at' => 'immutable_datetime',
             'responded_at' => 'immutable_datetime',
             'voided_at' => 'immutable_datetime',
             'created_by' => 'integer',
