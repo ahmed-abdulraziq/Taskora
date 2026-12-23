@@ -49,6 +49,7 @@ class Push {
   int? _registeredFor;
   String? _id;
   bool? _allowed;
+  Future<bool>? _asking;
   String? _timer;
 
   Future<void> start() async {
@@ -205,8 +206,13 @@ class Push {
     );
   }
 
-  /// Asks the person once; Android needs its channels before pushes come.
-  Future<bool> _ask() async {
+  /// Asks the person once, however many wait for the answer: pushes and
+  /// the timer can both want it while the question is still on screen.
+  Future<bool> _ask() =>
+      _asking ??= _askPerson().whenComplete(() => _asking = null);
+
+  /// Android needs its channels before pushes come.
+  Future<bool> _askPerson() async {
     final android = _plugin
         .resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin
@@ -245,13 +251,16 @@ class Push {
     required String title,
     required DateTime since,
   }) async {
-    if (!Platform.isAndroid || _timer == '$title$since') {
+    final timer = '$title$since';
+
+    if (!Platform.isAndroid || _timer == timer) {
       return;
     }
 
-    _timer = '$title$since';
+    _timer = timer;
 
-    if (await _ask()) {
+    // It can have been stopped while the person was making up their mind.
+    if (await _ask() && _timer == timer) {
       await _plugin.show(
         id: _timerId,
         title: title,

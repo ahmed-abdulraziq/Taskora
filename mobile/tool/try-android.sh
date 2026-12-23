@@ -25,6 +25,16 @@ echo '--- What the release app shows'
 adb shell cat /sdcard/ui.xml | grep -oE '(text|content-desc)="[^"]+"'
 adb uninstall "$app"
 
+# Allow notifications as soon as the test's app is in, or Android's
+# question about them stays on top of it.
+(
+    for _ in $(seq 600); do
+        adb shell pm grant "$app" android.permission.POST_NOTIFICATIONS \
+            > /dev/null 2>&1 && echo 'Notifications allowed' && break
+        sleep 1
+    done
+) &
+
 cd mobile || exit 1
 flutter test integration_test/app_test.dart --reporter expanded
 result=$?
