@@ -41,6 +41,7 @@ use App\Http\Controllers\Projects\MilestoneController;
 use App\Http\Controllers\Projects\MyTasksController;
 use App\Http\Controllers\Projects\ProjectChannelController;
 use App\Http\Controllers\Projects\ProjectController;
+use App\Http\Controllers\Projects\ProjectRepositoryController;
 use App\Http\Controllers\Projects\ProjectSettingsController;
 use App\Http\Controllers\Projects\SprintController;
 use App\Http\Controllers\Projects\TaskController;
@@ -252,6 +253,7 @@ Route::prefix('{company}')
         Route::get('projects/{project}/files', [ProjectController::class, 'show'])->name('projects.files');
         Route::get('projects/{project}/members', [ProjectController::class, 'show'])->name('projects.members');
         Route::get('projects/{project}/activity', [ProjectController::class, 'show'])->name('projects.activity');
+        Route::get('projects/{project}/github', [ProjectController::class, 'show'])->name('projects.github');
         Route::get('projects/{project}/timeline', [ProjectController::class, 'show'])->name('projects.timeline');
         Route::get('projects/{project}/backlog', [ProjectController::class, 'show'])->name('projects.backlog');
         Route::patch('projects/{project}', [ProjectController::class, 'update'])->name('projects.update');
@@ -264,6 +266,9 @@ Route::prefix('{company}')
         Route::put('projects/{project}/channel', [ProjectChannelController::class, 'update'])->name('projects.channel.update');
         Route::post('projects/{project}/channel/test', [ProjectChannelController::class, 'test'])->middleware('throttle:10,1')->name('projects.channel.test');
         Route::delete('projects/{project}/channel', [ProjectChannelController::class, 'destroy'])->name('projects.channel.destroy');
+        // Project settings → GitHub: the repositories linked to the project.
+        Route::post('projects/{project}/repositories', [ProjectRepositoryController::class, 'store'])->name('projects.repositories.store');
+        Route::delete('projects/{project}/repositories/{repository}', [ProjectRepositoryController::class, 'destroy'])->name('projects.repositories.destroy');
         Route::post('projects/{project}/members', [ProjectSettingsController::class, 'addMember'])->name('projects.members.store');
         Route::patch('projects/{project}/members/{user}', [ProjectSettingsController::class, 'updateMember'])
             ->withoutScopedBindings()->name('projects.members.update');

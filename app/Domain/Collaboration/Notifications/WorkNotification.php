@@ -25,6 +25,7 @@ abstract class WorkNotification extends Notification
         NotificationPreferences::MENTIONED => 'comment.mentioned',
         NotificationPreferences::DUE_SOON => 'task.due_soon',
         NotificationPreferences::MEETING => 'meeting.invited',
+        NotificationPreferences::REPOSITORY => 'github.activity',
     ];
 
     /** Which preference this notification follows. */

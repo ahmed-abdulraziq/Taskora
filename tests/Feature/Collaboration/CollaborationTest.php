@@ -218,6 +218,7 @@ it('emails one digest of what stays unread, as each person chose', function () {
         'mentioned' => ['app' => true, 'mail' => true],
         'due_soon' => ['app' => true, 'mail' => true],
         'meeting' => ['app' => true, 'mail' => true],
+        'repository' => ['app' => true, 'mail' => false],
     ])->assertSessionHasNoErrors();
 
     Notification::fake();
@@ -226,7 +227,9 @@ it('emails one digest of what stays unread, as each person chose', function () {
     $this->travel(11)->minutes();
     expect(app(SendNotificationDigests::class)->handle())->toBe(1);
 
-    Notification::assertSentTo($this->member, NotificationDigest::class, fn (NotificationDigest $digest) => count($digest->items) === 2);
+    Notification::assertSentTo($this->member, NotificationDigest::class, fn (NotificationDigest $digest) => count($digest->items) === 2
+        // Sentences, not the names of missing translations.
+        && ! str_contains(implode(' ', $digest->toMail($this->member)->introLines), 'collaboration.mail'));
     Notification::assertNotSentTo($this->viewer, NotificationDigest::class);
 
     expect(app(SendNotificationDigests::class)->handle())->toBe(0);
@@ -238,6 +241,7 @@ it('saves notification choices, with email only when the app one is on', functio
         'mentioned' => ['app' => true, 'mail' => false],
         'due_soon' => ['app' => true, 'mail' => true],
         'meeting' => ['app' => false, 'mail' => false],
+        'repository' => ['app' => true, 'mail' => false],
     ])->assertSessionHasNoErrors();
 
     $this->actingAs($this->member)->get(route('notification-settings.edit'))

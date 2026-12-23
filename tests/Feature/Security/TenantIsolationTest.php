@@ -18,6 +18,7 @@ use App\Domain\Companies\Models\Team;
 use App\Domain\Files\Models\AccessGrant;
 use App\Domain\Files\Models\AccessRequest;
 use App\Domain\Files\Models\Folder;
+use App\Domain\GitHub\Models\ProjectRepository;
 use App\Domain\Meetings\Models\Meeting;
 use App\Domain\Meetings\Models\MeetingActionItem;
 use App\Domain\Projects\Models\Label;
@@ -159,6 +160,7 @@ function isolationFixture(Company $company, User $owner, string $key): array
             'starts_on' => '2027-01-04',
             'ends_on' => '2027-01-15',
         ]);
+        $repository = ProjectRepository::query()->create(['company_id' => $company->id, 'project_id' => $project->id, 'repository' => 'acme/website', 'repository_key' => 'acme/website']);
         $client = Client::query()->create(['company_id' => $company->id, 'name' => 'Client '.$key]);
         $joinRequest = JoinRequest::query()->create(['company_id' => $company->id, 'user_id' => $other->id]);
         $customRole = CustomRole::query()->create(['company_id' => $company->id, 'name' => 'Role '.$key, 'permissions' => ['reports.view']]);
@@ -212,6 +214,7 @@ function isolationFixture(Company $company, User $owner, string $key): array
             'holiday' => $holiday->id,
             'milestone' => $milestone->id,
             'sprint' => $sprint->id,
+            'repository' => $repository->id,
             'notification' => (string) $notification->getKey(),
         ];
     });

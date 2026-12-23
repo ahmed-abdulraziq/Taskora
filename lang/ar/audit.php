@@ -30,6 +30,10 @@ return [
             'removed' => 'فصل قناة Teams عن مشروع',
             'turned_off' => 'توقّف قناة Teams بعد فشل الرسائل',
         ],
+        'repository' => [
+            'linked' => 'ربط مستودع GitHub بمشروع',
+            'unlinked' => 'إلغاء ربط مستودع GitHub بمشروع',
+        ],
         'project' => [
             'deleted' => 'حذف مشروع',
         ],
@@ -87,6 +91,10 @@ return [
             'connected' => ':name (:host)',
             'removed' => ':name',
             'turned_off' => ':name',
+        ],
+        'repository' => [
+            'linked' => ':repository (:name)',
+            'unlinked' => ':repository (:name)',
         ],
         'project' => [
             'deleted' => ':name (:key)',

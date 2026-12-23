@@ -5,6 +5,7 @@ import {
     FolderOpen,
     ListTodo,
     GanttChart,
+    Github,
     History,
     KanbanSquare,
     List,
@@ -14,6 +15,7 @@ import {
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ProjectGitHubTab } from '@/components/github/project-github-tab';
 import { NativeSelect } from '@/components/native-select';
 import {
     AvatarStack,
@@ -47,6 +49,7 @@ import {
     board,
     timeline as timelineTab,
     files as filesTab,
+    github as githubTab,
     index,
     members as membersTab,
     settings,
@@ -60,6 +63,7 @@ import type {
     MeetingFormOptions,
     Milestone,
     Project,
+    RepositoryFeed,
     SprintPlan,
     SprintReport,
     Task,
@@ -75,7 +79,8 @@ type View =
     | 'timeline'
     | 'files'
     | 'members'
-    | 'activity';
+    | 'activity'
+    | 'github';
 
 const SHORT_DATE: Intl.DateTimeFormatOptions = {
     day: 'numeric',
@@ -98,6 +103,8 @@ type Props = {
     files: { folder_id: number; files: FileItem[] } | null;
     discussion: CommentItem[] | null;
     activity: ActivityPage | null;
+    showGithub: boolean;
+    github: RepositoryFeed | null;
     timeline: TimelineData | null;
     milestones: Milestone[] | null;
     meetingForm: MeetingFormOptions | null;
@@ -115,6 +122,7 @@ const LIVE_PROPS: Record<View, string[]> = {
     files: ['files', 'project'],
     members: ['project'],
     activity: ['discussion', 'activity', 'project'],
+    github: ['github', 'project'],
 };
 
 export default function ProjectShow({
@@ -126,6 +134,8 @@ export default function ProjectShow({
     files,
     discussion,
     activity,
+    showGithub,
+    github,
     timeline,
     milestones,
     meetingForm,
@@ -215,6 +225,15 @@ export default function ProjectShow({
             icon: History,
             href: activityTab({ project: project.key }),
         },
+        ...(showGithub
+            ? [
+                  {
+                      key: 'github',
+                      icon: Github,
+                      href: githubTab({ project: project.key }),
+                  },
+              ]
+            : []),
     ];
 
     return (
@@ -391,6 +410,14 @@ export default function ProjectShow({
                         people={project.members}
                         discussion={discussion ?? []}
                         activity={activity}
+                    />
+                )}
+
+                {view === 'github' && github && (
+                    <ProjectGitHubTab
+                        projectKey={project.key}
+                        feed={github}
+                        canManage={can.manage}
                     />
                 )}
 

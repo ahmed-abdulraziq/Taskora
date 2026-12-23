@@ -6,6 +6,7 @@ use App\Domain\Clients\Models\Client;
 use App\Domain\Companies\Enums\ProjectRole;
 use App\Domain\Companies\Models\Team;
 use App\Domain\Companies\Support\BelongsToCompany;
+use App\Domain\GitHub\Models\ProjectRepository;
 use App\Domain\Projects\Enums\ProjectStatus;
 use App\Domain\Sprints\Enums\SprintStatus;
 use App\Domain\Sprints\Models\Sprint;
@@ -105,6 +106,16 @@ class Project extends Model
     public function channel(): HasOne
     {
         return $this->hasOne(ProjectChannel::class);
+    }
+
+    /**
+     * The GitHub repositories linked to it.
+     *
+     * @return HasMany<ProjectRepository, $this>
+     */
+    public function repositories(): HasMany
+    {
+        return $this->hasMany(ProjectRepository::class)->orderBy('repository_key');
     }
 
     /**

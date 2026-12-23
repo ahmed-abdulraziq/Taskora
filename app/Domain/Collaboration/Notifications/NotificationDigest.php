@@ -69,8 +69,9 @@ class NotificationDigest extends Notification implements ShouldQueue
         return (string) __('collaboration.mail.lines.'.$item['type'], [
             'by' => $data['by'] ?? __('collaboration.someone'),
             'ref' => $ref,
-            'title' => $data['title'] ?? '',
+            'title' => $data['title'] ?? $data['ref'] ?? '',
             'date' => $data['due_on'] ?? '',
+            'repository' => $data['repository'] ?? '',
         ]);
     }
 
@@ -84,6 +85,10 @@ class NotificationDigest extends Notification implements ShouldQueue
 
         if (! is_string($key)) {
             return url($item['company'].'/notifications');
+        }
+
+        if (isset($data['github_event_id'])) {
+            return route('projects.github', [$item['company'], $key]);
         }
 
         return isset($data['number'])

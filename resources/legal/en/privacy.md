@@ -10,7 +10,7 @@ This policy explains what Taskora ("we", "us") collects, why, how long we keep i
 
 **Company content.** What you and your colleagues add: companies, departments, projects, tasks, comments, time entries, timesheets, meetings, chat messages and files.
 
-**Integrations a company connects.** If a company connects Microsoft Teams, Google Meet or GitHub with its own account, we store the details it enters (encrypted) and receive what is needed for the feature: meeting links and attendance, or pull requests and commits that mention a task.
+**Integrations a company connects.** If a company connects Microsoft Teams, Google Meet or GitHub with its own account, we store the details it enters (encrypted) and receive what is needed for the feature: meeting links and attendance, or pull requests and commits that mention a task, and the activity of the repositories linked to a project.
 
 **Security and usage records.** Sign-ins, failed attempts, devices and IP addresses, and the company audit log (who changed what and when).
 

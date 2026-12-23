@@ -13,11 +13,21 @@ return [
         'intro' => 'Here’s what happened while you were away:',
         'more' => 'And :count more.',
         'open' => 'Open notifications',
+        // By type: task.assigned is under task, then assigned.
         'lines' => [
-            'task.assigned' => ':by assigned you to :ref: :title',
-            'comment.mentioned' => ':by mentioned you on :ref: :title',
-            'task.due_soon' => ':ref is due on :date: :title',
-            'meeting.invited' => 'You’re invited to :title',
+            'task' => [
+                'assigned' => ':by assigned you to :ref: :title',
+                'due_soon' => ':ref is due on :date: :title',
+            ],
+            'comment' => [
+                'mentioned' => ':by mentioned you on :ref: :title',
+            ],
+            'meeting' => [
+                'invited' => 'You’re invited to :title',
+            ],
+            'github' => [
+                'activity' => ':by in :repository (:ref): :title',
+            ],
         ],
     ],
 ];

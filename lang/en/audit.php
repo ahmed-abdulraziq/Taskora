@@ -30,6 +30,10 @@ return [
             'removed' => 'Disconnected a project’s Teams channel',
             'turned_off' => 'A Teams channel turned off after failed messages',
         ],
+        'repository' => [
+            'linked' => 'Linked a GitHub repository to a project',
+            'unlinked' => 'Unlinked a GitHub repository from a project',
+        ],
         'project' => [
             'deleted' => 'Deleted a project',
         ],
@@ -87,6 +91,10 @@ return [
             'connected' => ':name (:host)',
             'removed' => ':name',
             'turned_off' => ':name',
+        ],
+        'repository' => [
+            'linked' => ':repository (:name)',
+            'unlinked' => ':repository (:name)',
         ],
         'project' => [
             'deleted' => ':name (:key)',

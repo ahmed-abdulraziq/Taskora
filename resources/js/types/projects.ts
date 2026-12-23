@@ -154,6 +154,65 @@ export type TaskDrawerData =
           canComment: boolean;
       };
 
+/** What can happen in a repository linked to a project. */
+export type RepositoryEventKind =
+    | 'pushed'
+    | 'force_pushed'
+    | 'branch_created'
+    | 'branch_deleted'
+    | 'tag_created'
+    | 'tag_deleted'
+    | 'pull_request_opened'
+    | 'pull_request_ready'
+    | 'pull_request_merged'
+    | 'pull_request_closed'
+    | 'pull_request_reopened'
+    | 'pull_request_approved'
+    | 'changes_requested'
+    | 'pull_request_reviewed'
+    | 'pull_request_commented'
+    | 'issue_opened'
+    | 'issue_closed'
+    | 'issue_reopened'
+    | 'issue_commented'
+    | 'commit_commented'
+    | 'released'
+    | 'workflow_passed'
+    | 'workflow_failed';
+
+/** A GitHub repository linked to a project. */
+export type ProjectRepository = {
+    id: number;
+    repository: string;
+    last_delivery_at: string | null;
+};
+
+export type RepositoryEvent = {
+    id: number;
+    kind: RepositoryEventKind;
+    repository: string;
+    ref: string | null;
+    title: string | null;
+    url: string | null;
+    author: string | null;
+    count: number | null;
+    commits: {
+        sha: string;
+        title: string;
+        url: string;
+        author: string | null;
+    }[];
+    excerpt: string | null;
+    created_at: string | null;
+};
+
+/** The project's GitHub tab. */
+export type RepositoryFeed = {
+    repositories: ProjectRepository[];
+    items: RepositoryEvent[];
+    next: number | null;
+};
+
 /** A pull request or commit that names a task (T-505). */
 export type GitHubLinkItem = {
     id: number;
