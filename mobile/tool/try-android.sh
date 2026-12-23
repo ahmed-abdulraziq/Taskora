@@ -26,7 +26,7 @@ adb shell cat /sdcard/ui.xml | grep -oE '(text|content-desc)="[^"]+"'
 adb uninstall "$app"
 
 cd mobile || exit 1
-flutter test integration_test --reporter expanded
+flutter test integration_test/app_test.dart --reporter expanded
 result=$?
 adb pull "$photos" ../screens
 

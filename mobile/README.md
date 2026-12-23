@@ -85,7 +85,7 @@ yourself, with an emulator open and the demo data on port 8123:
 
 ```bash
 php artisan serve --port 8123
-flutter test integration_test
+flutter test integration_test/app_test.dart
 ```
 
 ## Push notifications
