@@ -6,6 +6,7 @@ use App\Domain\Collaboration\Support\ActivityLog;
 use App\Domain\GitHub\Enums\LinkKind;
 use App\Domain\GitHub\Models\GitHubConnection;
 use App\Domain\GitHub\Models\GitHubLink;
+use App\Domain\GitHub\Support\Payload;
 use App\Domain\GitHub\Support\TaskReferences;
 use App\Domain\Tasks\Actions\MoveTask;
 use App\Domain\Tasks\Models\Task;
@@ -17,7 +18,9 @@ use Illuminate\Support\Str;
  * What a company's GitHub sends (T-505), once its signature is checked
  * and with the company current: pushed commits and pull requests that
  * name a task are linked to it, and when a pull request is merged its
- * tasks move to the status the project picked, if it picked one.
+ * tasks move to the status the project picked, if it picked one. What
+ * happens in a repository linked to a project also goes to that project
+ * (see RecordRepositoryActivity).
  */
 class HandleGitHubDelivery
 {
@@ -28,6 +31,7 @@ class HandleGitHubDelivery
         private TaskReferences $references,
         private ActivityLog $log,
         private MoveTask $move,
+        private RecordRepositoryActivity $activity,
     ) {}
 
     /**
@@ -36,7 +40,7 @@ class HandleGitHubDelivery
      */
     public function handle(GitHubConnection $connection, string $event, array $payload): int
     {
-        $repository = $this->text(data_get($payload, 'repository.full_name'), 200);
+        $repository = Payload::text(data_get($payload, 'repository.full_name'), 200);
 
         $connection->forceFill([
             'last_delivery_at' => now(),
@@ -47,6 +51,9 @@ class HandleGitHubDelivery
         if ($repository === '') {
             return 0;
         }
+
+        // Everything about a repository linked to a project, task or no task.
+        $this->activity->handle($repository, $event, $payload);
 
         return match ($event) {
             'push' => $this->push($repository, $payload),
@@ -64,14 +71,14 @@ class HandleGitHubDelivery
             return 0;
         }
 
-        $ref = $this->text(data_get($payload, 'ref'), 255);
+        $ref = Payload::text(data_get($payload, 'ref'), 255);
         $branch = str_starts_with($ref, 'refs/heads/') ? substr($ref, 11) : null;
         $commits = data_get($payload, 'commits');
         $touched = [];
 
         foreach (array_slice(is_array($commits) ? $commits : [], 0, self::COMMITS) as $commit) {
-            $sha = $this->text(data_get($commit, 'id'), 64);
-            $message = $this->text(data_get($commit, 'message'), 20000);
+            $sha = Payload::text(data_get($commit, 'id'), 64);
+            $message = Payload::text(data_get($commit, 'message'), 20000);
 
             if (! preg_match('/^[0-9a-f]{7,64}$/', $sha)) {
                 continue;
@@ -80,8 +87,8 @@ class HandleGitHubDelivery
             foreach ($this->references->tasks([$message, $branch]) as $task) {
                 $this->link($task, LinkKind::Commit, $repository, $sha, [
                     'title' => Str::limit(strtok($message, "\n") ?: $sha, 490),
-                    'url' => $this->url(data_get($commit, 'url')),
-                    'author' => $this->text(data_get($commit, 'author.username') ?? data_get($commit, 'author.name'), 100) ?: null,
+                    'url' => Payload::url(data_get($commit, 'url')),
+                    'author' => Payload::text(data_get($commit, 'author.username') ?? data_get($commit, 'author.name'), 100) ?: null,
                     'state' => 'pushed',
                     'branch' => $branch,
                     'happened_at' => $this->time(data_get($commit, 'timestamp')),
@@ -105,8 +112,8 @@ class HandleGitHubDelivery
             return 0;
         }
 
-        $title = $this->text(data_get($pr, 'title'), 500);
-        $branch = $this->text(data_get($pr, 'head.ref'), 255);
+        $title = Payload::text(data_get($pr, 'title'), 500);
+        $branch = Payload::text(data_get($pr, 'head.ref'), 255);
         $merged = data_get($pr, 'merged') === true;
         $state = match (true) {
             $merged => 'merged',
@@ -116,7 +123,7 @@ class HandleGitHubDelivery
         };
 
         // The tasks it names now, and those it named before an edit.
-        $tasks = $this->references->tasks([$title, $this->text(data_get($pr, 'body'), 20000), $branch]);
+        $tasks = $this->references->tasks([$title, Payload::text(data_get($pr, 'body'), 20000), $branch]);
         $earlier = GitHubLink::query()
             ->where('kind', LinkKind::PullRequest)
             ->where('repository', $repository)
@@ -133,8 +140,8 @@ class HandleGitHubDelivery
         foreach ($all as $task) {
             $link = $this->link($task, LinkKind::PullRequest, $repository, (string) $number, [
                 'title' => Str::limit($title !== '' ? $title : '#'.$number, 490),
-                'url' => $this->url(data_get($pr, 'html_url')),
-                'author' => $this->text(data_get($pr, 'user.login'), 100) ?: null,
+                'url' => Payload::url(data_get($pr, 'html_url')),
+                'author' => Payload::text(data_get($pr, 'user.login'), 100) ?: null,
                 'state' => $state,
                 'branch' => $branch !== '' ? $branch : null,
                 'happened_at' => $this->time(data_get($pr, $merged ? 'merged_at' : 'updated_at')),
@@ -209,22 +216,6 @@ class HandleGitHubDelivery
             'link_title' => Str::limit($link->title, 200),
             'url' => $link->url,
         ];
-    }
-
-    private function text(mixed $value, int $max): string
-    {
-        return is_string($value) ? mb_substr(trim($value), 0, $max) : '';
-    }
-
-    /**
-     * Only https links are kept: github.com, or the company's own GitHub
-     * Enterprise server.
-     */
-    private function url(mixed $value): string
-    {
-        $url = $this->text($value, 500);
-
-        return preg_match('#^https://[^\s/]+/#', $url) ? $url : '';
     }
 
     private function time(mixed $value): CarbonImmutable

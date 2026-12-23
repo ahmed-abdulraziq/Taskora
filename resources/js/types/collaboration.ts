@@ -49,7 +49,8 @@ export type NotificationKind =
     | 'assigned'
     | 'mentioned'
     | 'due_soon'
-    | 'meeting';
+    | 'meeting'
+    | 'repository';
 
 export type NotificationPreferences = Record<
     NotificationKind,

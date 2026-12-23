@@ -8,6 +8,7 @@ use App\Domain\Collaboration\Queries\CommentThread;
 use App\Domain\Companies\Models\Company;
 use App\Domain\Companies\Models\Team;
 use App\Domain\Files\Queries\ProjectFiles;
+use App\Domain\GitHub\Queries\RepositoryFeed;
 use App\Domain\Meetings\Queries\MeetingFormOptions;
 use App\Domain\Projects\Actions\ArchiveProject;
 use App\Domain\Projects\Actions\CreateProject;
@@ -67,7 +68,7 @@ class ProjectController extends Controller
 
     /**
      * The project page and its tabs (T-405): List, Board, Backlog,
-     * Timeline, Files, Members and Activity, each at its own address. The
+     * Timeline, Files, Members, Activity and GitHub, each at its own address. The
      * Board shows the running sprint's tasks unless ?sprint=all (T-501).
      */
     public function show(Request $request, Company $company, Project $project, TaskDrawer $drawer): Response
@@ -79,12 +80,16 @@ class ProjectController extends Controller
             $request->routeIs('projects.files') => 'files',
             $request->routeIs('projects.members') => 'members',
             $request->routeIs('projects.activity') => 'activity',
+            $request->routeIs('projects.github') => 'github',
             $request->routeIs('projects.timeline') => 'timeline',
             $request->routeIs('projects.backlog') => 'backlog',
             default => 'list',
         };
         $project->load(['statuses', 'labels', 'members', 'teams']);
         $user = $request->user();
+        // Guests don't see what happens in the code.
+        $guest = $this->access->isGuest($user, $company->id);
+        abort_if($view === 'github' && $guest, 403);
         $before = $request->integer('before') ?: null;
         $sprint = $view === 'board' ? $project->activeSprint() : null;
         $sprintOnly = $sprint !== null && $request->query('sprint') !== 'all';
@@ -103,7 +108,10 @@ class ProjectController extends Controller
             'drawer' => fn () => $drawer->forRequest($request),
             'files' => fn () => $view === 'files' ? app(ProjectFiles::class)->for($project, $user) : null,
             'discussion' => fn () => $view === 'activity' ? app(CommentThread::class)->forProject($project, $user) : null,
-            'activity' => fn () => $view === 'activity' ? app(ActivityFeed::class)->forProject($project, $before, ! $this->access->isGuest($user, $company->id)) : null,
+            'activity' => fn () => $view === 'activity' ? app(ActivityFeed::class)->forProject($project, $before, ! $guest) : null,
+            // The GitHub tab shows once a repository is linked, and to whoever can link one.
+            'showGithub' => ! $guest && ($view === 'github' || Gate::allows('update', $project) || $project->repositories()->exists()),
+            'github' => fn () => $view === 'github' ? app(RepositoryFeed::class)->for($project, $before) : null,
             // The Timeline tab (T-302) and the project's milestones (T-304).
             'timeline' => fn () => $view === 'timeline'
                 ? app(TimelineData::class)->for($user, $company, $project, (string) $request->query('mode', 'week'), $request->string('date')->toString() ?: null)

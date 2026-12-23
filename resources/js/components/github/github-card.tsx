@@ -22,9 +22,24 @@ const KEEP = { preserveScroll: true } as const;
 const PERMISSIONS = [
     'Contents: Read-only',
     'Pull requests: Read-only',
+    'Issues: Read-only',
+    'Actions: Read-only',
     'Metadata: Read-only',
 ];
-const EVENTS = ['Push', 'Pull request'];
+const EVENTS = [
+    'Push',
+    'Pull request',
+    'Pull request review',
+    'Issues',
+    'Issue comment',
+    'Commit comment',
+    'Create',
+    'Delete',
+    'Release',
+    'Workflow run',
+];
+// What a webhook, rather than an app, picks to get all of these.
+const WEBHOOK_EVENTS = 'Send me everything';
 const CONTENT_TYPE = 'Content type: application/json';
 const EXAMPLES = ['WEB-12: Fix the sign-in page', 'feature/web-12-sign-in'];
 
@@ -249,6 +264,12 @@ export function GitHubCard({ github }: { github: GitHubIntegration }) {
                                 <>
                                     <Chips items={PERMISSIONS} />
                                     <Chips items={EVENTS} />
+                                    <span className="block">
+                                        {t(
+                                            'integrations.github.help.everything',
+                                        )}
+                                    </span>
+                                    <Chips items={[WEBHOOK_EVENTS]} />
                                 </>
                             )}
                             {step.show === 'examples' && (

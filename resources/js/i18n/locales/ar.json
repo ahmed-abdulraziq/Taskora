@@ -560,7 +560,8 @@
             "files": "الملفات",
             "members": "الأعضاء",
             "activity": "النشاط",
-            "timeline": "الجدول الزمني"
+            "timeline": "الجدول الزمني",
+            "github": "GitHub"
         },
         "settings": "الإعدادات",
         "settingsTitle": "إعدادات {{name}}",
@@ -1403,7 +1404,8 @@
                     "assigned": "عندما يسند إليّ أحد مهمة",
                     "mentioned": "عندما يشير إليّ أحد في تعليق",
                     "due_soon": "عندما يقترب موعد تسليم مهمة لي",
-                    "meeting": "عندما أُدعى إلى اجتماع"
+                    "meeting": "عندما أُدعى إلى اجتماع",
+                    "repository": "عندما يحدث شيء في مستودع GitHub مرتبط بمشروعي"
                 }
             }
         }
@@ -1698,7 +1700,7 @@
         },
         "github": {
             "title": "GitHub",
-            "intro": "اربط طلبات الدمج والـ commits بالمهام: اذكر رقم المهمة في طلب الدمج أو رسالة الـ commit أو اسم الفرع، مثل WEB-12. تربط شركتك حساب GitHub الخاص بها.",
+            "intro": "اربط طلبات الدمج والـ commits بالمهام، واعرض نشاط كل مستودع في المشاريع المرتبط بها. اذكر رقم المهمة في طلب الدمج أو رسالة الـ commit أو اسم الفرع، مثل WEB-12. تربط شركتك حساب GitHub الخاص بها.",
             "states": {
                 "active": "يعمل",
                 "off": "موقوف مؤقتًا",
@@ -1724,7 +1726,8 @@
                 "secret": "في خانة Webhook secret الصق السر الذي عرضه Taskora.",
                 "permissions": "امنحه صلاحيات المستودع التالية للقراءة فقط، واشترك في هذه الأحداث:",
                 "install": "أنشئ التطبيق، ثم ثبّته على المستودعات التي تريد ربطها.",
-                "use": "اذكر رقم المهمة في عنوان طلب الدمج أو وصفه، أو في رسالة الـ commit، أو في اسم الفرع:"
+                "use": "اذكر رقم المهمة في عنوان طلب الدمج أو وصفه، أو في رسالة الـ commit، أو في اسم الفرع:",
+                "everything": "وإذا أضفت webhook بدلًا من تطبيق، فاختر التالي تحت «Which events would you like to trigger this webhook?»:"
             }
         }
     },
@@ -1766,6 +1769,48 @@
             "help": "عند دمج طلب دمج يذكر مهمة، يمكن لـ GitHub نقل المهمة إلى إحدى حالات هذا المشروع.",
             "mergeStatus": "عند دمج طلب الدمج، انقل المهمة إلى",
             "dontMove": "لا تنقلها"
+        },
+        "events": {
+            "pushed": "دفع {{by}} إلى الفرع {{ref}}، ⁦{{count}} commit⁩",
+            "force_pushed": "دفع {{by}} بالقوة إلى الفرع {{ref}}، ⁦{{count}} commit⁩",
+            "branch_created": "أنشأ {{by}} الفرع {{ref}}",
+            "branch_deleted": "حذف {{by}} الفرع {{ref}}",
+            "tag_created": "أنشأ {{by}} الوسم {{ref}}",
+            "tag_deleted": "حذف {{by}} الوسم {{ref}}",
+            "pull_request_opened": "فتح {{by}} طلب الدمج {{ref}}",
+            "pull_request_ready": "جهّز {{by}} طلب الدمج {{ref}} للمراجعة",
+            "pull_request_merged": "دمج {{by}} طلب الدمج {{ref}}",
+            "pull_request_closed": "أغلق {{by}} طلب الدمج {{ref}} دون دمجه",
+            "pull_request_reopened": "أعاد {{by}} فتح طلب الدمج {{ref}}",
+            "pull_request_approved": "وافق {{by}} على طلب الدمج {{ref}}",
+            "changes_requested": "طلب {{by}} تعديلات على طلب الدمج {{ref}}",
+            "pull_request_reviewed": "راجع {{by}} طلب الدمج {{ref}}",
+            "pull_request_commented": "علّق {{by}} على طلب الدمج {{ref}}",
+            "issue_opened": "فتح {{by}} الـ issue {{ref}}",
+            "issue_closed": "أغلق {{by}} الـ issue {{ref}}",
+            "issue_reopened": "أعاد {{by}} فتح الـ issue {{ref}}",
+            "issue_commented": "علّق {{by}} على الـ issue {{ref}}",
+            "commit_commented": "علّق {{by}} على الـ commit {{ref}}",
+            "released": "نشر {{by}} الإصدار {{ref}}",
+            "workflow_passed": "نجحت الفحوصات على {{ref}}",
+            "workflow_failed": "فشلت الفحوصات على {{ref}}"
+        },
+        "tab": {
+            "manage": "المستودعات",
+            "noRepositories": "لا يوجد مستودع مرتبط بهذا المشروع بعد. اربط مستودعًا من إعدادات المشروع.",
+            "empty": "لم يحدث شيء هنا بعد. يظهر النشاط الجديد فور أن يرسله GitHub.",
+            "moreCommits": "و{{count}} غيرها."
+        },
+        "repositories": {
+            "help": "اربط مستودعات المشروع: يظهر كل ما يحدث فيها في تبويب GitHub، ويصل إشعار لأعضاء المشروع ما عدا الضيوف.",
+            "add": "اسم المستودع أو عنوانه",
+            "link": "ربط المستودع",
+            "last": "آخر نشاط وصل: {{when}}",
+            "nothingYet": "لم يصل شيء بعد. تأكد أن تطبيق GitHub أو الـ webhook الخاص بالشركة يشمل هذا المستودع.",
+            "unlinkConfirm": "إلغاء ربط {{repository}}؟ يبقى نشاطه السابق، ولن يظهر نشاطه الجديد هنا.",
+            "notConnected": "لم تفعّل الشركة GitHub بعد، فلن يصل أي نشاط.",
+            "openIntegrations": "فعّله من صفحة التكاملات",
+            "askAdmin": "يربط المستودعات مالك الشركة أو مشرفها."
         }
     },
     "companySecurity": {

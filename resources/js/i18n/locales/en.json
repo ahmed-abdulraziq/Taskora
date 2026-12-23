@@ -560,7 +560,8 @@
             "files": "Files",
             "members": "Members",
             "activity": "Activity",
-            "timeline": "Timeline"
+            "timeline": "Timeline",
+            "github": "GitHub"
         },
         "settings": "Settings",
         "settingsTitle": "{{name}} settings",
@@ -1403,7 +1404,8 @@
                     "assigned": "Someone assigns me to a task",
                     "mentioned": "Someone mentions me in a comment",
                     "due_soon": "A task of mine is due soon",
-                    "meeting": "I’m invited to a meeting"
+                    "meeting": "I’m invited to a meeting",
+                    "repository": "Something happens in a GitHub repository linked to my project"
                 }
             }
         }
@@ -1698,7 +1700,7 @@
         },
         "github": {
             "title": "GitHub",
-            "intro": "Link pull requests and commits to tasks: name the task in a pull request, commit message or branch, such as WEB-12. Your company connects its own GitHub.",
+            "intro": "Links pull requests and commits to tasks, and shows a repository’s activity on the projects it is linked to. Mention the task’s number in the pull request, the commit message or the branch name, such as WEB-12. Your company connects its own GitHub.",
             "states": {
                 "active": "On",
                 "off": "Paused",
@@ -1724,7 +1726,8 @@
                 "secret": "Webhook secret: paste the secret Taskora showed you.",
                 "permissions": "Give it these repository permissions, read-only, and subscribe to these events:",
                 "install": "Create the app, then install it on the repositories you want linked.",
-                "use": "Name the task in a pull request's title or description, a commit message or a branch name:"
+                "use": "Name the task in a pull request's title or description, a commit message or a branch name:",
+                "everything": "If you added a webhook instead of an app, pick this under “Which events would you like to trigger this webhook?”:"
             }
         }
     },
@@ -1766,6 +1769,48 @@
             "help": "When a pull request that names a task is merged, GitHub can move the task to one of this project's statuses.",
             "mergeStatus": "When its pull request is merged, move the task to",
             "dontMove": "Don't move it"
+        },
+        "events": {
+            "pushed": "{{by}} pushed to {{ref}} (commits: {{count}})",
+            "force_pushed": "{{by}} force-pushed to {{ref}} (commits: {{count}})",
+            "branch_created": "{{by}} created the branch {{ref}}",
+            "branch_deleted": "{{by}} deleted the branch {{ref}}",
+            "tag_created": "{{by}} created the tag {{ref}}",
+            "tag_deleted": "{{by}} deleted the tag {{ref}}",
+            "pull_request_opened": "{{by}} opened pull request {{ref}}",
+            "pull_request_ready": "{{by}} marked pull request {{ref}} ready for review",
+            "pull_request_merged": "{{by}} merged pull request {{ref}}",
+            "pull_request_closed": "{{by}} closed pull request {{ref}} without merging",
+            "pull_request_reopened": "{{by}} reopened pull request {{ref}}",
+            "pull_request_approved": "{{by}} approved pull request {{ref}}",
+            "changes_requested": "{{by}} asked for changes on pull request {{ref}}",
+            "pull_request_reviewed": "{{by}} reviewed pull request {{ref}}",
+            "pull_request_commented": "{{by}} commented on pull request {{ref}}",
+            "issue_opened": "{{by}} opened issue {{ref}}",
+            "issue_closed": "{{by}} closed issue {{ref}}",
+            "issue_reopened": "{{by}} reopened issue {{ref}}",
+            "issue_commented": "{{by}} commented on issue {{ref}}",
+            "commit_commented": "{{by}} commented on commit {{ref}}",
+            "released": "{{by}} published release {{ref}}",
+            "workflow_passed": "Checks passed on {{ref}}",
+            "workflow_failed": "Checks failed on {{ref}}"
+        },
+        "tab": {
+            "manage": "Repositories",
+            "noRepositories": "No repository is linked to this project yet. Link one from the project’s settings.",
+            "empty": "Nothing has happened here yet. New activity shows as GitHub sends it.",
+            "moreCommits": "And {{count}} more."
+        },
+        "repositories": {
+            "help": "Link the project’s repositories: everything that happens in them shows on its GitHub tab, and its members are notified. Guests aren’t.",
+            "add": "Repository name or address",
+            "link": "Link repository",
+            "last": "Last activity received: {{when}}",
+            "nothingYet": "Nothing received yet. Check that the company’s GitHub app or webhook covers this repository.",
+            "unlinkConfirm": "Unlink {{repository}}? Its past activity stays, and its new activity stops showing here.",
+            "notConnected": "The company hasn’t turned GitHub on yet, so nothing will arrive.",
+            "openIntegrations": "Turn it on in Integrations",
+            "askAdmin": "A company Owner or Admin links repositories."
         }
     },
     "companySecurity": {

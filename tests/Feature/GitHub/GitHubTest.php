@@ -1,14 +1,22 @@
 <?php
 
+use App\Domain\Collaboration\Actions\SendNotificationDigests;
 use App\Domain\Collaboration\Models\Activity;
+use App\Domain\Collaboration\Notifications\NotificationDigest;
 use App\Domain\Companies\Enums\CompanyRole;
+use App\Domain\Companies\Enums\ProjectRole;
 use App\Domain\Companies\Models\AuditLog;
 use App\Domain\GitHub\Models\GitHubConnection;
+use App\Domain\GitHub\Models\GitHubEvent;
 use App\Domain\GitHub\Models\GitHubLink;
+use App\Domain\GitHub\Models\ProjectRepository;
+use App\Domain\GitHub\Support\RepositoryName;
+use App\Domain\Projects\Models\Project;
 use App\Domain\Projects\Models\TaskStatus;
 use App\Domain\Tasks\Models\Task;
 use App\Models\User;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
@@ -252,4 +260,225 @@ it('leaves tasks where they are when the project picked no status', function () 
     $this->actingAs($this->owner)->delete(route('integrations.github.destroy', $this->company))->assertSessionHasNoErrors();
     expect(GitHubLink::withoutGlobalScopes()->count())->toBe(1);
     deliver('pull_request', pullRequest(41, 'WEB-1'), $secret, hook: $hook)->assertNotFound();
+});
+
+/*
+| Repositories linked to a project: everything that happens in them, with
+| or without a task number, goes to the project's GitHub tab and members.
+*/
+
+function linkRepository(User $by, string $repository = 'acme/website', ?Project $project = null): TestResponse
+{
+    return test()->actingAs($by)->post(route('projects.repositories.store', [test()->company, $project ?? test()->project]), ['repository' => $repository]);
+}
+
+/**
+ * @param  array<string, mixed>  $payload
+ * @return array<string, mixed>
+ */
+function inRepository(array $payload, string $name = 'acme/website', int $id = 77): array
+{
+    return ['repository' => ['id' => $id, 'full_name' => $name, 'html_url' => "https://github.com/{$name}"], 'sender' => ['login' => 'mona'], ...$payload];
+}
+
+/**
+ * @return array<int, string>
+ */
+function githubNews(User $user): array
+{
+    return $user->notifications()->where('type', 'github.activity')->get()->pluck('data.event')->all();
+}
+
+it('reads a repository from its name or its address', function (string $input, ?string $name) {
+    expect(RepositoryName::parse($input))->toBe($name);
+})->with([
+    ['acme/website', 'acme/website'],
+    [' https://github.com/Acme/Web.Site.git ', 'Acme/Web.Site'],
+    ['https://github.com/acme/website/pull/12?x=1#top', 'acme/website'],
+    ['github.com/acme/website/', 'acme/website'],
+    ['git@github.com:acme/website.git', 'acme/website'],
+    ['ssh://git@github.com/acme/website.git', 'acme/website'],
+    ['https://git.acme.test/acme/website', 'acme/website'],
+    ['website', null],
+    ['acme/..', null],
+    ['acme/web site', null],
+    ['https://github.com/acme', null],
+    ['javascript:alert(1)//x', null],
+]);
+
+it('lets Owners and Admins link repositories, and whoever manages the project unlink them', function () {
+    $lead = joinCompany(User::factory()->create(), $this->company);
+    addToProject($this->project, $lead, ProjectRole::Lead);
+
+    foreach ([$lead, $this->member, $this->guest] as $user) {
+        linkRepository($user)->assertForbidden();
+    }
+
+    linkRepository($this->admin, 'https://github.com/Acme/Website')->assertSessionHasNoErrors();
+    linkRepository($this->owner, 'acme/website')->assertSessionHasErrors('repository');
+    linkRepository($this->owner, 'not a repository')->assertSessionHasErrors('repository');
+
+    $link = ProjectRepository::withoutGlobalScopes()->sole();
+    expect($link)->repository->toBe('Acme/Website')->project_id->toBe($this->project->id);
+
+    $this->actingAs($lead)->get(route('projects.settings', [$this->company, $this->project]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('canLinkRepositories', false)
+            ->where('repositories.0.repository', 'Acme/Website')
+            ->where('repositories.0.last_delivery_at', null));
+
+    // Not through another project's address.
+    $app = makeProject($this->company, $this->owner, ['key' => 'APP']);
+    $this->actingAs($this->owner)->delete(route('projects.repositories.destroy', [$this->company, $app, $link->id]))->assertNotFound();
+    $this->actingAs($this->member)->delete(route('projects.repositories.destroy', [$this->company, $this->project, $link->id]))->assertForbidden();
+    $this->actingAs($lead)->delete(route('projects.repositories.destroy', [$this->company, $this->project, $link->id]))->assertSessionHasNoErrors();
+
+    expect(ProjectRepository::withoutGlobalScopes()->count())->toBe(0)
+        ->and(AuditLog::query()->withoutGlobalScopes()->whereIn('action', ['repository.linked', 'repository.unlinked'])->count())->toBe(2);
+});
+
+it('shows a push without a task number on the linked projects only, and tells their members', function () {
+    $secret = turnOnGitHub($this->owner);
+    $app = makeProject($this->company, $this->owner, ['key' => 'APP']);
+    $other = makeProject($this->company, $this->owner, ['key' => 'OTH']);
+    $left = joinCompany(User::factory()->create(), $this->company);
+    addToProject($this->project, $left);
+    $left->memberships()->update(['status' => 'deactivated']);
+    linkRepository($this->owner, 'Acme/Website');
+    linkRepository($this->owner, 'acme/website', $app);
+    linkRepository($this->owner, 'acme/api', $other);
+
+    // Another company with the same repository name.
+    [$stranger, $theirs] = memberOf();
+    $theirProject = makeProject($theirs, $stranger, ['key' => 'WEB']);
+    $this->actingAs($stranger)->post(route('projects.repositories.store', [$theirs, $theirProject]), ['repository' => 'acme/website'])->assertSessionHasNoErrors();
+
+    deliver('push', inRepository([
+        'ref' => 'refs/heads/main',
+        'compare' => 'https://github.com/acme/website/compare/a...b',
+        'commits' => [
+            ['id' => str_repeat('a1', 20), 'message' => "Tidy the footer\n\nMore", 'url' => 'https://github.com/acme/website/commit/a1', 'author' => ['name' => 'Mona']],
+            ['id' => str_repeat('b2', 20), 'message' => 'Newest', 'url' => 'javascript:alert(1)', 'author' => ['name' => 'Mona']],
+        ],
+        'head_commit' => ['message' => 'Newest'],
+    ]), $secret)->assertOk()->assertJson(['tasks' => 0]);
+
+    expect(GitHubEvent::withoutGlobalScopes()->orderBy('project_id')->pluck('project_id')->all())->toBe([$this->project->id, $app->id])
+        ->and(githubNews($this->member))->toBe(['pushed'])
+        // On both projects: once for each.
+        ->and(githubNews($this->owner))->toBe(['pushed', 'pushed'])
+        ->and(githubNews($this->guest))->toBe([])
+        ->and(githubNews($this->admin))->toBe([])
+        ->and(githubNews($left))->toBe([])
+        ->and(githubNews($stranger))->toBe([]);
+
+    $this->actingAs($this->member)->get(route('projects.github', [$this->company, $this->project]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('view', 'github')
+            ->where('showGithub', true)
+            ->where('github.repositories.0.repository', 'acme/website')
+            ->has('github.items', 1)
+            ->where('github.items.0.kind', 'pushed')
+            ->where('github.items.0.ref', 'main')
+            ->where('github.items.0.author', 'mona')
+            ->where('github.items.0.count', 2)
+            ->where('github.items.0.commits.0', ['sha' => 'b2b2b2b', 'title' => 'Newest', 'url' => '', 'author' => 'Mona'])
+            ->where('github.items.0.commits.1.title', 'Tidy the footer'));
+
+    // Guests get no tab; people outside the project get no page.
+    $this->actingAs($this->guest)->get(route('projects.github', [$this->company, $this->project]))->assertForbidden();
+    $this->actingAs($this->guest)->get(route('projects.show', [$this->company, $this->project]))
+        ->assertInertia(fn (Assert $page) => $page->where('showGithub', false)->where('github', null));
+    $this->actingAs($this->member)->get(route('projects.github', [$this->company, $app]))->assertForbidden();
+
+    // The notification opens the tab.
+    $notification = $this->member->notifications()->where('type', 'github.activity')->sole();
+    $this->actingAs($this->member)->post(route('notifications.open', [$this->company, $notification->id]))
+        ->assertRedirect(route('projects.github', [$this->company, $this->project], false));
+});
+
+it('records each kind of event, and not the ones that repeat another', function (string $event, array $payload, ?string $kind, ?string $ref = null) {
+    $secret = turnOnGitHub($this->owner);
+    linkRepository($this->owner);
+
+    deliver($event, inRepository($payload), $secret)->assertOk();
+
+    $record = GitHubEvent::withoutGlobalScopes()->first();
+    expect($record?->kind->value)->toBe($kind)
+        ->and($record?->ref)->toBe($ref)
+        ->and(githubNews($this->member))->toBe($kind === null || $kind === 'workflow_passed' ? [] : [$kind])
+        // Any delivery proves that GitHub covers the repository.
+        ->and(ProjectRepository::withoutGlobalScopes()->first()->last_delivery_at)->not->toBeNull();
+})->with(function () {
+    $pr = ['number' => 5, 'title' => 'Footer', 'html_url' => 'https://github.com/acme/website/pull/5', 'merged' => false];
+    $issue = ['number' => 6, 'title' => 'Broken', 'html_url' => 'https://github.com/acme/website/issues/6'];
+    $run = fn (?string $conclusion) => ['action' => 'completed', 'workflow_run' => ['name' => 'tests', 'head_branch' => 'main', 'conclusion' => $conclusion]];
+
+    return [
+        'ping' => ['ping', ['zen' => 'Hi'], null],
+        'branch' => ['create', ['ref' => 'feature/x', 'ref_type' => 'branch'], 'branch_created', 'feature/x'],
+        'tag deleted' => ['delete', ['ref' => 'v1', 'ref_type' => 'tag'], 'tag_deleted', 'v1'],
+        'pushed tag' => ['push', ['ref' => 'refs/tags/v1', 'commits' => []], null],
+        'pushed empty branch' => ['push', ['ref' => 'refs/heads/x', 'created' => true, 'commits' => []], null],
+        'force push' => ['push', ['ref' => 'refs/heads/x', 'forced' => true, 'commits' => []], 'force_pushed', 'x'],
+        'PR opened' => ['pull_request', ['action' => 'opened', 'pull_request' => $pr], 'pull_request_opened', '#5'],
+        'PR new commits' => ['pull_request', ['action' => 'synchronize', 'pull_request' => $pr], null],
+        'PR closed' => ['pull_request', ['action' => 'closed', 'pull_request' => $pr], 'pull_request_closed', '#5'],
+        'PR merged' => ['pull_request', ['action' => 'closed', 'pull_request' => [...$pr, 'merged' => true]], 'pull_request_merged', '#5'],
+        'PR approved' => ['pull_request_review', ['action' => 'submitted', 'review' => ['state' => 'approved', 'body' => null], 'pull_request' => $pr], 'pull_request_approved', '#5'],
+        'issue opened' => ['issues', ['action' => 'opened', 'issue' => $issue], 'issue_opened', '#6'],
+        'issue labeled' => ['issues', ['action' => 'labeled', 'issue' => $issue], null],
+        'issue comment' => ['issue_comment', ['action' => 'created', 'issue' => $issue, 'comment' => ['body' => 'Hi']], 'issue_commented', '#6'],
+        'PR comment' => ['issue_comment', ['action' => 'created', 'issue' => [...$issue, 'pull_request' => ['url' => 'x']], 'comment' => ['body' => 'Hi']], 'pull_request_commented', '#6'],
+        'release' => ['release', ['action' => 'published', 'release' => ['tag_name' => 'v2', 'name' => null]], 'released', 'v2'],
+        'checks failed' => ['workflow_run', $run('failure'), 'workflow_failed', 'main'],
+        'checks passed' => ['workflow_run', $run('success'), 'workflow_passed', 'main'],
+        'checks skipped' => ['workflow_run', $run('skipped'), null],
+        'something else' => ['star', ['action' => 'created'], null],
+        'nonsense' => ['issues', ['action' => ['x'], 'issue' => 'x'], null],
+    ];
+});
+
+it('follows a renamed repository, and stops when unlinked', function () {
+    $secret = turnOnGitHub($this->owner);
+    linkRepository($this->owner);
+    $create = fn (string $name) => deliver('create', inRepository(['ref' => 'x', 'ref_type' => 'branch'], $name), $secret)->assertOk();
+
+    $create('acme/website');
+    $create('acme/site');
+    $link = ProjectRepository::withoutGlobalScopes()->sole();
+    expect($link->repository)->toBe('acme/site')
+        ->and(GitHubEvent::withoutGlobalScopes()->count())->toBe(2);
+
+    $this->actingAs($this->owner)->delete(route('projects.repositories.destroy', [$this->company, $this->project, $link->id]));
+    $create('acme/site');
+    expect(GitHubEvent::withoutGlobalScopes()->count())->toBe(2);
+});
+
+it('tells nobody about an archived project', function () {
+    $secret = turnOnGitHub($this->owner);
+    linkRepository($this->owner);
+    $this->actingAs($this->owner)->post(route('projects.archive', [$this->company, $this->project]));
+
+    deliver('create', inRepository(['ref' => 'x', 'ref_type' => 'branch']), $secret);
+    expect(GitHubEvent::withoutGlobalScopes()->count())->toBe(1)->and(githubNews($this->member))->toBe([]);
+});
+
+it('emails repository news only to those who ask, in words', function () {
+    $secret = turnOnGitHub($this->owner);
+    linkRepository($this->owner);
+    $this->member->forceFill(['locale' => 'en', 'notification_preferences' => ['repository' => ['app' => true, 'mail' => true]]])->save();
+
+    deliver('pull_request', inRepository(['action' => 'opened', 'pull_request' => ['number' => 5, 'title' => 'Footer', 'html_url' => 'https://github.com/acme/website/pull/5']]), $secret);
+
+    Notification::fake();
+    $this->travel(11)->minutes();
+    expect(app(SendNotificationDigests::class)->handle())->toBe(1);
+    Notification::assertSentTo($this->member, NotificationDigest::class, function (NotificationDigest $digest) {
+        app()->setLocale('en');
+        $mail = $digest->toMail($this->member);
+
+        return $mail->subject === 'mona in acme/website (WEB): Footer'
+            && str_contains($mail->introLines[0], route('projects.github', [$this->company, $this->project]));
+    });
 });

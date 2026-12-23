@@ -12,6 +12,7 @@ const KINDS: NotificationKind[] = [
     'mentioned',
     'due_soon',
     'meeting',
+    'repository',
 ];
 
 /**

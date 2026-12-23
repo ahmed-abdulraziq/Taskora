@@ -59,4 +59,14 @@ return [
             'action' => 'Open project settings',
         ],
     ],
+
+    'repositories' => [
+        'linked' => 'Repository linked. Its activity will show on the project’s GitHub tab.',
+        'unlinked' => 'Repository unlinked. Its past activity stays.',
+        'errors' => [
+            'name' => 'Enter it as owner/name, such as acme/website, or paste its GitHub address.',
+            'linked' => 'This repository is already linked to the project.',
+            'limit' => 'A project can have at most :limit repositories.',
+        ],
+    ],
 ];

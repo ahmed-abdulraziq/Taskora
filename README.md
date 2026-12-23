@@ -416,14 +416,24 @@ account or token.
 2. In GitHub, the company makes a **GitHub App** for its organization
    (Settings → Developer settings → GitHub Apps), or a webhook on one
    organization or repository, with that address and secret. The app
-   needs read-only **Contents**, **Pull requests** and **Metadata**, and
-   the **Push** and **Pull request** events; a webhook needs content type
-   `application/json`. Then it installs the app on its repositories.
+   needs read-only **Contents**, **Pull requests**, **Issues**,
+   **Actions** and **Metadata**, and the events listed on the page; a
+   webhook needs content type `application/json` and **Send me
+   everything**. Then it installs the app on its repositories.
 3. A pull request (title, description or branch) or a commit (message or
    branch) that names a task, such as `WEB-12` or `feature/web-12-login`,
    shows in the task drawer, for staff only, and in the task's activity.
 4. In a project's settings, **GitHub** picks the status a task moves to
    when its pull request is merged (or none).
+
+5. In a project's settings, an Owner or Admin links the project's
+   **repositories** (`acme/website`, or its address). Everything that
+   happens in them (pushes, branches, tags, pull requests, reviews,
+   issues, comments, releases and workflow runs), with a task number or
+   not, shows on the project's **GitHub** tab, and the project's members
+   get a notification. Guests get neither, and a workflow that passed only
+   shows on the tab. Each person can turn these off, or on by email, in
+   Settings → Notifications.
 
 Every delivery is checked against `X-Hub-Signature-256` with the
 company's secret, read once (by `X-GitHub-Delivery`), and refused while

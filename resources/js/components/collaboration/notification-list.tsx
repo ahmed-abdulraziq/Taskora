@@ -1,5 +1,5 @@
 import { router } from '@inertiajs/react';
-import { AtSign, CalendarClock, Clock, UserPlus } from 'lucide-react';
+import { AtSign, CalendarClock, Clock, Github, UserPlus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useShortDate } from '@/components/files/use-short-date';
 import { useLocale } from '@/hooks/use-locale';
@@ -14,6 +14,7 @@ const ICONS: Record<string, typeof AtSign> = {
     'comment.mentioned': AtSign,
     'task.due_soon': Clock,
     'meeting.invited': CalendarClock,
+    'github.activity': Github,
 };
 
 /**
@@ -63,11 +64,8 @@ export function NotificationList({
                                     {line}
                                 </span>
                                 {detail && (
-                                    <span
-                                        className="block truncate text-xs text-muted-foreground"
-                                        dir="auto"
-                                    >
-                                        {detail}
+                                    <span className="block truncate text-xs text-muted-foreground">
+                                        <bdi>{detail}</bdi>
                                     </span>
                                 )}
                                 {item.created_at && (

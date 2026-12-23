@@ -1,5 +1,6 @@
 import type { TFunction } from 'i18next';
-import type { NotificationItem } from '@/types';
+import { repositoryEventSentence } from '@/lib/github';
+import type { NotificationItem, RepositoryEventKind } from '@/types';
 
 function str(value: unknown): string {
     return typeof value === 'string' || typeof value === 'number'
@@ -59,6 +60,18 @@ export function notificationText(
                     str(data.title),
                     data.starts_at ? formatDate(str(data.starts_at)) : '',
                 ]
+                    .filter(Boolean)
+                    .join(' · '),
+            };
+        case 'github.activity':
+            return {
+                line: repositoryEventSentence(t, {
+                    kind: str(data.event) as RepositoryEventKind,
+                    author: str(data.by) || null,
+                    ref: str(data.ref) || null,
+                    count: Number(data.count ?? 0),
+                }),
+                detail: [str(data.repository), str(data.title)]
                     .filter(Boolean)
                     .join(' · '),
             };

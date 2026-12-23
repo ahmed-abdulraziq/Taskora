@@ -3,6 +3,7 @@ import { ArrowDown, ArrowUp, Archive, Trash2, Undo2 } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ProjectRepositories } from '@/components/github/project-repositories';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { NativeSelect } from '@/components/native-select';
@@ -29,6 +30,7 @@ import type {
     ColorName,
     CompanyRole,
     Project,
+    ProjectRepository,
     ProjectRole,
     StatusCategory,
     TaskStatus,
@@ -49,6 +51,8 @@ type Props = {
     clients: { id: number; name: string }[];
     canManageClients: boolean;
     githubConnected: boolean;
+    repositories: ProjectRepository[];
+    canLinkRepositories: boolean;
     channel: TeamsChannel | null;
     canDelete: boolean;
 };
@@ -95,6 +99,8 @@ export default function ProjectSettings({
     clients,
     canManageClients,
     githubConnected,
+    repositories,
+    canLinkRepositories,
     channel,
     canDelete,
 }: Props) {
@@ -318,54 +324,70 @@ export default function ProjectSettings({
                     </form>
                 </Section>
 
-                {(githubConnected || project.github_merge_status_id) && (
-                    <Section
-                        title={t('github.settings.title')}
-                        description={t('github.settings.help')}
-                    >
-                        <form
-                            onSubmit={saveGitHub}
-                            className="flex flex-wrap items-end gap-3"
-                        >
-                            <div className="grid gap-2 sm:w-72">
-                                <Label htmlFor="github-merge-status">
-                                    {t('github.settings.mergeStatus')}
-                                </Label>
-                                <NativeSelect
-                                    id="github-merge-status"
-                                    value={github.data.github_merge_status_id}
-                                    onChange={(e) =>
-                                        github.setData(
-                                            'github_merge_status_id',
-                                            e.target.value,
-                                        )
-                                    }
-                                >
-                                    <option value="">
-                                        {t('github.settings.dontMove')}
-                                    </option>
-                                    {statuses.map((status) => (
-                                        <option
-                                            key={status.id}
-                                            value={status.id}
-                                        >
-                                            {status.name}
+                <Section
+                    title={t('github.settings.title')}
+                    description={t('github.repositories.help')}
+                >
+                    <ProjectRepositories
+                        projectKey={project.key}
+                        repositories={repositories}
+                        connected={githubConnected}
+                        canLink={canLinkRepositories}
+                    />
+                    {(githubConnected || project.github_merge_status_id) && (
+                        <>
+                            <p className="border-t pt-4 text-sm text-muted-foreground">
+                                {t('github.settings.help')}
+                            </p>
+                            <form
+                                onSubmit={saveGitHub}
+                                className="flex flex-wrap items-end gap-3"
+                            >
+                                <div className="grid gap-2 sm:w-72">
+                                    <Label htmlFor="github-merge-status">
+                                        {t('github.settings.mergeStatus')}
+                                    </Label>
+                                    <NativeSelect
+                                        id="github-merge-status"
+                                        value={
+                                            github.data.github_merge_status_id
+                                        }
+                                        onChange={(e) =>
+                                            github.setData(
+                                                'github_merge_status_id',
+                                                e.target.value,
+                                            )
+                                        }
+                                    >
+                                        <option value="">
+                                            {t('github.settings.dontMove')}
                                         </option>
-                                    ))}
-                                </NativeSelect>
-                                <InputError
-                                    message={
-                                        github.errors.github_merge_status_id
-                                    }
-                                />
-                            </div>
-                            <Button type="submit" disabled={github.processing}>
-                                {github.processing && <Spinner />}
-                                {t('common.save')}
-                            </Button>
-                        </form>
-                    </Section>
-                )}
+                                        {statuses.map((status) => (
+                                            <option
+                                                key={status.id}
+                                                value={status.id}
+                                            >
+                                                {status.name}
+                                            </option>
+                                        ))}
+                                    </NativeSelect>
+                                    <InputError
+                                        message={
+                                            github.errors.github_merge_status_id
+                                        }
+                                    />
+                                </div>
+                                <Button
+                                    type="submit"
+                                    disabled={github.processing}
+                                >
+                                    {github.processing && <Spinner />}
+                                    {t('common.save')}
+                                </Button>
+                            </form>
+                        </>
+                    )}
+                </Section>
 
                 <ChannelSection projectKey={project.key} channel={channel} />
 

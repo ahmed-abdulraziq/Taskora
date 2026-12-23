@@ -13,11 +13,21 @@ return [
         'intro' => 'إليك ما حدث أثناء غيابك:',
         'more' => 'و:count غيرها.',
         'open' => 'فتح الإشعارات',
+        // By type: task.assigned is under task, then assigned.
         'lines' => [
-            'task.assigned' => 'أسند :by إليك المهمة :ref: :title',
-            'comment.mentioned' => 'أشار :by إليك في :ref: :title',
-            'task.due_soon' => 'موعد تسليم :ref هو :date: :title',
-            'meeting.invited' => 'تمت دعوتك إلى :title',
+            'task' => [
+                'assigned' => 'أسند :by إليك المهمة :ref: :title',
+                'due_soon' => 'موعد تسليم :ref هو :date: :title',
+            ],
+            'comment' => [
+                'mentioned' => 'أشار :by إليك في :ref: :title',
+            ],
+            'meeting' => [
+                'invited' => 'تمت دعوتك إلى :title',
+            ],
+            'github' => [
+                'activity' => ':by في :repository (:ref): :title',
+            ],
         ],
     ],
 ];

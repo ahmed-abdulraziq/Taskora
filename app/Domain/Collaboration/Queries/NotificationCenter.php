@@ -113,6 +113,7 @@ class NotificationCenter
 
         return match (true) {
             isset($data['meeting_id']) => route('meetings.show', [$company, $data['meeting_id']], false),
+            $key !== null && isset($data['github_event_id']) => route('projects.github', [$company, $key], false),
             $key !== null && $number !== null => route('projects.show', [$company, $key, 'task' => $key.'-'.$number], false),
             $key !== null => route('projects.activity', [$company, $key], false),
             default => route('company.dashboard', $company, false),
