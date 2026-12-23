@@ -48,6 +48,12 @@ class AuthTokenController extends Controller
             ]);
         }
 
+        if ($user->suspended_at !== null) {
+            throw ValidationException::withMessages([
+                'email' => __('platform.suspended_account'),
+            ]);
+        }
+
         // Keeping an account its person asked to delete happens on the web (T-603).
         if ($user->isLeaving()) {
             throw ValidationException::withMessages([

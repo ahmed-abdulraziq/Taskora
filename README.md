@@ -594,6 +594,32 @@ unread.
   `php artisan taskora:restore`. The `backup` workflow restores a backup
   on MySQL every week to prove it works.
 
+## Platform admin
+
+`/admin` is for the people who run Taskora, not for companies (T-605).
+Give someone access from the server; there is no way to do it in the app:
+
+```bash
+php artisan taskora:super-admin you@your-domain.com           # grant
+php artisan taskora:super-admin you@your-domain.com --revoke  # take away
+```
+
+They also need two-factor sign-in on, and they confirm their password on
+the way in. Everyone else gets a 404 there.
+
+- **Overview.** People, sign-ups this week, people active in the last 7
+  and 30 days (`users.last_active_at`, written at most once an hour),
+  companies, and what's suspended.
+- **Companies.** Search by name, address or domain. A company's page shows
+  its owners and use, sets its own limits over its plan's (T-604; an empty
+  box keeps the plan's number), and suspends it: nobody can open it, and
+  nothing in it is deleted.
+- **People.** Search by name or email, and suspend an account: it's signed
+  out everywhere, its app tokens are revoked, and it can't sign in until
+  restored. Platform admins can't be suspended.
+- **Log.** Every change made there, and every grant from the command line,
+  with who made it (`platform_audit_logs`).
+
 ## Deleting and exporting
 
 - **Deleting a company.** An Owner types its name (and their password).

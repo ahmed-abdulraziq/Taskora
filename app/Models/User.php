@@ -42,6 +42,10 @@ use Laravel\Sanctum\HasApiTokens;
  * @property Carbon|null $terms_accepted_at When they accepted the terms and privacy policy (T-602)
  * @property string|null $terms_version Which version they accepted
  * @property Carbon|null $deletes_at When the account they asked to delete is erased (T-603)
+ * @property Carbon|null $super_admin_at May open the platform admin panel (T-605); set from the command line only
+ * @property Carbon|null $suspended_at Suspended by a platform admin: can't sign in
+ * @property string|null $suspension_reason
+ * @property Carbon|null $last_active_at Within the hour
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read Collection<int, Membership> $memberships
@@ -70,6 +74,9 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             'two_factor_confirmed_at' => 'datetime',
             'anonymized_at' => 'datetime',
             'deletes_at' => 'datetime',
+            'super_admin_at' => 'datetime',
+            'suspended_at' => 'datetime',
+            'last_active_at' => 'datetime',
             'notification_preferences' => 'array',
         ];
     }
@@ -140,6 +147,15 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     public function isLeaving(): bool
     {
         return $this->deletes_at !== null && $this->anonymized_at === null;
+    }
+
+    /**
+     * Whether they may open the platform admin panel (T-605). The panel
+     * also needs two-factor sign-in.
+     */
+    public function isSuperAdmin(): bool
+    {
+        return $this->super_admin_at !== null && $this->anonymized_at === null;
     }
 
     /**

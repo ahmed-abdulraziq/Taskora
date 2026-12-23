@@ -1957,5 +1957,120 @@
         "dates": "حُذفت {{deleted}}، وتُمحى نهائيًا يوم {{purge}}.",
         "restore": "استعادة",
         "back": "العودة إلى Taskora"
+    },
+    "platform": {
+        "title": "إدارة المنصة",
+        "description": "الشركات والأشخاص على Taskora. كل تغيير هنا يُسجَّل.",
+        "nav": {
+            "overview": "نظرة عامة",
+            "companies": "الشركات",
+            "users": "الأشخاص",
+            "log": "السجل"
+        },
+        "metrics": {
+            "people": "الأشخاص",
+            "people_new_7": "سجّلوا هذا الأسبوع",
+            "active_7": "نشطون هذا الأسبوع",
+            "active_30": "نشطون خلال 30 يومًا",
+            "companies": "الشركات",
+            "companies_new_30": "شركات جديدة خلال 30 يومًا",
+            "companies_suspended": "شركات موقوفة",
+            "people_suspended": "حسابات موقوفة",
+            "note": "سجّل {{month}} شخصًا خلال آخر 30 يومًا. شركات تنتظر المحو: {{deleting}}."
+        },
+        "recent": "آخر الإجراءات",
+        "allLog": "السجل كاملًا",
+        "logEmpty": "لم يُتخذ أي إجراء هنا بعد.",
+        "when": "الوقت",
+        "admin": "بواسطة",
+        "action": "الإجراء",
+        "subject": "يخص",
+        "details": "التفاصيل",
+        "commandLine": "سطر الأوامر",
+        "actions": {
+            "company": {
+                "suspended": "إيقاف شركة",
+                "restored": "إعادة فتح شركة",
+                "limits": "تغيير حدود شركة"
+            },
+            "user": {
+                "suspended": "إيقاف حساب",
+                "restored": "استعادة حساب"
+            },
+            "admin": {
+                "granted": "منح صلاحية الإدارة",
+                "revoked": "سحب صلاحية الإدارة"
+            }
+        },
+        "limits": {
+            "max_members": "الأعضاء",
+            "max_projects": "المشاريع",
+            "max_departments": "الأقسام",
+            "max_storage_mb": "المساحة (ميجابايت)",
+            "max_file_size_mb": "حجم الملف (ميجابايت)"
+        },
+        "planDefault": "الخطة",
+        "listSeparator": "، ",
+        "status": {
+            "active": "نشط",
+            "suspended": "موقوف",
+            "deleting": "قيد الحذف",
+            "leaving": "قيد الحذف"
+        },
+        "filter": {
+            "all": "الكل",
+            "active": "النشطة",
+            "suspended": "الموقوفة",
+            "deleting": "قيد الحذف",
+            "leaving": "قيد الحذف",
+            "admins": "مشرفو المنصة"
+        },
+        "page": "صفحة {{current}} من {{last}} ({{total}})",
+        "previous": "الصفحة السابقة",
+        "next": "الصفحة التالية",
+        "searchCompanies": "الاسم أو العنوان أو الدومين",
+        "searchUsers": "الاسم أو البريد",
+        "statusFilter": "الحالة",
+        "search": "بحث",
+        "company": "الشركة",
+        "owner": "المالك",
+        "members": "الأعضاء",
+        "projects": "المشاريع",
+        "created": "تاريخ الإنشاء",
+        "noCompanies": "لا توجد شركات مطابقة.",
+        "person": "الشخص",
+        "companies": "الشركات",
+        "lastActive": "آخر نشاط",
+        "noUsers": "لا يوجد أحد مطابق.",
+        "superAdmin": "مشرف المنصة",
+        "twoFactorOn": "التحقق بخطوتين مفعّل",
+        "back": "العودة إلى الشركات",
+        "address": "العنوان",
+        "domain": "الدومين الموثّق",
+        "none": "لا يوجد",
+        "erasedOn": "تُمحى يوم",
+        "limitsTitle": "الحدود",
+        "limitsHint": "اترك الخانة فارغة لتبقى قيمة خطة {{plan}}.",
+        "usedOf": "مستخدم {{used}} من {{limit}}",
+        "planValue": "الخطة: {{n}}",
+        "saveLimits": "حفظ الحدود",
+        "suspendTitle": "الإيقاف",
+        "suspendCompanyHint": "لا يستطيع أحد فتح الشركة وهي موقوفة. لا يُحذف شيء منها، ويمكنك إعادة فتحها في أي وقت.",
+        "reason": "السبب (يُحفظ في السجل)",
+        "suspendCompany": "إيقاف الشركة",
+        "reopenCompany": "إعادة فتح الشركة",
+        "suspendedBecause": "موقوفة: {{reason}}",
+        "companyLog": "الإجراءات على هذه الشركة",
+        "suspendUser": "إيقاف",
+        "restoreUser": "استعادة",
+        "suspendUserTitle": "إيقاف {{name}}؟",
+        "suspendUserHint": "سيُسجَّل خروجه من كل الأجهزة ولن يستطيع الدخول حتى تستعيد الحساب. لا يُحذف شيء مما فعله.",
+        "arrow": " ← "
+    },
+    "companySuspended": {
+        "title": "هذه الشركة موقوفة",
+        "description": "لا يستطيع أحد فتحها حاليًا.",
+        "body": "أوقف فريق Taskora شركة {{company}}، ولم يُحذف شيء منها. يستطيع مالكوها التواصل معنا لمعرفة السبب.",
+        "other": "الانتقال إلى شركة أخرى"
     }
 }

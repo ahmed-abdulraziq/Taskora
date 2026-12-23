@@ -14,9 +14,11 @@ use App\Domain\Meetings\Actions\RemindMeetings;
 use App\Domain\Meetings\Actions\SyncMeetingAttendance;
 use App\Domain\Meetings\Jobs\SyncAttendance;
 use App\Domain\Meetings\Models\Meeting;
+use App\Domain\Platform\Models\PlatformAuditLog;
 use App\Domain\Sprints\Actions\SprintSnapshots;
 use App\Domain\TimeTracking\Actions\NotifyLongRunningTimers;
 use App\Domain\TimeTracking\Actions\RemindTimesheets;
+use App\Models\User;
 use App\Support\Backup\Backups;
 use App\Support\Health\Health;
 use App\Support\Health\QueueHeartbeat;
@@ -151,6 +153,26 @@ Artisan::command('companies:prune-exports', function (FileStorage $storage) {
 
     $this->info("Removed {$removed} exports.");
 })->purpose('Delete company and personal exports whose download link has run out');
+
+Artisan::command('taskora:super-admin {email : The person’s email} {--revoke : Take the access away}', function () {
+    $user = User::query()->where('email', strtolower((string) $this->argument('email')))->whereNull('anonymized_at')->first();
+
+    if (! $user) {
+        $this->error('Nobody has that email.');
+
+        return 1;
+    }
+
+    $revoke = (bool) $this->option('revoke');
+    $user->forceFill(['super_admin_at' => $revoke ? null : now()])->save();
+    PlatformAuditLog::record(null, $revoke ? 'admin.revoked' : 'admin.granted', $user, ['via' => 'command line']);
+
+    $this->info($revoke
+        ? "{$user->email} can no longer open the platform admin panel."
+        : "{$user->email} can open the platform admin panel at /admin, once two-factor sign-in is on.");
+
+    return 0;
+})->purpose('Let someone open the platform admin panel (or stop them with --revoke)');
 
 Artisan::command('taskora:purge-deleted', function (DeleteCompany $companies, DeleteAccount $accounts) {
     $this->info('Erased '.$accounts->purge().' accounts and queued '.$companies->purge().' companies for erasing.');
