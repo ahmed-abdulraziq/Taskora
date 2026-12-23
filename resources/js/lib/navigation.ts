@@ -1,6 +1,7 @@
 import {
     Building2,
     CalendarDays,
+    ChartColumn,
     ClipboardCheck,
     FolderOpen,
     LayoutGrid,
@@ -29,6 +30,7 @@ import { index as meetings } from '@/routes/meetings';
 import { index as members } from '@/routes/members';
 import { index as myTasks } from '@/routes/my-tasks';
 import { edit as settings } from '@/routes/profile';
+import { index as reports } from '@/routes/reports';
 import { index as teams } from '@/routes/teams';
 import { index as time } from '@/routes/time';
 import type {
@@ -44,6 +46,7 @@ import type {
  * (which leads to onboarding) and settings make sense. Approvals shows
  * for people who review someone's timesheets or file access requests,
  * with the number waiting. Chat shows how many messages are unread.
+ * Reports shows for Owners, Admins and Managers.
  */
 export function mainNavItems(
     company: CurrentCompany | null,
@@ -80,6 +83,9 @@ export function mainNavItems(
                       badge: approvalsBadge.pending,
                   },
               ]
+            : []),
+        ...(company.permissions.includes('reports.view')
+            ? [{ title: 'nav.reports', href: reports(), icon: ChartColumn }]
             : []),
         { title: 'nav.settings', href: settings(), icon: Settings },
     ];

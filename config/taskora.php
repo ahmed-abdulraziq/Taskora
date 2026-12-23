@@ -74,6 +74,21 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Reports
+    |--------------------------------------------------------------------------
+    |
+    | A report export with more rows than this (projects, people and
+    | departments together) is built in the background and emailed as a
+    | link, instead of downloading straight away.
+    |
+    */
+
+    'reports' => [
+        'queue_after_rows' => (int) env('TASKORA_REPORT_QUEUE_AFTER_ROWS', 300),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Files
     |--------------------------------------------------------------------------
     |

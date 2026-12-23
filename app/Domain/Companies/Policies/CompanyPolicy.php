@@ -65,6 +65,14 @@ class CompanyPolicy
         return $this->allows($user, $company, CompanyPermission::ManageTeams);
     }
 
+    /**
+     * The Reports page (T-507, T-511): Owners, Admins and Managers.
+     */
+    public function viewReports(User $user, Company $company): bool
+    {
+        return $this->allows($user, $company, CompanyPermission::ViewReports);
+    }
+
     public function viewUsage(User $user, Company $company): bool
     {
         return $this->allows($user, $company, CompanyPermission::ViewUsage);

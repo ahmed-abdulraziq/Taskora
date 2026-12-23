@@ -68,7 +68,8 @@
         "files": "Files",
         "meetings": "Meetings",
         "chat": "Chat",
-        "auditLog": "Audit log"
+        "auditLog": "Audit log",
+        "reports": "Reports"
     },
     "welcome": {
         "title": "Welcome",
@@ -1425,5 +1426,51 @@
             "committedValue": "Committed: {{value}} {{unit}}",
             "completedValue": "Completed: {{value}} {{unit}}"
         }
+    },
+    "reports": {
+        "title": "Reports",
+        "intro": "Progress, overdue work and hours across projects, people and departments.",
+        "from": "From",
+        "to": "To",
+        "department": "Department",
+        "allDepartments": "All departments",
+        "apply": "Apply",
+        "downloadPdf": "Download PDF",
+        "downloadCsv": "Download CSV",
+        "pdfHint": "The PDF holds the whole report; the CSV holds the table you are looking at.",
+        "managerNote": "You see your departments: their people, the people who report to you and their projects. Hours count only those people.",
+        "tabs": {
+            "projects": "Projects",
+            "members": "People",
+            "departments": "Departments"
+        },
+        "summary": {
+            "hours": "Hours logged",
+            "billable": "Billable hours",
+            "utilization": "Utilization",
+            "utilizationHint": "Hours logged against working hours",
+            "completed": "Tasks finished",
+            "overdue": "Overdue tasks",
+            "overdueHint": "Open tasks past their due date, today"
+        },
+        "columns": {
+            "project": "Project",
+            "status": "Status",
+            "progress": "Progress",
+            "open": "Open",
+            "overdue": "Overdue",
+            "completed": "Finished",
+            "hours": "Hours",
+            "billable": "Billable",
+            "due": "Due",
+            "member": "Person",
+            "department": "Department",
+            "capacity": "Working hours",
+            "utilization": "Utilization",
+            "people": "People"
+        },
+        "sortBy": "Sort by {{column}}",
+        "noDepartment": "No department",
+        "empty": "Nothing to show for this period."
     }
 }

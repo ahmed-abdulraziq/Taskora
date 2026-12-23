@@ -5,7 +5,8 @@ import { settled, translator, verificationLink } from './support/app';
  * The main path, once in each language (H13): sign up, verify the email,
  * make a company, a project and a task, time the task, comment on it,
  * run it in a sprint, plan a milestone and find it on the calendar, log
- * time on the week's timesheet, and upload a file.
+ * time on the week's timesheet, see it in the company report and
+ * download that as a PDF, and upload a file.
  */
 test('a new person gets from sign-up to tracked time and a file', async ({
     page,
@@ -205,6 +206,24 @@ test('a new person gets from sign-up to tracked time and a file', async ({
                 .locator('tr', { hasText: 'WEB-1' })
                 .locator('input.border-primary\\/40'),
         ).toHaveValue('1:30');
+    });
+
+    await test.step('see the hours in the company report and download it', async () => {
+        await page.goto(`/${slug}/reports?tab=members`);
+
+        await expect(
+            page.getByRole('heading', { name: t('reports.title') }),
+        ).toBeVisible();
+        // The 1:30 logged above, as hours.
+        await expect(
+            page.getByRole('cell', { name: '1.5' }).first(),
+        ).toBeVisible();
+
+        const download = page.waitForEvent('download');
+        await page
+            .getByRole('link', { name: t('reports.downloadPdf') })
+            .click();
+        expect((await download).suggestedFilename()).toMatch(/\.pdf$/);
     });
 
     await test.step('upload a file', async () => {

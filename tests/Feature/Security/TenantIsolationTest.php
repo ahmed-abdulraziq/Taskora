@@ -18,6 +18,7 @@ use App\Domain\Meetings\Models\Meeting;
 use App\Domain\Meetings\Models\MeetingActionItem;
 use App\Domain\Projects\Models\Label;
 use App\Domain\Projects\Models\Milestone;
+use App\Domain\Reports\Jobs\ExportReport;
 use App\Domain\Sprints\Models\Sprint;
 use App\Domain\TimeTracking\Models\TimeEntry;
 use App\Domain\TimeTracking\Models\Timesheet;
@@ -164,10 +165,13 @@ function isolationFixture(Company $company, User $owner, string $key): array
 
         $export = (string) Str::uuid();
         Storage::disk('local')->put('exports/'.$company->id.'/'.$export.'.zip', 'zip');
+        $report = Str::uuid().'.pdf';
+        Storage::disk('local')->put(ExportReport::path($company->id, $owner->id, $report), '%PDF-');
 
         return [
             'company' => $company->slug,
             'export' => $export,
+            'report' => $report,
             'project' => $project->key,
             'task' => $task->id,
             'blocker' => $blocker->id,

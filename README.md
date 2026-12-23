@@ -285,6 +285,32 @@ Each project has a **Backlog** tab (`/acme/projects/WEB/backlog`).
   finished, with the average. The dashboard's Project track card shows
   it too: pick a project, then **Sprint velocity**.
 
+## Reports
+
+**Reports** (`/acme/reports`) is for Owners, Admins and Managers.
+
+- **What it shows.** For a period (the last 30 days by default, a year at
+  most): each project's progress, open, overdue and finished tasks and
+  hours; each person's hours, billable hours, working hours,
+  utilization and tasks; and the same added up per department. Open and
+  overdue tasks are counted as they are today; hours and finished tasks
+  within the period. Archived projects and Guests are left out.
+- **Utilization** is hours logged against working time: the company's
+  work days in the period (Company settings) times its working day (work
+  hours less the break), counted from the day each person joined.
+- **Who sees what.** Owners and Admins see the whole company and can
+  narrow it to one department. Managers see their departments: the ones
+  they head, with the departments under them, and the one they belong
+  to; their people, the people who report to them, and those people's
+  projects. Their hours count only those people.
+- **Export.** **Download PDF** gives the whole report, **Download CSV** the
+  table on screen, both in the language you use the app in; the Arabic
+  PDF is right-to-left, set in IBM Plex Sans Arabic (in
+  `resources/fonts`, under the SIL Open Font License) by mPDF. An export
+  with more than `TASKORA_REPORT_QUEUE_AFTER_ROWS` rows (300) is built by
+  the queue worker and emailed as a link, good for two days, that only
+  the person who asked can open.
+
 ## Calendar, timeline and milestones
 
 Pages: `/acme/calendar` (month and week), the **Timeline** tab of each
