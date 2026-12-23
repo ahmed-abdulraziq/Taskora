@@ -5,6 +5,7 @@ namespace App\Domain\Collaboration\Actions;
 use App\Domain\Collaboration\Notifications\TaskDueSoon;
 use App\Domain\Companies\Models\Company;
 use App\Domain\Companies\Support\CurrentCompany;
+use App\Domain\Projects\Actions\PostToChannel;
 use App\Domain\Tasks\Models\Task;
 use App\Domain\TimeTracking\Support\CompanyCalendar;
 
@@ -17,7 +18,7 @@ use App\Domain\TimeTracking\Support\CompanyCalendar;
  */
 class RemindDueTasks
 {
-    public function __construct(private CurrentCompany $current, private CompanyCalendar $calendar) {}
+    public function __construct(private CurrentCompany $current, private CompanyCalendar $calendar, private PostToChannel $channel) {}
 
     /**
      * @return int reminders sent
@@ -62,6 +63,11 @@ class RemindDueTasks
             foreach ($task->assignees as $person) {
                 $person->notify(new TaskDueSoon($task, $task->project->key));
                 $sent++;
+            }
+
+            // The project's Teams channel hears it too (T-506).
+            if ($task->parent_id === null) {
+                $this->channel->task($task, 'due_soon');
             }
 
             // Quietly: a reminder is not a change to the task.

@@ -640,7 +640,28 @@
         "noClient": "No client",
         "addClientsFirst": "Add your clients first",
         "noClientsYet": "The company has no clients yet.",
-        "billableHint": "New time on this project is marked billable. People can still change it on each entry."
+        "billableHint": "New time on this project is marked billable. People can still change it on each entry.",
+        "channel": {
+            "title": "Teams channel",
+            "help": "Post to a Microsoft Teams channel when a task is added, is done or is due soon, in the company’s language and with a link to the task.",
+            "address": "Channel webhook address",
+            "replaceAddress": "New webhook address (leave empty to keep the current one)",
+            "how": "In Teams, open the channel’s ⋯ menu → Workflows → “Post to a channel when a webhook request is received”, finish the steps and copy the address it gives you.",
+            "events": "Post when",
+            "event": {
+                "created": "A task is added",
+                "completed": "A task is done",
+                "due_soon": "A task is due soon"
+            },
+            "on": "Connected to {{host}}.",
+            "off": "Turned off after 3 failed messages. Check the address and save to turn it back on.",
+            "lastError": "Last problem: {{error}} ({{n}} in a row)",
+            "test": "Send a test message",
+            "remove": "Disconnect",
+            "confirmRemove": "Disconnect this project from its Teams channel?",
+            "turnOn": "Save and turn on",
+            "placeholder": "https://…logic.azure.com/workflows/…"
+        }
     },
     "colors": {
         "gray": "Gray",

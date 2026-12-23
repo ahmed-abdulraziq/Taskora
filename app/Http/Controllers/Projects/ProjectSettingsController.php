@@ -34,7 +34,7 @@ class ProjectSettingsController extends Controller
     {
         Gate::authorize('update', $project);
 
-        $project->load(['members', 'teams', 'labels', 'client']);
+        $project->load(['members', 'teams', 'labels', 'client', 'channel']);
         $statuses = $project->statuses()->withCount('tasks')->get();
 
         return Inertia::render('projects/settings', [
@@ -60,6 +60,15 @@ class ProjectSettingsController extends Controller
             'canManageClients' => Gate::allows('manageClients', $company),
             // T-505: the merge status is offered once the company has GitHub.
             'githubConnected' => GitHubConnection::query()->exists(),
+            // T-506: the address itself never leaves the server.
+            'channel' => $project->channel ? [
+                'host' => $project->channel->host(),
+                'events' => $project->channel->events,
+                'failures' => $project->channel->failures,
+                'last_error' => $project->channel->last_error ? ProjectChannelController::problem($project->channel->last_error) : null,
+                'last_sent_at' => $project->channel->last_sent_at?->toIso8601String(),
+                'disabled_at' => $project->channel->disabled_at?->toIso8601String(),
+            ] : null,
             'canDelete' => Gate::allows('delete', $project),
         ]);
     }

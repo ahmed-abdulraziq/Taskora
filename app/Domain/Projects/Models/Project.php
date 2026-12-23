@@ -21,6 +21,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * @property int $id
@@ -94,6 +95,16 @@ class Project extends Model
     public function client(): BelongsTo
     {
         return $this->belongsTo(Client::class);
+    }
+
+    /**
+     * The Teams channel its news goes to (T-506).
+     *
+     * @return HasOne<ProjectChannel, $this>
+     */
+    public function channel(): HasOne
+    {
+        return $this->hasOne(ProjectChannel::class);
     }
 
     /**

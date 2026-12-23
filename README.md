@@ -593,6 +593,19 @@ unread.
 - **Live updates.** With Reverb running, the Board, the list, comments,
   the activity log and the bell update without a reload. A project's
   channel only lets in people who can see the project.
+- **Teams channel** (Project settings, for its leads, Owners and
+  Admins). Paste the address of a Microsoft Teams Workflows webhook (in
+  Teams: the channel's ⋯ → Workflows → "Post to a channel when a webhook
+  request is received") and pick what to post: a task added, a task done,
+  a task due soon (with the due reminders). Each message is an Adaptive
+  Card in the company's language with a link to the task; subtasks stay
+  quiet. Only HTTPS addresses on `logic.azure.com` or
+  `api.powerplatform.com` are accepted (`taskora.channels.hosts`), the
+  address is stored encrypted and never sent to the browser, and **Send a
+  test message** tries it. After three failed messages in a row the
+  channel turns itself off, the company's Owners and Admins get an email,
+  and saving the settings turns it back on. Connecting, disconnecting and
+  turning off are in the audit log.
 
 ## Security
 

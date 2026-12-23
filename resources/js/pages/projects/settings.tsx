@@ -21,6 +21,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { dashboard } from '@/routes';
 import { index as clientsIndex } from '@/routes/clients';
 import { archive, destroy, index, restore, update } from '@/routes/projects';
+import channelRoutes from '@/routes/projects/channel';
 import labelRoutes from '@/routes/projects/labels';
 import memberRoutes from '@/routes/projects/members';
 import statusRoutes from '@/routes/projects/statuses';
@@ -48,8 +49,23 @@ type Props = {
     clients: { id: number; name: string }[];
     canManageClients: boolean;
     githubConnected: boolean;
+    channel: TeamsChannel | null;
     canDelete: boolean;
 };
+
+/** The project's Teams channel (T-506); its address stays on the server. */
+type TeamsChannel = {
+    host: string;
+    events: ChannelEvent[];
+    failures: number;
+    last_error: string | null;
+    last_sent_at: string | null;
+    disabled_at: string | null;
+};
+
+type ChannelEvent = 'created' | 'completed' | 'due_soon';
+
+const CHANNEL_EVENTS: ChannelEvent[] = ['created', 'completed', 'due_soon'];
 
 const ROLES: ProjectRole[] = ['lead', 'member', 'viewer'];
 const CATEGORIES: StatusCategory[] = ['todo', 'in_progress', 'review', 'done'];
@@ -79,6 +95,7 @@ export default function ProjectSettings({
     clients,
     canManageClients,
     githubConnected,
+    channel,
     canDelete,
 }: Props) {
     const { t } = useTranslation();
@@ -349,6 +366,8 @@ export default function ProjectSettings({
                         </form>
                     </Section>
                 )}
+
+                <ChannelSection projectKey={project.key} channel={channel} />
 
                 <Section
                     title={t('projects.sections.members')}
@@ -814,3 +833,160 @@ ProjectSettings.layout = {
         { title: 'nav.projects', href: index() },
     ],
 };
+
+/**
+ * Project settings → Teams channel (T-506): a Workflows webhook address,
+ * what the channel hears about, a test message, and the state after
+ * failed messages.
+ */
+function ChannelSection({
+    projectKey,
+    channel,
+}: {
+    projectKey: string;
+    channel: TeamsChannel | null;
+}) {
+    const { t } = useTranslation();
+    const key = { project: projectKey };
+    const form = useForm<{ webhook_url: string; events: ChannelEvent[] }>({
+        webhook_url: '',
+        events: channel?.events ?? CHANNEL_EVENTS,
+    });
+
+    const save = (event: FormEvent) => {
+        event.preventDefault();
+        form.put(channelRoutes.update.url(key), {
+            preserveScroll: true,
+            onSuccess: () => form.setData('webhook_url', ''),
+        });
+    };
+
+    const toggle = (name: ChannelEvent, on: boolean) =>
+        form.setData(
+            'events',
+            on
+                ? CHANNEL_EVENTS.filter(
+                      (e) => e === name || form.data.events.includes(e),
+                  )
+                : form.data.events.filter((e) => e !== name),
+        );
+
+    return (
+        <Section
+            title={t('projects.channel.title')}
+            description={t('projects.channel.help')}
+        >
+            {channel && (
+                <div
+                    className={
+                        channel.disabled_at
+                            ? 'grid gap-1 rounded-xl border border-destructive/40 bg-destructive/5 p-3 text-sm'
+                            : 'grid gap-1 rounded-xl border p-3 text-sm'
+                    }
+                >
+                    <p className="font-medium">
+                        {channel.disabled_at
+                            ? t('projects.channel.off')
+                            : t('projects.channel.on', { host: channel.host })}
+                    </p>
+                    {channel.last_error && (
+                        <p className="text-muted-foreground">
+                            {t('projects.channel.lastError', {
+                                error: channel.last_error,
+                                n: channel.failures,
+                            })}
+                        </p>
+                    )}
+                    <div className="flex flex-wrap gap-2 pt-1">
+                        <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() =>
+                                router.post(
+                                    channelRoutes.test.url(key),
+                                    {},
+                                    { preserveScroll: true },
+                                )
+                            }
+                        >
+                            {t('projects.channel.test')}
+                        </Button>
+                        <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            onClick={() =>
+                                window.confirm(
+                                    t('projects.channel.confirmRemove'),
+                                ) &&
+                                router.delete(channelRoutes.destroy.url(key), {
+                                    preserveScroll: true,
+                                })
+                            }
+                        >
+                            {t('projects.channel.remove')}
+                        </Button>
+                    </div>
+                </div>
+            )}
+
+            <form onSubmit={save} className="grid gap-4">
+                <div className="grid gap-2">
+                    <Label htmlFor="channel-url">
+                        {channel
+                            ? t('projects.channel.replaceAddress')
+                            : t('projects.channel.address')}
+                    </Label>
+                    <Input
+                        id="channel-url"
+                        type="url"
+                        dir="ltr"
+                        autoComplete="off"
+                        value={form.data.webhook_url}
+                        onChange={(e) =>
+                            form.setData('webhook_url', e.target.value)
+                        }
+                        placeholder={t('projects.channel.placeholder')}
+                        required={!channel}
+                    />
+                    <p className="text-xs text-muted-foreground">
+                        {t('projects.channel.how')}
+                    </p>
+                    <InputError message={form.errors.webhook_url} />
+                </div>
+
+                <fieldset className="grid gap-2">
+                    <legend className="mb-1 text-sm font-medium">
+                        {t('projects.channel.events')}
+                    </legend>
+                    {CHANNEL_EVENTS.map((name) => (
+                        <label
+                            key={name}
+                            className="flex items-center gap-2 text-sm"
+                        >
+                            <Checkbox
+                                checked={form.data.events.includes(name)}
+                                onCheckedChange={(on) =>
+                                    toggle(name, on === true)
+                                }
+                            />
+                            {t(`projects.channel.event.${name}`)}
+                        </label>
+                    ))}
+                </fieldset>
+
+                <Button
+                    type="submit"
+                    className="justify-self-start"
+                    disabled={form.processing}
+                >
+                    {form.processing && <Spinner />}
+                    {channel?.disabled_at
+                        ? t('projects.channel.turnOn')
+                        : t('common.save')}
+                </Button>
+            </form>
+        </Section>
+    );
+}

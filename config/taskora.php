@@ -202,6 +202,14 @@ return [
         'due_soon_days' => (int) env('TASKORA_DUE_SOON_DAYS', 1),
     ],
 
+    // T-506: a project's Microsoft Teams channel, through a Workflows
+    // webhook. Only addresses on these hosts (or their subdomains) are
+    // accepted, so a pasted address can't point the server elsewhere.
+    'channels' => [
+        'hosts' => ['logic.azure.com', 'api.powerplatform.com'],
+        'timeout' => 10,
+    ],
+
     'push' => [
         'enabled' => (bool) env('TASKORA_PUSH', false),
     ],

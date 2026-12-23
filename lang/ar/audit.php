@@ -25,6 +25,11 @@ return [
             'added' => 'إضافة إجازة رسمية',
             'removed' => 'حذف إجازة رسمية',
         ],
+        'channel' => [
+            'connected' => 'ربط مشروع بقناة Teams',
+            'removed' => 'فصل قناة Teams عن مشروع',
+            'turned_off' => 'توقّف قناة Teams بعد فشل الرسائل',
+        ],
         'project' => [
             'deleted' => 'حذف مشروع',
         ],
@@ -77,6 +82,11 @@ return [
         'holiday' => [
             'added' => ':name، من :starts_on إلى :ends_on',
             'removed' => ':name، من :starts_on إلى :ends_on',
+        ],
+        'channel' => [
+            'connected' => ':name (:host)',
+            'removed' => ':name',
+            'turned_off' => ':name',
         ],
         'project' => [
             'deleted' => ':name (:key)',
