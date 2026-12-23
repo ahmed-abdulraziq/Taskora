@@ -87,7 +87,13 @@ type Props = {
         Required<Pick<Project, 'statuses' | 'labels' | 'members'>>;
     tasks: Task[];
     view: View;
-    can: { edit: boolean; manage: boolean; delete: boolean; comment: boolean };
+    can: {
+        edit: boolean;
+        manage: boolean;
+        delete: boolean;
+        comment: boolean;
+        postInternal: boolean;
+    };
     drawer: TaskDrawerData | null;
     files: { folder_id: number; files: FileItem[] } | null;
     discussion: CommentItem[] | null;
@@ -381,6 +387,7 @@ export default function ProjectShow({
                         projectKey={project.key}
                         archived={project.archived}
                         canComment={can.comment}
+                        canPostInternal={can.postInternal}
                         people={project.members}
                         discussion={discussion ?? []}
                         activity={activity}

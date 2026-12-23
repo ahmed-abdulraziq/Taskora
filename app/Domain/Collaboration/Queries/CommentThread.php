@@ -54,6 +54,7 @@ class CommentThread
     private function present($query, Project $project, User $reader): array
     {
         $comments = $query
+            ->when($this->access->isGuest($reader, $project->company_id), fn ($q) => $q->where('internal', false))
             ->with(['author', 'mentions', 'files.uploader', 'files.currentVersion', 'files.folder'])
             ->orderByDesc('id')
             ->limit(self::LIMIT)
@@ -70,6 +71,7 @@ class CommentThread
             return [
                 'id' => $comment->id,
                 'body' => $comment->body,
+                'internal' => $comment->internal,
                 'author' => $comment->author
                     ? ['id' => $comment->author->id, 'name' => $comment->author->name, 'avatar_url' => $comment->author->avatar_url]
                     : null,

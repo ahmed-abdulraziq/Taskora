@@ -25,7 +25,7 @@ class CreateProject
     ) {}
 
     /**
-     * @param  array{name: string, key: string, description?: string|null, icon?: string|null, color?: string|null, status?: string|null, starts_on?: string|null, due_on?: string|null, team_ids?: list<int>|null}  $data
+     * @param  array{name: string, key: string, description?: string|null, icon?: string|null, color?: string|null, status?: string|null, starts_on?: string|null, due_on?: string|null, team_ids?: list<int>|null, client_id?: int|string|null, billable?: bool|null}  $data
      */
     public function handle(Company $company, User $creator, array $data): Project
     {
@@ -42,6 +42,8 @@ class CreateProject
                 'status' => $data['status'] ?? ProjectStatus::Active->value,
                 'starts_on' => $data['starts_on'] ?? null,
                 'due_on' => $data['due_on'] ?? null,
+                'client_id' => UpdateProject::client($company->id, $data['client_id'] ?? null),
+                'billable' => (bool) ($data['billable'] ?? false),
                 'position' => (int) Project::withoutGlobalScopes()->where('company_id', $company->id)->max('position') + 1,
                 'created_by' => $creator->id,
             ]);

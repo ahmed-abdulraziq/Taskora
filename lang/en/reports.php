@@ -7,6 +7,7 @@ return [
     'departments_scope' => 'Departments: :names',
     'generated' => 'Made on :date by :name',
     'no_department' => 'No department',
+    'no_client' => 'No client',
     'none' => 'Nothing to show for this period.',
     'manager_note' => 'Hours count only the people in your departments.',
 
@@ -22,6 +23,7 @@ return [
         'projects' => 'Projects',
         'members' => 'People',
         'departments' => 'Departments',
+        'clients' => 'Clients',
     ],
 
     'columns' => [
@@ -42,6 +44,8 @@ return [
         'job_title' => 'Job title',
         'department' => 'Department',
         'people' => 'People',
+        'client' => 'Client',
+        'non_billable' => 'Non-billable hours',
     ],
 
     'statuses' => [

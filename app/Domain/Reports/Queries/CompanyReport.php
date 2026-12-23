@@ -29,11 +29,13 @@ use Illuminate\Support\Facades\DB;
  * their departments (see ReportAudience).
  *
  * Open and overdue tasks are counted as they are today; hours and
- * finished tasks within the period. Archived projects are left out.
+ * finished tasks within the period. Archived projects are left out,
+ * except from each client's hours (T-508), which count every project the
+ * client had work logged on.
  */
 class CompanyReport
 {
-    public const TABS = ['projects', 'members', 'departments'];
+    public const TABS = ['projects', 'members', 'departments', 'clients'];
 
     public function __construct(
         private ReportAudience $audience,
@@ -77,6 +79,7 @@ class CompanyReport
      *     projects: list<array<string, mixed>>,
      *     members: list<array<string, mixed>>,
      *     departments: list<array<string, mixed>>,
+     *     clients: list<array<string, mixed>>,
      * }
      */
     public function run(User $viewer, array $input): array
@@ -102,17 +105,19 @@ class CompanyReport
             'projects' => $projects,
             'members' => $members,
             'departments' => $departments,
+            'clients' => $this->clients($scope, $filters),
         ];
     }
 
     /**
-     * Rows in an export of the report: projects, people and departments.
+     * Rows in an export of the report: projects, people, departments and
+     * clients.
      *
-     * @param  array{projects: list<mixed>, members: list<mixed>, departments: list<mixed>}  $report
+     * @param  array{projects: list<mixed>, members: list<mixed>, departments: list<mixed>, clients?: list<mixed>}  $report
      */
     public static function rowCount(array $report): int
     {
-        return count($report['projects']) + count($report['members']) + count($report['departments']);
+        return count($report['projects']) + count($report['members']) + count($report['departments']) + count($report['clients'] ?? []);
     }
 
     /**
@@ -316,6 +321,66 @@ class CompanyReport
             ->selectRaw('COUNT(DISTINCT CASE WHEN tasks.completed_at >= ? AND tasks.completed_at < ? THEN tasks.id END) as completed', [$start, $end])
             ->get()
             ->keyBy(fn (\stdClass $row) => $row->department_id === null ? '' : (int) $row->department_id);
+    }
+
+    /**
+     * Hours per client in the period (T-508), with each of its projects,
+     * archived ones too. A client's row shows while it is current and has
+     * projects in view, or once it has hours; work on projects with no
+     * client makes a row of its own.
+     *
+     * @param  array{from: string, to: string, department_id: int|null}  $filters
+     * @return list<array<string, mixed>>
+     */
+    private function clients(ReportScope $scope, array $filters): array
+    {
+        $hours = $this->hours('project_id', $filters, $scope->userIds, $scope->projectIds);
+
+        $projects = Project::query()
+            ->with('client:id,name,archived_at')
+            ->where(fn ($q) => $q->whereNotNull('client_id')->orWhereIn('id', array_keys($hours)))
+            ->when($scope->projectIds !== null, fn ($q) => $q->whereIn('id', $scope->projectIds ?? []))
+            ->orderBy('name')
+            ->get(['id', 'client_id', 'key', 'name', 'color', 'archived_at']);
+
+        $rows = [];
+
+        foreach ($projects as $p) {
+            $logged = $hours[$p->id] ?? ['seconds' => 0, 'billable_seconds' => 0];
+            $client = $p->client;
+            $key = $p->client_id ?? 0;
+
+            if ($logged['seconds'] === 0 && ($client === null || $client->isArchived() || $p->archived_at !== null)) {
+                continue;
+            }
+
+            $rows[$key] ??= [
+                'client' => $client ? ['id' => $client->id, 'name' => $client->name] : null,
+                'seconds' => 0,
+                'billable_seconds' => 0,
+                'projects' => [],
+            ];
+            $rows[$key]['seconds'] += $logged['seconds'];
+            $rows[$key]['billable_seconds'] += $logged['billable_seconds'];
+            $rows[$key]['projects'][] = [
+                'id' => $p->id,
+                'key' => $p->key,
+                'name' => $p->name,
+                'color' => $p->color,
+                'archived' => $p->archived_at !== null,
+                'seconds' => $logged['seconds'],
+                'billable_seconds' => $logged['billable_seconds'],
+            ];
+        }
+
+        // Clients by name, then the work with no client.
+        uasort($rows, fn (array $a, array $b) => [$a['client'] === null, mb_strtolower($a['client']['name'] ?? '')]
+            <=> [$b['client'] === null, mb_strtolower($b['client']['name'] ?? '')]);
+
+        return array_values(array_map(fn (array $row) => [
+            ...$row,
+            'non_billable_seconds' => $row['seconds'] - $row['billable_seconds'],
+        ], $rows));
     }
 
     /**

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Projects;
 
+use App\Domain\Clients\Models\Client;
 use App\Domain\Companies\Enums\ProjectRole;
 use App\Domain\Companies\Models\Company;
 use App\Domain\Companies\Models\Team;
@@ -32,7 +33,7 @@ class ProjectSettingsController extends Controller
     {
         Gate::authorize('update', $project);
 
-        $project->load(['members', 'teams', 'labels']);
+        $project->load(['members', 'teams', 'labels', 'client']);
         $statuses = $project->statuses()->withCount('tasks')->get();
 
         return Inertia::render('projects/settings', [
@@ -49,6 +50,13 @@ class ProjectSettingsController extends Controller
                     'company_role' => $u->getRelationValue('membership')->role->value,
                 ]),
             'teams' => Team::query()->orderBy('name')->get(['id', 'name', 'color']),
+            // Clients to pick from (T-508): the current ones, and the one
+            // the project already has even if it was archived.
+            'clients' => Client::query()
+                ->where(fn ($q) => $q->whereNull('archived_at')->orWhere('id', $project->client_id))
+                ->orderBy('name')
+                ->get(['id', 'name']),
+            'canManageClients' => Gate::allows('manageClients', $company),
             'canDelete' => Gate::allows('delete', $project),
         ]);
     }

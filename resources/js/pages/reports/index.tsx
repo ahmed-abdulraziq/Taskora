@@ -19,6 +19,7 @@ import { dashboard as companyDashboard } from '@/routes/company';
 import { show as projectPage } from '@/routes/projects';
 import { exportMethod, index } from '@/routes/reports';
 import type {
+    ClientReportRow,
     CompanyReport,
     DepartmentReportRow,
     MemberReportRow,
@@ -31,7 +32,7 @@ type Props = {
     report: CompanyReport;
 };
 
-const TABS: ReportTab[] = ['projects', 'members', 'departments'];
+const TABS: ReportTab[] = ['projects', 'members', 'departments', 'clients'];
 const KEEP = { preserveState: true, preserveScroll: true, replace: true };
 
 type Column<Row> = {
@@ -69,6 +70,7 @@ export default function Reports({ tab: initialTab, report }: Props) {
         projects: report.projects.length,
         members: report.members.length,
         departments: report.departments.length,
+        clients: report.clients.length,
     };
 
     const apply = (event: FormEvent) => {
@@ -235,6 +237,9 @@ export default function Reports({ tab: initialTab, report }: Props) {
                         )}
                         {tab === 'departments' && (
                             <DepartmentsTable rows={report.departments} />
+                        )}
+                        {tab === 'clients' && (
+                            <ClientsTable rows={report.clients} />
                         )}
                     </div>
                 </section>
@@ -474,6 +479,64 @@ function DepartmentsTable({ rows }: { rows: DepartmentReportRow[] }) {
             rows={rows}
             columns={columns}
             rowKey={(r) => r.department?.id ?? 0}
+        />
+    );
+}
+
+function ClientsTable({ rows }: { rows: ClientReportRow[] }) {
+    const { t } = useTranslation();
+    const columns: Column<ClientReportRow>[] = [
+        {
+            key: 'client',
+            label: t('reports.columns.client'),
+            value: (r) => r.client?.name ?? null,
+            cell: (r) => (
+                <div className="grid min-w-0 gap-1">
+                    <span
+                        className={cn(
+                            'font-medium',
+                            !r.client && 'text-muted-foreground',
+                        )}
+                    >
+                        {r.client?.name ?? t('reports.noClient')}
+                    </span>
+                    <ul className="grid gap-0.5 text-xs text-muted-foreground">
+                        {r.projects.map((p) => (
+                            <li
+                                key={p.id}
+                                className="flex items-center gap-1.5"
+                            >
+                                <ColorDot color={p.color} />
+                                <Link
+                                    href={projectPage.url({ project: p.key })}
+                                    className="truncate hover:underline"
+                                >
+                                    {p.name}
+                                </Link>
+                                <span className="tabular-nums" dir="ltr">
+                                    {formatHours(p.seconds)}
+                                </span>
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+            ),
+        },
+        ...hours<ClientReportRow>(t),
+        {
+            key: 'non_billable',
+            label: t('reports.columns.nonBillable'),
+            numeric: true,
+            value: (r) => r.non_billable_seconds,
+            cell: (r) => formatHours(r.non_billable_seconds),
+        },
+    ];
+
+    return (
+        <ReportTable
+            rows={rows}
+            columns={columns}
+            rowKey={(r) => r.client?.id ?? 0}
         />
     );
 }

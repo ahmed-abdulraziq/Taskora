@@ -19,17 +19,28 @@ class ActivityFeed
     /**
      * @return array<int, array<string, mixed>>
      */
-    public function forTask(Task $task, string $projectKey): array
+    public function forTask(Task $task, string $projectKey, bool $withInternal = true): array
     {
-        return $this->page(Activity::query()->where('task_id', $task->id), $projectKey, null)['items'];
+        return $this->page($this->visible(Activity::query()->where('task_id', $task->id), $withInternal), $projectKey, null)['items'];
     }
 
     /**
      * @return array{items: array<int, array<string, mixed>>, next: int|null}
      */
-    public function forProject(Project $project, ?int $before = null): array
+    public function forProject(Project $project, ?int $before = null, bool $withInternal = true): array
     {
-        return $this->page(Activity::query()->where('project_id', $project->id), $project->key, $before);
+        return $this->page($this->visible(Activity::query()->where('project_id', $project->id), $withInternal), $project->key, $before);
+    }
+
+    /**
+     * Guests don't see the lines of internal comments (T-508).
+     *
+     * @param  Builder<Activity>  $query
+     * @return Builder<Activity>
+     */
+    private function visible(Builder $query, bool $withInternal): Builder
+    {
+        return $withInternal ? $query : $query->where('internal', false);
     }
 
     /**

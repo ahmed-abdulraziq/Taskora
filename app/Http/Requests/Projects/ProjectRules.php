@@ -37,6 +37,8 @@ class ProjectRules
             'due_on' => ['nullable', 'date', 'after_or_equal:starts_on'],
             'team_ids' => ['nullable', 'array', 'max:50'],
             'team_ids.*' => ['integer'],
+            'client_id' => ['nullable', 'integer'],
+            'billable' => ['sometimes', 'boolean'],
         ];
     }
 

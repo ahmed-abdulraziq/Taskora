@@ -226,6 +226,7 @@ export function ProjectActivityTab({
     projectKey,
     archived,
     canComment,
+    canPostInternal,
     people,
     discussion,
     activity,
@@ -233,6 +234,7 @@ export function ProjectActivityTab({
     projectKey: string;
     archived: boolean;
     canComment: boolean;
+    canPostInternal: boolean;
     people: Person[];
     discussion: CommentItem[];
     activity: ActivityPage;
@@ -262,6 +264,7 @@ export function ProjectActivityTab({
                             : null
                     }
                     allowFiles
+                    allowInternal={canPostInternal}
                     closedNotice={
                         archived ? t('collaboration.comments.closed') : null
                     }

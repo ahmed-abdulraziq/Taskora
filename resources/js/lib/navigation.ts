@@ -1,4 +1,5 @@
 import {
+    Briefcase,
     Building2,
     CalendarDays,
     ChartColumn,
@@ -21,6 +22,7 @@ import { index as approvals } from '@/routes/approvals';
 import { index as audit } from '@/routes/audit';
 import { index as calendar } from '@/routes/calendar';
 import { index as chat } from '@/routes/chat';
+import { index as clients } from '@/routes/clients';
 import {
     dashboard as companyDashboard,
     edit as companySettings,
@@ -113,6 +115,12 @@ export function companyNavItems(company: CurrentCompany | null): NavItem[] {
             href: departments(),
             icon: Network,
             permission: 'members.view',
+        },
+        {
+            title: 'nav.clients',
+            href: clients(),
+            icon: Briefcase,
+            permission: 'clients.manage',
         },
         {
             title: 'nav.companySettings',

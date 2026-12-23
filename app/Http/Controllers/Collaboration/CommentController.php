@@ -26,7 +26,7 @@ class CommentController extends Controller
         Gate::authorize('comment', $project);
         $data = $request->validate($this->rules());
 
-        $post->handle($request->user(), $project, $task, (string) ($data['body'] ?? ''), $data['mention_ids'] ?? [], $this->files($request));
+        $post->handle($request->user(), $project, $task, (string) ($data['body'] ?? ''), $data['mention_ids'] ?? [], $this->files($request), (bool) ($data['internal'] ?? false));
 
         return back();
     }
@@ -36,7 +36,7 @@ class CommentController extends Controller
         Gate::authorize('comment', $project);
         $data = $request->validate($this->rules());
 
-        $post->handle($request->user(), $project, null, (string) ($data['body'] ?? ''), $data['mention_ids'] ?? [], $this->files($request));
+        $post->handle($request->user(), $project, null, (string) ($data['body'] ?? ''), $data['mention_ids'] ?? [], $this->files($request), (bool) ($data['internal'] ?? false));
 
         return back();
     }
@@ -72,6 +72,7 @@ class CommentController extends Controller
             'body' => ['nullable', 'string', 'max:10000'],
             'mention_ids' => ['nullable', 'array', 'max:50'],
             'mention_ids.*' => ['integer'],
+            'internal' => ['nullable', 'boolean'],
             'files' => ['nullable', 'array', 'max:'.FileRules::MAX_FILES, FileSizeLimit::forCurrentCompany()],
             'files.*' => ['file'],
         ];

@@ -70,7 +70,8 @@
         "meetings": "Meetings",
         "chat": "Chat",
         "auditLog": "Audit log",
-        "reports": "Reports"
+        "reports": "Reports",
+        "clients": "Clients"
     },
     "welcome": {
         "title": "Welcome",
@@ -503,7 +504,8 @@
             "members": "Members",
             "statuses": "Statuses",
             "labels": "Labels",
-            "danger": "Archive or delete"
+            "danger": "Archive or delete",
+            "billing": "Client and billing"
         },
         "membersHelp": "Leads manage the project, members edit tasks, viewers only read.",
         "statusesHelp": "The board columns, in order. Tasks in a Done status count as finished.",
@@ -521,7 +523,9 @@
             "teams": "Teams",
             "role": "Role",
             "category": "Category",
-            "statusName": "Status name"
+            "statusName": "Status name",
+            "client": "Client",
+            "billable": "Billable by default"
         },
         "roles": {
             "lead": "Lead",
@@ -566,7 +570,12 @@
         "filesLimit": "The newest {{count}} are shown. The file library has them all.",
         "membersEmpty": "No members yet.",
         "manageMembers": "Manage members",
-        "teamsLine": "Teams: {{teams}}"
+        "teamsLine": "Teams: {{teams}}",
+        "billingHelp": "Who the project is for, and whether its time is billed to them.",
+        "noClient": "No client",
+        "addClientsFirst": "Add your clients first",
+        "noClientsYet": "The company has no clients yet.",
+        "billableHint": "New time on this project is marked billable. People can still change it on each entry."
     },
     "colors": {
         "gray": "Gray",
@@ -1221,7 +1230,10 @@
             "deletedUser": "Deleted user",
             "closed": "The project is archived, so comments are closed.",
             "discussion": "Discussion",
-            "discussionHelp": "Talk about the project as a whole. Comments on a task stay with the task."
+            "discussionHelp": "Talk about the project as a whole. Comments on a task stay with the task.",
+            "internal": "Internal",
+            "internalToggle": "Internal: hidden from guests",
+            "internalHint": "Only company members see this comment. Guests don't."
         },
         "activity": {
             "title": "Activity",
@@ -1469,7 +1481,8 @@
         "tabs": {
             "projects": "Projects",
             "members": "People",
-            "departments": "Departments"
+            "departments": "Departments",
+            "clients": "Clients"
         },
         "summary": {
             "hours": "Hours logged",
@@ -1494,11 +1507,14 @@
             "department": "Department",
             "capacity": "Working hours",
             "utilization": "Utilization",
-            "people": "People"
+            "people": "People",
+            "client": "Client",
+            "nonBillable": "Non-billable"
         },
         "sortBy": "Sort by {{column}}",
         "noDepartment": "No department",
-        "empty": "Nothing to show for this period."
+        "empty": "Nothing to show for this period.",
+        "noClient": "No client"
     },
     "integrations": {
         "title": "Integrations",
@@ -1589,6 +1605,28 @@
             "title": "How to set up the {{service}} app",
             "copy": "Copy",
             "copied": "Copied"
+        }
+    },
+    "clients": {
+        "title": "Clients",
+        "description": "The companies and people you work for. Link each project to its client to see their hours on the Reports page.",
+        "add": "Add a client",
+        "edit": "Edit client",
+        "archive": "Archive",
+        "restore": "Restore",
+        "delete": "Delete",
+        "hoursReport": "Hours per client",
+        "emptyTitle": "No clients yet",
+        "emptyText": "Add the clients you work for, then pick each project's client in its settings.",
+        "archivedCount": "Archived clients ({{n}})",
+        "noProjects": "No projects yet. Pick this client in a project's settings.",
+        "confirmDelete": "Delete {{name}}? Its projects stay, with no client.",
+        "formHelp": "Only people who manage clients see these details. You can add the client's contact as a Guest on their project.",
+        "fields": {
+            "name": "Name",
+            "contactName": "Contact person",
+            "contactEmail": "Contact email",
+            "notes": "Notes"
         }
     }
 }

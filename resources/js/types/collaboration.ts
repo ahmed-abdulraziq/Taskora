@@ -5,6 +5,8 @@ import type { Person } from './projects';
 export type CommentItem = {
     id: number;
     body: string;
+    /** Kept from Guests (T-508). */
+    internal: boolean;
     author: Person | null;
     mentions: { id: number; name: string }[];
     files: FileItem[];

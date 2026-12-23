@@ -1,4 +1,4 @@
-import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { ArrowDown, ArrowUp, Archive, Trash2, Undo2 } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
@@ -14,10 +14,12 @@ import {
 } from '@/components/projects/project-fields';
 import type { ProjectFormData } from '@/components/projects/project-fields';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { dashboard } from '@/routes';
+import { index as clientsIndex } from '@/routes/clients';
 import { archive, destroy, index, restore, update } from '@/routes/projects';
 import labelRoutes from '@/routes/projects/labels';
 import memberRoutes from '@/routes/projects/members';
@@ -43,6 +45,8 @@ type Props = {
         company_role: CompanyRole;
     }[];
     teams: TeamSummary[];
+    clients: { id: number; name: string }[];
+    canManageClients: boolean;
     canDelete: boolean;
 };
 
@@ -71,6 +75,8 @@ export default function ProjectSettings({
     statuses,
     companyMembers,
     teams,
+    clients,
+    canManageClients,
     canDelete,
 }: Props) {
     const { t } = useTranslation();
@@ -105,6 +111,21 @@ export default function ProjectSettings({
                     ),
                 ),
         });
+    };
+
+    // Who the project is for and whether its time is billed (T-508).
+    const billing = useForm({
+        client_id: project.client_id ? String(project.client_id) : '',
+        billable: project.billable,
+    });
+
+    const saveBilling = (event: FormEvent) => {
+        event.preventDefault();
+        billing.transform((data) => ({
+            client_id: data.client_id === '' ? null : Number(data.client_id),
+            billable: data.billable,
+        }));
+        billing.patch(update.url(key), options);
     };
 
     const [newMember, setNewMember] = useState({ user_id: '', role: 'member' });
@@ -187,6 +208,73 @@ export default function ProjectSettings({
                         <div>
                             <Button type="submit" disabled={details.processing}>
                                 {details.processing && <Spinner />}
+                                {t('common.save')}
+                            </Button>
+                        </div>
+                    </form>
+                </Section>
+
+                <Section
+                    title={t('projects.sections.billing')}
+                    description={t('projects.billingHelp')}
+                >
+                    <form onSubmit={saveBilling} className="grid gap-4">
+                        <div className="grid gap-2 sm:max-w-sm">
+                            <Label htmlFor="project-client">
+                                {t('projects.fields.client')}
+                            </Label>
+                            <NativeSelect
+                                id="project-client"
+                                value={billing.data.client_id}
+                                onChange={(e) =>
+                                    billing.setData('client_id', e.target.value)
+                                }
+                            >
+                                <option value="">
+                                    {t('projects.noClient')}
+                                </option>
+                                {clients.map((client) => (
+                                    <option key={client.id} value={client.id}>
+                                        {client.name}
+                                    </option>
+                                ))}
+                            </NativeSelect>
+                            {clients.length === 0 && (
+                                <p className="text-xs text-muted-foreground">
+                                    {canManageClients ? (
+                                        <Link
+                                            href={clientsIndex()}
+                                            className="underline"
+                                        >
+                                            {t('projects.addClientsFirst')}
+                                        </Link>
+                                    ) : (
+                                        t('projects.noClientsYet')
+                                    )}
+                                </p>
+                            )}
+                            <InputError message={billing.errors.client_id} />
+                        </div>
+                        <label className="flex items-start gap-3 text-sm">
+                            <Checkbox
+                                checked={billing.data.billable}
+                                onCheckedChange={(v) =>
+                                    billing.setData('billable', v === true)
+                                }
+                                className="mt-0.5"
+                            />
+                            <span className="space-y-0.5">
+                                <span className="block font-medium">
+                                    {t('projects.fields.billable')}
+                                </span>
+                                <span className="block text-muted-foreground">
+                                    {t('projects.billableHint')}
+                                </span>
+                            </span>
+                        </label>
+                        <div>
+                            <Button type="submit" disabled={billing.processing}>
+                                {billing.processing && <Spinner />}
                                 {t('common.save')}
                             </Button>
                         </div>

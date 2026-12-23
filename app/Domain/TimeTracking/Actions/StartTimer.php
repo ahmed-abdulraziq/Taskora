@@ -25,8 +25,12 @@ class StartTimer
         private CurrentCompany $current,
     ) {}
 
-    public function handle(User $user, Task $task, ?string $note = null, bool $billable = false): TimeEntry
+    /**
+     * @param  bool|null  $billable  null: billable when the task's project is (T-508)
+     */
+    public function handle(User $user, Task $task, ?string $note = null, ?bool $billable = null): TimeEntry
     {
+        $billable ??= (bool) $task->project->billable;
         $today = $this->calendar->today();
         $this->lock->assertOpen($user->id, $today, 'task_id');
 

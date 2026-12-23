@@ -2,6 +2,7 @@
 
 namespace App\Domain\Projects\Models;
 
+use App\Domain\Clients\Models\Client;
 use App\Domain\Companies\Enums\ProjectRole;
 use App\Domain\Companies\Models\Team;
 use App\Domain\Companies\Support\BelongsToCompany;
@@ -24,6 +25,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /**
  * @property int $id
  * @property int $company_id
+ * @property int|null $client_id
+ * @property bool $billable
  * @property string $name
  * @property string $key
  * @property string|null $description
@@ -39,6 +42,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property CarbonImmutable|null $archived_at
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
+ * @property-read Client|null $client
  * @property-read Collection<int, User> $members
  * @property-read Collection<int, Team> $teams
  * @property-read Collection<int, TaskStatus> $statuses
@@ -54,7 +58,7 @@ class Project extends Model
     use BelongsToCompany, HasFactory;
 
     protected $fillable = [
-        'company_id', 'name', 'key', 'description', 'icon', 'color', 'status',
+        'company_id', 'client_id', 'name', 'key', 'description', 'icon', 'color', 'status', 'billable',
         'starts_on', 'due_on', 'position', 'created_by',
     ];
 
@@ -62,6 +66,8 @@ class Project extends Model
     {
         return [
             'company_id' => 'integer',
+            'client_id' => 'integer',
+            'billable' => 'boolean',
             'status' => ProjectStatus::class,
             'starts_on' => 'date',
             'due_on' => 'date',
@@ -78,6 +84,14 @@ class Project extends Model
     public function getRouteKeyName(): string
     {
         return 'key';
+    }
+
+    /**
+     * @return BelongsTo<Client, $this>
+     */
+    public function client(): BelongsTo
+    {
+        return $this->belongsTo(Client::class);
     }
 
     /**

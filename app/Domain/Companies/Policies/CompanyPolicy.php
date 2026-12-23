@@ -73,6 +73,14 @@ class CompanyPolicy
         return $this->allows($user, $company, CompanyPermission::ViewReports);
     }
 
+    /**
+     * The company's clients (T-508): Owners, Admins and Managers.
+     */
+    public function manageClients(User $user, Company $company): bool
+    {
+        return $this->allows($user, $company, CompanyPermission::ManageClients);
+    }
+
     public function viewUsage(User $user, Company $company): bool
     {
         return $this->allows($user, $company, CompanyPermission::ViewUsage);

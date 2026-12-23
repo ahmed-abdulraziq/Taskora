@@ -31,6 +31,8 @@
         .num { text-align: {{ $end }}; }
         .txt { text-align: {{ $start }}; }
         .empty { color: #6b7280; padding: 8pt 0; }
+        .client td { font-weight: bold; background: #fafafa; }
+        .sub td.txt { padding-{{ $start }}: 16pt; color: #4b5563; }
     </style>
 </head>
 <body>
@@ -151,6 +153,40 @@
                         <td class="num">{{ $row['open'] }}</td>
                         <td class="num {{ $row['overdue'] > 0 ? 'late' : '' }}">{{ $row['overdue'] }}</td>
                     </tr>
+                @endforeach
+            </tbody>
+        </table>
+    @endif
+
+    <h2>{{ __('reports.sections.clients') }}</h2>
+    @if ($report['clients'] === [])
+        <p class="empty">{{ __('reports.none') }}</p>
+    @else
+        <table class="grid" repeat_header="1">
+            <thead>
+                <tr>
+                    <th class="txt">{{ __('reports.columns.client') }}</th>
+                    <th class="num">{{ __('reports.columns.hours') }}</th>
+                    <th class="num">{{ __('reports.columns.billable') }}</th>
+                    <th class="num">{{ __('reports.columns.non_billable') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach ($report['clients'] as $row)
+                    <tr class="client">
+                        <td class="txt">{{ $export->clientName($row) }}</td>
+                        <td class="num">{{ $export->hours($row['seconds']) }}</td>
+                        <td class="num">{{ $export->hours($row['billable_seconds']) }}</td>
+                        <td class="num">{{ $export->hours($row['non_billable_seconds']) }}</td>
+                    </tr>
+                    @foreach ($row['projects'] as $project)
+                        <tr class="sub">
+                            <td class="txt">{{ $project['name'] }} <span class="muted">({{ $project['key'] }})</span></td>
+                            <td class="num">{{ $export->hours($project['seconds']) }}</td>
+                            <td class="num">{{ $export->hours($project['billable_seconds']) }}</td>
+                            <td class="num">{{ $export->hours($project['seconds'] - $project['billable_seconds']) }}</td>
+                        </tr>
+                    @endforeach
                 @endforeach
             </tbody>
         </table>

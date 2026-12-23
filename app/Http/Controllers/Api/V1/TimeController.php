@@ -37,7 +37,7 @@ class TimeController extends Controller
     public function start(Request $request, StartTimer $start, TimerState $timer): JsonResponse
     {
         $data = $request->validate(TimeRules::timer());
-        $start->handle($request->user(), TimeRules::resolveTask($data), $data['note'] ?? null, (bool) ($data['billable'] ?? false));
+        $start->handle($request->user(), TimeRules::resolveTask($data), $data['note'] ?? null, isset($data['billable']) ? (bool) $data['billable'] : null);
 
         return response()->json(['data' => $timer->for($request->user())], 201);
     }

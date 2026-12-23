@@ -79,6 +79,7 @@ class ReportExport
                     $r['utilization'], $r['completed'], $r['open'], $r['overdue'],
                 ], $rows),
             ],
+            'clients' => $this->clientRows($rows, $c),
             default => [
                 [$c('key'), $c('project'), $c('status'), $c('progress'), $c('tasks'), $c('open'), $c('overdue'), $c('completed'), $c('hours'), $c('billable'), $c('due')],
                 ...array_map(fn (array $r) => [
@@ -91,8 +92,34 @@ class ReportExport
     }
 
     /**
-     * The whole report as a PDF: the totals, then projects, people and
-     * departments.
+     * One line per project, under its client, ready to invoice.
+     *
+     * @param  list<array<string, mixed>>  $rows
+     * @param  callable(string): string  $c
+     * @return list<list<string|int|float|null>>
+     */
+    private function clientRows(array $rows, callable $c): array
+    {
+        $lines = [[$c('client'), $c('key'), $c('project'), $c('hours'), $c('billable'), $c('non_billable')]];
+
+        foreach ($rows as $row) {
+            /** @var list<array{key: string, name: string, seconds: int, billable_seconds: int}> $projects */
+            $projects = $row['projects'];
+
+            foreach ($projects as $p) {
+                $lines[] = [
+                    $this->clientName($row), $p['key'], $p['name'],
+                    $this->hours($p['seconds']), $this->hours($p['billable_seconds']), $this->hours($p['seconds'] - $p['billable_seconds']),
+                ];
+            }
+        }
+
+        return $lines;
+    }
+
+    /**
+     * The whole report as a PDF: the totals, then projects, people,
+     * departments and clients.
      *
      * @param  array<string, mixed>  $report
      */
@@ -151,6 +178,14 @@ class ReportExport
     public function departmentName(array $row): string
     {
         return $row['department']['name'] ?? (string) __('reports.no_department');
+    }
+
+    /**
+     * @param  array<string, mixed>  $row
+     */
+    public function clientName(array $row): string
+    {
+        return $row['client']['name'] ?? (string) __('reports.no_client');
     }
 
     /**
