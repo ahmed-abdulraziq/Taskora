@@ -30,6 +30,12 @@ return [
         'timesheet' => [
             'reopened' => 'إعادة فتح أسبوع ساعات عمل',
         ],
+        'integration' => [
+            'updated' => 'تعديل ربط',
+            'reset' => 'إزالة ربط',
+            'organizer_connected' => 'ربط حساب منظِّم',
+            'organizer_disconnected' => 'فصل حساب منظِّم',
+        ],
     ],
 
     'details' => [
@@ -59,6 +65,12 @@ return [
         ],
         'timesheet' => [
             'reopened' => ':user، أسبوع :week_start: :reason',
+        ],
+        'integration' => [
+            'updated' => ':service: :fields',
+            'reset' => ':service',
+            'organizer_connected' => ':service: :account',
+            'organizer_disconnected' => ':service',
         ],
     ],
 

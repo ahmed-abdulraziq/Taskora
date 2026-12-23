@@ -11,6 +11,7 @@ use App\Http\Controllers\Companies\AuditLogController;
 use App\Http\Controllers\Companies\CompanyController;
 use App\Http\Controllers\Companies\DashboardController;
 use App\Http\Controllers\Companies\DepartmentController;
+use App\Http\Controllers\Companies\IntegrationController;
 use App\Http\Controllers\Companies\InvitationController;
 use App\Http\Controllers\Companies\MemberController;
 use App\Http\Controllers\Companies\TeamController;
@@ -23,6 +24,7 @@ use App\Http\Controllers\Files\TaskAttachmentController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\Meetings\MeetingController;
 use App\Http\Controllers\Meetings\MeetingWorkController;
+use App\Http\Controllers\Meetings\OnlineMeetingController;
 use App\Http\Controllers\Meetings\RsvpController;
 use App\Http\Controllers\Projects\MilestoneController;
 use App\Http\Controllers\Projects\MyTasksController;
@@ -73,6 +75,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->whereNumber('invitation')
         ->middleware('throttle:10,1')
         ->name('invitations.accept-pending');
+
+    // Back from signing in the organizer account (T-307). One address for
+    // every company, entered once in the company's own app.
+    Route::get('integrations/{provider}/callback', [IntegrationController::class, 'callback'])
+        ->whereIn('provider', ['teams'])
+        ->middleware('throttle:10,1')
+        ->name('integrations.callback');
 });
 
 // File bytes, through a link signed for a few minutes after an access check.
@@ -136,6 +145,15 @@ Route::prefix('{company}')
         Route::post('company/export', [CompanyController::class, 'export'])->middleware('throttle:3,60')->name('company.export');
         Route::get('company/exports/{export}', [CompanyController::class, 'download'])
             ->middleware('signed')->name('company.exports.download');
+
+        // Settings → Integrations (T-305, T-307): the company's own Teams.
+        Route::get('integrations', [IntegrationController::class, 'index'])->name('integrations.index');
+        Route::put('integrations/{provider}', [IntegrationController::class, 'update'])->whereIn('provider', ['teams'])->name('integrations.update');
+        Route::delete('integrations/{provider}', [IntegrationController::class, 'destroy'])->whereIn('provider', ['teams'])->name('integrations.destroy');
+        Route::post('integrations/{provider}/test', [IntegrationController::class, 'test'])->whereIn('provider', ['teams'])
+            ->middleware('throttle:10,1')->name('integrations.test');
+        Route::post('integrations/{provider}/organizer', [IntegrationController::class, 'connect'])->whereIn('provider', ['teams'])->name('integrations.organizer.connect');
+        Route::delete('integrations/{provider}/organizer', [IntegrationController::class, 'disconnect'])->whereIn('provider', ['teams'])->name('integrations.organizer.disconnect');
 
         Route::get('audit', [AuditLogController::class, 'index'])->name('audit.index');
         Route::get('audit/export', [AuditLogController::class, 'export'])->name('audit.export');
@@ -287,6 +305,9 @@ Route::prefix('{company}')
         Route::patch('meetings/{meeting}/action-items/{actionItem}', [MeetingWorkController::class, 'updateActionItem'])->name('meetings.action-items.update');
         Route::delete('meetings/{meeting}/action-items/{actionItem}', [MeetingWorkController::class, 'destroyActionItem'])->name('meetings.action-items.destroy');
         Route::post('meetings/{meeting}/action-items/{actionItem}/task', [MeetingWorkController::class, 'convertActionItem'])->name('meetings.action-items.convert');
+        Route::post('meetings/{meeting}/online/retry', [OnlineMeetingController::class, 'retry'])->middleware('throttle:10,1')->name('meetings.online.retry');
+        Route::post('meetings/{meeting}/online/link', [OnlineMeetingController::class, 'link'])->middleware('throttle:10,1')->name('meetings.online.link');
+        Route::post('meetings/{meeting}/attendance/sync', [OnlineMeetingController::class, 'sync'])->name('meetings.attendance.sync');
         Route::post('meetings/{meeting}/time', [MeetingWorkController::class, 'logTime'])->name('meetings.time.store');
         Route::delete('meetings/{meeting}/time', [MeetingWorkController::class, 'dismissTime'])->name('meetings.time.destroy');
 

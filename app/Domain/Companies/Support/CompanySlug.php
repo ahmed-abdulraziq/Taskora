@@ -16,7 +16,7 @@ class CompanySlug
     /** @var list<string> */
     public const RESERVED = [
         'admin', 'api', 'app', 'auth', 'assets', 'build', 'companies', 'confirm-password',
-        'dashboard', 'docs', 'email', 'forgot-password', 'help', 'home', 'invitations',
+        'dashboard', 'docs', 'email', 'forgot-password', 'help', 'home', 'integrations', 'invitations',
         'locale', 'login', 'logout', 'new', 'onboarding', 'passkeys', 'register',
         'reset-password', 'settings', 'storage', 'support', 'taskora', 'two-factor-challenge',
         'up', 'user', 'verify-email', 'www', 'sanctum', 'livewire', 'well-known',

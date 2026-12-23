@@ -9,15 +9,18 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Where meetings can happen in a company (T-314). In a room and on a
- * pasted link always work. Teams shows only while the company's Teams
- * connection is active (T-306); until then, or when it lapses, new
- * meetings fall back to a link and nothing already made changes.
+ * pasted link always work. Teams shows only while the company's own Teams
+ * connection is on, tested and has its organizer signed in (T-305 to
+ * T-307); when it lapses, new meetings fall back to a link and nothing
+ * already made changes.
  *
  * The company's default is kept in companies.settings.
  */
 class MeetingProviders
 {
     public const DEFAULT = 'meetings_default_provider';
+
+    public function __construct(private MeetingConnections $connections) {}
 
     /**
      * @return list<MeetingProvider>
@@ -26,8 +29,10 @@ class MeetingProviders
     {
         $providers = [MeetingProvider::InPerson, MeetingProvider::Link];
 
-        if ($this->teamsConnected($company)) {
-            $providers[] = MeetingProvider::Teams;
+        foreach (MeetingProvider::cases() as $provider) {
+            if ($provider->isOnline() && $this->connections->canCreate($company, $provider)) {
+                $providers[] = $provider;
+            }
         }
 
         return $providers;
@@ -56,7 +61,8 @@ class MeetingProviders
 
     /**
      * Sets where the meeting happens. A room needs its name, a link needs
-     * the link; Teams would create the online meeting (T-306).
+     * the link; an online meeting gets its link from the service once the
+     * meeting is saved (OnlineMeetings).
      *
      * @param  array<string, mixed>  $data  location, join_url
      */
@@ -64,10 +70,21 @@ class MeetingProviders
     {
         $location = isset($data['location']) ? trim((string) $data['location']) : null;
         $link = isset($data['join_url']) ? trim((string) $data['join_url']) : null;
+        $staysOnline = $provider->isOnline() && $meeting->exists && $meeting->getOriginal('provider') === $provider;
 
         $meeting->provider = $provider;
         $meeting->location = $provider === MeetingProvider::InPerson ? ($location ?: null) : null;
-        $meeting->join_url = $provider === MeetingProvider::Link ? ($link ?: null) : $meeting->join_url;
+        $meeting->join_url = match (true) {
+            $provider === MeetingProvider::Link => $link ?: null,
+            $staysOnline => $meeting->join_url,
+            default => null,
+        };
+
+        if (! $staysOnline) {
+            $meeting->external_id = null;
+            $meeting->created_via = null;
+            $meeting->online_error = null;
+        }
 
         if ($provider === MeetingProvider::InPerson && blank($meeting->location)) {
             throw ValidationException::withMessages(['location' => __('meetings.errors.location_needed')]);
@@ -76,18 +93,5 @@ class MeetingProviders
         if ($provider === MeetingProvider::Link && blank($meeting->join_url)) {
             throw ValidationException::withMessages(['join_url' => __('meetings.errors.link_needed')]);
         }
-
-        if ($provider === MeetingProvider::InPerson) {
-            $meeting->join_url = null;
-        }
-    }
-
-    /**
-     * Whether the company's Teams connection is active. The connection
-     * itself comes with T-306; until then no company has one.
-     */
-    public function teamsConnected(Company $company): bool
-    {
-        return false;
     }
 }

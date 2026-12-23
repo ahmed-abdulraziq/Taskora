@@ -15,6 +15,7 @@ use App\Domain\Meetings\Support\MeetingAccess;
 use App\Domain\Meetings\Support\MeetingMail;
 use App\Domain\Meetings\Support\MeetingProviders;
 use App\Domain\Meetings\Support\MeetingSchedule;
+use App\Domain\Meetings\Support\OnlineMeetings;
 use App\Domain\Projects\Models\Project;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -23,8 +24,8 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Creates a meeting, or every meeting of a repeating series (T-310,
- * T-313), and emails the invite with a calendar file to everyone but the
- * organizer.
+ * T-313), makes its Teams meeting when it is on Teams (T-308), and emails
+ * the invite with a calendar file to everyone but the organizer.
  */
 class ScheduleMeeting
 {
@@ -34,6 +35,7 @@ class ScheduleMeeting
         private MeetingSchedule $schedule,
         private AttendeeList $attendees,
         private MeetingMail $mail,
+        private OnlineMeetings $online,
     ) {}
 
     /**
@@ -111,6 +113,12 @@ class ScheduleMeeting
 
             return $made;
         });
+
+        // On Teams: one online meeting, for the meeting or its whole series.
+        // If Teams refuses, the meetings stay, with the reason on them.
+        if ($provider->isOnline()) {
+            $this->online->create($meetings);
+        }
 
         $first = $meetings[0];
         $series = count($meetings) > 1 ? $meetings : [];

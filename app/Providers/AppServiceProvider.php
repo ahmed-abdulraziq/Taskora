@@ -23,6 +23,8 @@ use App\Domain\Identity\Socialite\MicrosoftProvider;
 use App\Domain\Meetings\Models\Meeting;
 use App\Domain\Meetings\Notifications\MeetingInvitation;
 use App\Domain\Meetings\Policies\MeetingPolicy;
+use App\Domain\Meetings\Providers\FakeMeetingProvider;
+use App\Domain\Meetings\Providers\Teams\TeamsProvider;
 use App\Domain\Projects\Models\Project;
 use App\Domain\Projects\Policies\ProjectPolicy;
 use App\Domain\Reports\Support\DashboardCache;
@@ -74,6 +76,10 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(ChatAccess::class);
         // Live updates are gathered per request or job and sent once.
         $this->app->scoped(LiveUpdates::class);
+        // Online meeting services, each on the company's own account. The
+        // fake keeps what it was asked for while the process runs.
+        $this->app->bind('meetings.providers.teams', TeamsProvider::class);
+        $this->app->singleton(FakeMeetingProvider::class);
     }
 
     /**

@@ -3,6 +3,7 @@
 namespace App\Domain\Meetings\Actions;
 
 use App\Domain\Meetings\Enums\MeetingProvider;
+use App\Domain\Meetings\Enums\OnlineOrigin;
 use App\Domain\Meetings\Models\Meeting;
 use App\Domain\Meetings\Models\MeetingAttendee;
 use App\Domain\Meetings\Notifications\MeetingCancelled;
@@ -13,6 +14,7 @@ use App\Domain\Meetings\Support\MeetingFiles;
 use App\Domain\Meetings\Support\MeetingMail;
 use App\Domain\Meetings\Support\MeetingProviders;
 use App\Domain\Meetings\Support\MeetingSchedule;
+use App\Domain\Meetings\Support\OnlineMeetings;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
@@ -32,6 +34,7 @@ class UpdateMeeting
         private AttendeeList $attendees,
         private MeetingFiles $files,
         private MeetingMail $mail,
+        private OnlineMeetings $online,
     ) {}
 
     /**
@@ -78,6 +81,7 @@ class UpdateMeeting
             $changes = [];
 
             foreach ($meetings as $item) {
+                $before = ['provider' => $item->provider, 'external_id' => $item->external_id, 'created_via' => $item->created_via];
                 $item->fill(array_intersect_key($data, array_flip(['title', 'description'])));
 
                 if ($newStart) {
@@ -112,14 +116,17 @@ class UpdateMeeting
                 }
 
                 $dirty = $item->isDirty();
+                $moved = $item->isDirty(['starts_at', 'ends_at', 'title']);
                 $item->save();
 
                 $sync = $people ? $this->attendees->sync($item, $organizer, $people) : ['added' => [], 'removed' => []];
-                $changes[] = ['meeting' => $item, 'changed' => $dirty, ...$sync];
+                $changes[] = ['meeting' => $item, 'changed' => $dirty, 'moved' => $moved, 'before' => $before, ...$sync];
             }
 
             return $changes;
         });
+
+        $this->syncOnline($changes);
 
         foreach ($changes as $change) {
             /** @var Meeting $item */
@@ -143,6 +150,36 @@ class UpdateMeeting
         }
 
         return $meeting->refresh();
+    }
+
+    /**
+     * Brings the online meetings along (T-308): moves the ones that moved,
+     * removes the ones no longer used, and makes one for meetings just
+     * put on Teams (or still waiting for their link), before anyone is
+     * emailed the new details.
+     *
+     * @param  list<array{meeting: Meeting, moved: bool, before: array{provider: MeetingProvider, external_id: string|null, created_via: OnlineOrigin|null}}>  $changes
+     */
+    private function syncOnline(array $changes): void
+    {
+        $waiting = [];
+
+        foreach ($changes as $change) {
+            $item = $change['meeting'];
+            $before = $change['before'];
+
+            if ($before['provider'] !== $item->provider || ($before['external_id'] && $before['external_id'] !== $item->external_id)) {
+                $this->online->release($item, $before['provider'], $before['external_id'], $before['created_via']);
+            } elseif ($change['moved']) {
+                $this->online->moved($item);
+            }
+
+            if ($item->isOnline() && ! $item->join_url) {
+                $waiting[] = $item;
+            }
+        }
+
+        $this->online->create($waiting);
     }
 
     private function notifyRemoved(Meeting $meeting, MeetingAttendee $removed): void

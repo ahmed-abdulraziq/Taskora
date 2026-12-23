@@ -337,6 +337,11 @@ export function MeetingFormDialog({
                                 <InputError message={form.errors.join_url} />
                             </div>
                         )}
+                        {form.data.provider === 'teams' && (
+                            <p className="self-end pb-2 text-xs text-muted-foreground">
+                                {t('meetings.online.teamsHint')}
+                            </p>
+                        )}
                     </div>
 
                     <div className="grid gap-1">

@@ -13,6 +13,14 @@ enum MeetingProvider: string
     case Teams = 'teams';
 
     /**
+     * Made on a service the company connects with its own account.
+     */
+    public function isOnline(): bool
+    {
+        return $this === self::Teams;
+    }
+
+    /**
      * @return list<string>
      */
     public static function values(): array

@@ -7,11 +7,14 @@ use App\Domain\Files\Queries\FileBrowser;
 use App\Domain\Files\Support\FileAccess;
 use App\Domain\Meetings\Actions\LogMeetingTime;
 use App\Domain\Meetings\Enums\AttendeeResponse;
+use App\Domain\Meetings\Enums\MeetingProvider;
+use App\Domain\Meetings\Enums\OnlineOrigin;
 use App\Domain\Meetings\Models\Meeting;
 use App\Domain\Meetings\Models\MeetingActionItem;
 use App\Domain\Meetings\Models\MeetingAgendaItem;
 use App\Domain\Meetings\Models\MeetingAttendee;
 use App\Domain\Meetings\Support\MeetingAccess;
+use App\Domain\Meetings\Support\MeetingConnections;
 use App\Domain\Tasks\Models\Task;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -28,6 +31,7 @@ class MeetingPresenter
         private LogMeetingTime $time,
         private FileBrowser $files,
         private FileAccess $fileAccess,
+        private MeetingConnections $connections,
     ) {}
 
     /**
@@ -89,7 +93,7 @@ class MeetingPresenter
      */
     public function detail(Meeting $meeting, User $user): array
     {
-        $meeting->load(['project', 'organizer', 'series', 'attendees.user', 'agendaItems', 'actionItems.assignee', 'actionItems.task.project']);
+        $meeting->load(['company', 'project', 'organizer', 'series', 'attendees.user', 'agendaItems', 'actionItems.assignee', 'actionItems.task.project']);
         $mine = $meeting->attendeeFor($user);
         $canEdit = $this->access->canEdit($user, $meeting);
 
@@ -128,6 +132,7 @@ class MeetingPresenter
             'folder_id' => $meeting->folder_id,
             'series_id' => $meeting->series_id,
             'duration_minutes' => $meeting->durationMinutes(),
+            'online' => $this->online($meeting, $canEdit),
             'can' => [
                 'edit' => $canEdit,
                 'attend' => $mine !== null,
@@ -146,6 +151,62 @@ class MeetingPresenter
                     ->values()->all()
                 : [],
         ];
+    }
+
+    /**
+     * The meeting's Teams side (T-308, T-309, T-503): why Teams refused,
+     * what can be done about it, and who the attendance report found,
+     * one row per person with their time there.
+     *
+     * @return array<string, mixed>
+     */
+    private function online(Meeting $meeting, bool $canEdit): array
+    {
+        $open = $canEdit && ! $meeting->isCancelled();
+        $online = $meeting->isOnline();
+
+        return [
+            'error' => $online ? $meeting->online_error : null,
+            'linked' => $meeting->created_via === OnlineOrigin::Linked,
+            'can_retry' => $open && $online && ! $meeting->join_url && ! $meeting->hasEnded(),
+            'can_link' => $open && $this->connections->canLink($meeting->company, MeetingProvider::Teams),
+            'can_sync' => $open && $online && $meeting->external_id !== null && $meeting->starts_at->isPast(),
+            'reads_attendance' => $online && $meeting->external_id !== null,
+            'attendance_synced_at' => $meeting->attendance_synced_at?->toIso8601String(),
+            'attendance' => $online ? $this->onlineAttendance($meeting) : [],
+        ];
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function onlineAttendance(Meeting $meeting): array
+    {
+        $people = [];
+
+        foreach ($meeting->attendanceRecords()->with('user')->get() as $record) {
+            $key = $record->user_id ? 'u'.$record->user_id : 'e'.($record->email ?? $record->name);
+            $person = $people[$key] ?? [
+                'person' => $this->person($record->user),
+                'name' => $record->user->name ?? $record->name,
+                'email' => $record->email,
+                'role' => $record->role,
+                'matched' => $record->user_id !== null,
+                'seconds' => 0,
+                'joined_at' => $record->joined_at->toIso8601String(),
+                'left_at' => $record->left_at->toIso8601String(),
+                'times' => 0,
+            ];
+
+            $person['seconds'] += $record->duration_seconds;
+            $person['times']++;
+            $person['left_at'] = max($person['left_at'], $record->left_at->toIso8601String());
+            $people[$key] = $person;
+        }
+
+        usort($people, fn (array $a, array $b) => $b['seconds'] <=> $a['seconds']);
+
+        return $people;
     }
 
     /**

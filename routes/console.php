@@ -7,7 +7,11 @@ use App\Domain\Companies\Jobs\ExportCompany;
 use App\Domain\Files\Actions\FileLifecycle;
 use App\Domain\Files\Support\FileStorage;
 use App\Domain\Identity\Models\SecurityEvent;
+use App\Domain\Meetings\Actions\CheckMeetingConnections;
 use App\Domain\Meetings\Actions\RemindMeetings;
+use App\Domain\Meetings\Actions\SyncMeetingAttendance;
+use App\Domain\Meetings\Jobs\SyncAttendance;
+use App\Domain\Meetings\Models\Meeting;
 use App\Domain\Sprints\Actions\SprintSnapshots;
 use App\Domain\TimeTracking\Actions\NotifyLongRunningTimers;
 use App\Domain\TimeTracking\Actions\RemindTimesheets;
@@ -52,6 +56,21 @@ Artisan::command('sprints:snapshot', function (SprintSnapshots $snapshots) {
 Artisan::command('meetings:remind', function (RemindMeetings $remind) {
     $this->info('Sent '.$remind->handle().' meeting reminders.');
 })->purpose('Email attendees 15 minutes before their meetings');
+
+Artisan::command('meetings:sync-attendance', function (SyncMeetingAttendance $sync) {
+    $count = 0;
+
+    $sync->due()->select(['id', 'company_id'])->orderBy('id')->each(function (Meeting $meeting) use (&$count) {
+        SyncAttendance::dispatch($meeting->company_id, $meeting->id);
+        $count++;
+    });
+
+    $this->info('Queued '.$count.' attendance reads.');
+})->purpose('Read Teams attendance reports after meetings end');
+
+Artisan::command('meetings:check-connections', function (CheckMeetingConnections $check) {
+    $this->info('Reminded '.$check->handle().' companies about secrets running out.');
+})->purpose('Remind admins 30 days before their Teams app secret runs out');
 
 Artisan::command('chat:digest', function (ChatHousekeeping $chat) {
     $this->info('Sent '.$chat->digest().' chat digests.');
@@ -217,6 +236,8 @@ Schedule::command('tasks:remind-due')->hourly()->withoutOverlapping();
 Schedule::command('sprints:snapshot')->hourly()->withoutOverlapping();
 Schedule::command('chat:prune')->dailyAt('03:30')->withoutOverlapping();
 Schedule::command('meetings:remind')->everyFiveMinutes()->withoutOverlapping();
+Schedule::command('meetings:sync-attendance')->everyFiveMinutes()->withoutOverlapping();
+Schedule::command('meetings:check-connections')->dailyAt('08:00')->withoutOverlapping();
 Schedule::command('files:prune')->dailyAt('03:00')->withoutOverlapping();
 Schedule::command('time:long-timers')->everyFifteenMinutes()->withoutOverlapping();
 Schedule::command('time:remind-timesheets')->hourly()->withoutOverlapping();

@@ -8,6 +8,7 @@ import {
     ListChecks,
     MessagesSquare,
     Network,
+    PlugZap,
     ScrollText,
     Settings,
     Timer,
@@ -26,6 +27,7 @@ import {
 } from '@/routes/company';
 import { index as departments } from '@/routes/departments';
 import { index as files } from '@/routes/files';
+import { index as integrations } from '@/routes/integrations';
 import { index as meetings } from '@/routes/meetings';
 import { index as members } from '@/routes/members';
 import { index as myTasks } from '@/routes/my-tasks';
@@ -116,6 +118,12 @@ export function companyNavItems(company: CurrentCompany | null): NavItem[] {
             title: 'nav.companySettings',
             href: companySettings(),
             icon: Building2,
+            permission: 'company.update',
+        },
+        {
+            title: 'nav.integrations',
+            href: integrations(),
+            icon: PlugZap,
             permission: 'company.update',
         },
         {

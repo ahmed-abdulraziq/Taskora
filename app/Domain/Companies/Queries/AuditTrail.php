@@ -80,6 +80,17 @@ class AuditTrail
             $replace['level'] = $this->translated('files.levels.'.$data['level'], $data['level']);
         }
 
+        if (isset($data['service']) && is_string($data['service'])) {
+            $replace['service'] = $this->translated('integrations.services.'.$data['service'], $data['service']);
+        }
+
+        if (isset($data['fields']) && is_array($data['fields'])) {
+            $replace['fields'] = implode(', ', array_map(
+                fn ($field) => $this->translated('integrations.fields.'.$field, (string) $field),
+                array_filter($data['fields'], 'is_string'),
+            ));
+        }
+
         if (array_key_exists('on', $data)) {
             $replace['state'] = $this->translated($data['on'] ? 'audit.on' : 'audit.off', '');
         }
