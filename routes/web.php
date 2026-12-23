@@ -39,6 +39,7 @@ use App\Http\Controllers\Meetings\OnlineMeetingController;
 use App\Http\Controllers\Meetings\RsvpController;
 use App\Http\Controllers\Projects\MilestoneController;
 use App\Http\Controllers\Projects\MyTasksController;
+use App\Http\Controllers\Projects\ProjectChannelController;
 use App\Http\Controllers\Projects\ProjectController;
 use App\Http\Controllers\Projects\ProjectSettingsController;
 use App\Http\Controllers\Projects\SprintController;
@@ -259,6 +260,10 @@ Route::prefix('{company}')
         Route::delete('projects/{project}/archive', [ProjectController::class, 'restore'])->name('projects.restore');
 
         Route::get('projects/{project}/settings', [ProjectSettingsController::class, 'edit'])->name('projects.settings');
+        // Project settings → Teams channel (T-506).
+        Route::put('projects/{project}/channel', [ProjectChannelController::class, 'update'])->name('projects.channel.update');
+        Route::post('projects/{project}/channel/test', [ProjectChannelController::class, 'test'])->middleware('throttle:10,1')->name('projects.channel.test');
+        Route::delete('projects/{project}/channel', [ProjectChannelController::class, 'destroy'])->name('projects.channel.destroy');
         Route::post('projects/{project}/members', [ProjectSettingsController::class, 'addMember'])->name('projects.members.store');
         Route::patch('projects/{project}/members/{user}', [ProjectSettingsController::class, 'updateMember'])
             ->withoutScopedBindings()->name('projects.members.update');

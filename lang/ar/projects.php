@@ -27,4 +27,36 @@ return [
         'status_has_tasks' => 'هذه الحالة فيها مهام. اختر حالة لنقلها إليها.',
         'archived' => 'هذا المشروع مؤرشف. استعده أولًا لتعديله.',
     ],
+
+    // T-506: قناة Microsoft Teams الخاصة بالمشروع.
+    'channel' => [
+        'saved' => 'حُفظت قناة Teams.',
+        'removed' => 'فُصلت قناة Teams.',
+        'tested' => 'أُرسلت رسالة تجريبية إلى القناة.',
+        'errors' => [
+            'address' => 'الصق العنوان كما أعطاك إياه Workflows webhook الخاص بالقناة: لا يُقبل إلا عنوان HTTPS على خوادم Workflows من Microsoft.',
+            'address_needed' => 'الصق عنوان webhook الخاص بالقناة أولًا.',
+            'unreachable' => 'تعذّر الوصول إلى Teams.',
+            'status' => 'ردّ Teams بالخطأ :status.',
+        ],
+        'card' => [
+            'headings' => [
+                'created' => 'مهمة جديدة',
+                'completed' => 'اكتملت مهمة',
+                'due_soon' => 'اقترب موعد مهمة',
+            ],
+            'project' => 'المشروع',
+            'status' => 'الحالة',
+            'assignees' => 'المسؤولون',
+            'due' => 'الموعد',
+            'open' => 'فتح المهمة',
+            'open_project' => 'فتح المشروع',
+            'test' => 'تم ربط Taskora: ستظهر هنا أخبار مشروع «:project».',
+        ],
+        'mail' => [
+            'subject' => 'أُوقفت قناة Teams الخاصة بمشروع :project',
+            'body' => 'فشلت ثلاث رسائل متتالية من مشروع :project (:company) إلى قناة Teams، فأوقف Taskora إرسالها. راجع عنوان webhook في إعدادات المشروع واحفظه لتشغيل القناة من جديد.',
+            'action' => 'فتح إعدادات المشروع',
+        ],
+    ],
 ];

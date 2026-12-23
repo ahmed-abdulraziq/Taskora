@@ -25,6 +25,11 @@ return [
             'added' => 'Added a holiday',
             'removed' => 'Removed a holiday',
         ],
+        'channel' => [
+            'connected' => 'Connected a project to a Teams channel',
+            'removed' => 'Disconnected a project’s Teams channel',
+            'turned_off' => 'A Teams channel turned off after failed messages',
+        ],
         'project' => [
             'deleted' => 'Deleted a project',
         ],
@@ -77,6 +82,11 @@ return [
         'holiday' => [
             'added' => ':name, :starts_on to :ends_on',
             'removed' => ':name, :starts_on to :ends_on',
+        ],
+        'channel' => [
+            'connected' => ':name (:host)',
+            'removed' => ':name',
+            'turned_off' => ':name',
         ],
         'project' => [
             'deleted' => ':name (:key)',

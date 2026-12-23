@@ -27,4 +27,36 @@ return [
         'status_has_tasks' => 'This status has tasks. Pick a status to move them to.',
         'archived' => 'This project is archived. Restore it to make changes.',
     ],
+
+    // T-506: the project's Microsoft Teams channel.
+    'channel' => [
+        'saved' => 'Teams channel saved.',
+        'removed' => 'Teams channel disconnected.',
+        'tested' => 'Sent a test message to the channel.',
+        'errors' => [
+            'address' => 'Paste the address exactly as the channel’s Workflows webhook gave it: only HTTPS addresses on Microsoft’s Workflows servers are accepted.',
+            'address_needed' => 'Paste the channel’s webhook address first.',
+            'unreachable' => 'Teams couldn’t be reached.',
+            'status' => 'Teams answered with error :status.',
+        ],
+        'card' => [
+            'headings' => [
+                'created' => 'New task',
+                'completed' => 'Task done',
+                'due_soon' => 'Task due soon',
+            ],
+            'project' => 'Project',
+            'status' => 'Status',
+            'assignees' => 'Assigned to',
+            'due' => 'Due',
+            'open' => 'Open the task',
+            'open_project' => 'Open the project',
+            'test' => 'Taskora is connected: news from “:project” will show up here.',
+        ],
+        'mail' => [
+            'subject' => 'The Teams channel of :project was turned off',
+            'body' => 'Three messages in a row from :project (:company) to its Teams channel failed, so Taskora stopped sending them. Check the webhook address in the project settings and save it to turn the channel back on.',
+            'action' => 'Open project settings',
+        ],
+    ],
 ];

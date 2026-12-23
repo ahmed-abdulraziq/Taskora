@@ -4,6 +4,7 @@ namespace App\Domain\Collaboration\Observers;
 
 use App\Domain\Collaboration\Support\ActivityLog;
 use App\Domain\Collaboration\Support\LiveUpdates;
+use App\Domain\Projects\Actions\PostToChannel;
 use App\Domain\Projects\Models\Milestone;
 use App\Domain\Projects\Models\TaskStatus;
 use App\Domain\Sprints\Models\Sprint;
@@ -12,26 +13,36 @@ use BackedEnum;
 use DateTimeInterface;
 
 /**
- * Logs what happens to a task (T-402) and tells open Boards about it
- * (T-404), whichever screen, API call or job made the change.
+ * Logs what happens to a task (T-402), tells open Boards about it (T-404)
+ * and the project's Teams channel when it's added or done (T-506),
+ * whichever screen, API call or job made the change.
  */
 class TaskObserver
 {
     /** Fields whose old and new values are logged. */
     private const FIELDS = ['title', 'type', 'priority', 'story_points', 'estimate_minutes', 'starts_on', 'due_on'];
 
-    public function __construct(private ActivityLog $log, private LiveUpdates $live) {}
+    public function __construct(private ActivityLog $log, private LiveUpdates $live, private PostToChannel $channel) {}
 
     public function created(Task $task): void
     {
         $this->log->task($task, ActivityLog::TASK_CREATED, ['parent_id' => $task->parent_id], $task->created_by);
         $this->live->project($task->company_id, $task->project_id, 'task', $task->id);
+
+        // The project's Teams channel hears about tasks, not subtasks (T-506).
+        if ($task->parent_id === null) {
+            $this->channel->task($task, 'created');
+        }
     }
 
     public function updated(Task $task): void
     {
         $changes = $task->getChanges();
         $this->live->project($task->company_id, $task->project_id, 'task', $task->id);
+
+        if (array_key_exists('completed_at', $changes) && $task->completed_at !== null && $task->getOriginal('completed_at') === null && $task->parent_id === null) {
+            $this->channel->task($task, 'completed');
+        }
 
         if (array_key_exists('status_id', $changes)) {
             $names = TaskStatus::query()->withoutGlobalScopes()
