@@ -584,6 +584,12 @@ unread.
   `php artisan taskora:prod-check`: it fails on debug mode, http links,
   insecure cookies, debug logs, mail that isn't sent and tokens that never
   expire. Set `TRUSTED_PROXIES` behind Cloudflare.
+- **Speed.** `php artisan taskora:perf` times 23 main pages as an Owner
+  and as a Member, with their query counts (`tests/Feature/Performance`
+  holds each page under 60 queries and no query run 10 times). On the demo
+  data the slowest, the dashboard of a 40-person company, answers in about
+  0.35 s. Measure with `INERTIA_DEVTOOLS_ENABLED=false`: the Inertia
+  devtools, on by default in local, triple the time of the big pages.
 - **Tests.** `tests/Feature/Security` checks every company route (web and
   API) against people from other companies, the roles' permissions, the
   headers and the sign-in rules. A new route parameter fails the
@@ -726,6 +732,17 @@ a `?lang=` in the address (the public pages use it), the user's saved choice, th
 
 The language button (`components/language-switcher.tsx`) flips the page in
 place, with no reload, and saves the choice (`POST /locale`).
+
+Three checks keep both languages whole:
+
+- `tests/Feature/Localization/TranslationsTest.php` fails when a line in
+  `lang/` is missing from the other language.
+- `resources/js/i18n/i18n.test.tsx` fails when the two JSON files differ,
+  or when the code asks for a key (`t('…')`) that neither has.
+- `e2e/screens.spec.ts` opens every main screen in Arabic and in English,
+  at desktop and phone widths, and fails on a wrong `dir`, a page wider
+  than the window, or an error in the browser. `npm run check:rtl` keeps
+  physical `left`/`right` classes out of the code.
 
 ## API v1
 

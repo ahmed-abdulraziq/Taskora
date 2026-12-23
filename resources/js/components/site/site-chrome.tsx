@@ -30,7 +30,12 @@ export function SiteHeader({ canRegister = true }: { canRegister?: boolean }) {
                     {auth.user ? (
                         <Button asChild>
                             <Link href={dashboard()}>
-                                {t('welcome.goToDashboard')}
+                                <span className="sm:hidden">
+                                    {t('nav.dashboard')}
+                                </span>
+                                <span className="hidden sm:inline">
+                                    {t('welcome.goToDashboard')}
+                                </span>
                             </Link>
                         </Button>
                     ) : (
