@@ -81,6 +81,38 @@ class CompanyPolicy
         return $this->allows($user, $company, CompanyPermission::ManageClients);
     }
 
+    /**
+     * The ERP's catalogue, rates billed, quotes, statements and payments.
+     */
+    public function erpSales(User $user, Company $company): bool
+    {
+        return $this->allows($user, $company, CompanyPermission::ErpSales);
+    }
+
+    /**
+     * Everyone's expenses: approving them and paying them back.
+     */
+    public function erpExpenses(User $user, Company $company): bool
+    {
+        return $this->allows($user, $company, CompanyPermission::ErpExpenses);
+    }
+
+    /**
+     * Profit, and what people's hours cost.
+     */
+    public function erpFinance(User $user, Company $company): bool
+    {
+        return $this->allows($user, $company, CompanyPermission::ErpFinance);
+    }
+
+    /**
+     * The ERP's settings: whoever runs the company's, or its finances.
+     */
+    public function erpSettings(User $user, Company $company): bool
+    {
+        return $this->update($user, $company) || $this->erpFinance($user, $company);
+    }
+
     public function viewUsage(User $user, Company $company): bool
     {
         return $this->allows($user, $company, CompanyPermission::ViewUsage);

@@ -19,7 +19,7 @@ export function NavMain({
     label?: string;
 }) {
     const { t } = useTranslation();
-    const { isCurrentOrParentUrl } = useCurrentUrl();
+    const { isCurrentUrl, isCurrentOrParentUrl } = useCurrentUrl();
 
     return (
         <SidebarGroup className="px-2 py-0">
@@ -29,7 +29,11 @@ export function NavMain({
                     <SidebarMenuItem key={item.title}>
                         <SidebarMenuButton
                             asChild
-                            isActive={isCurrentOrParentUrl(item.href)}
+                            isActive={
+                                item.exact
+                                    ? isCurrentUrl(item.href)
+                                    : isCurrentOrParentUrl(item.href)
+                            }
                             tooltip={{ children: t(item.title) }}
                         >
                             <Link href={item.href} prefetch>

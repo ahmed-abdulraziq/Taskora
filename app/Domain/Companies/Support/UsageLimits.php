@@ -6,6 +6,7 @@ use App\Domain\Companies\Enums\MemberStatus;
 use App\Domain\Companies\Models\Company;
 use App\Domain\Companies\Models\Invitation;
 use App\Domain\Companies\Models\PlanLimit;
+use App\Domain\Erp\Models\Expense;
 use App\Domain\Files\Models\FileVersion;
 use App\Domain\Projects\Models\Project;
 use App\Models\User;
@@ -117,7 +118,8 @@ class UsageLimits
         return (int) FileVersion::withoutGlobalScopes()
             ->where('company_id', $company->id)
             ->whereNull('copy_of_id')
-            ->sum('size');
+            ->sum('size')
+            + (int) Expense::withoutGlobalScopes()->where('company_id', $company->id)->sum('receipt_size');
     }
 
     /**

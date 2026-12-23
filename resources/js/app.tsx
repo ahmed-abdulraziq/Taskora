@@ -23,6 +23,7 @@ void createInertiaApp({
             case name === 'welcome':
             case name.startsWith('legal/'):
             case name === 'files/shared':
+            case name === 'erp/shared':
             case name === 'meetings/rsvp':
                 return null;
             case name.startsWith('auth/'):

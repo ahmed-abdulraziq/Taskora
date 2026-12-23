@@ -42,4 +42,11 @@ enum CompanyPermission: string
     case ViewAuditLog = 'audit.view';
     // The company's clients (T-508): add, rename, archive.
     case ManageClients = 'clients.manage';
+    // The ERP section, when the company turned it on: the catalogue, rates
+    // billed, quotes, statements of dues and payments.
+    case ErpSales = 'erp.sales';
+    // See everyone's expenses, approve them and pay them back.
+    case ErpExpenses = 'erp.expenses';
+    // Profit, and what an hour of each person costs the company.
+    case ErpFinance = 'erp.finance';
 }

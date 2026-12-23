@@ -1,0 +1,67 @@
+<?php
+
+namespace App\Domain\Erp\Models;
+
+use App\Domain\Companies\Support\BelongsToCompany;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * The ERP section of one company: whether it's on, its currency and tax,
+ * and what prints on its documents.
+ *
+ * @property int $id
+ * @property int $company_id
+ * @property CarbonImmutable|null $enabled_at
+ * @property string $currency
+ * @property bool $tax_registered
+ * @property numeric-string $tax_rate
+ * @property int $payment_days
+ * @property int $quote_valid_days
+ * @property string|null $terms
+ * @property array<string, string|null>|null $legal
+ * @property bool $leads_see_profit
+ * @property CarbonImmutable|null $locked_until
+ */
+class ErpSettings extends Model
+{
+    use BelongsToCompany;
+
+    protected $table = 'erp_settings';
+
+    protected $fillable = [
+        'company_id', 'currency', 'tax_registered', 'tax_rate', 'payment_days', 'quote_valid_days',
+        'terms', 'legal', 'leads_see_profit', 'locked_until',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'company_id' => 'integer',
+            'enabled_at' => 'immutable_datetime',
+            'tax_registered' => 'boolean',
+            'tax_rate' => 'decimal:2',
+            'payment_days' => 'integer',
+            'quote_valid_days' => 'integer',
+            'legal' => 'array',
+            'leads_see_profit' => 'boolean',
+            'locked_until' => 'immutable_date',
+        ];
+    }
+
+    public function isEnabled(): bool
+    {
+        return $this->enabled_at !== null;
+    }
+
+    /**
+     * The tax rate of a line whose item doesn't set one: none at all when
+     * the company isn't registered for tax.
+     *
+     * @return numeric-string
+     */
+    public function defaultTaxRate(): string
+    {
+        return $this->tax_registered ? $this->tax_rate : '0.00';
+    }
+}

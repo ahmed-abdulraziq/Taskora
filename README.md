@@ -88,7 +88,8 @@ app/
 │   ├── Collaboration/      Comments, files, chat
 │   ├── Calendar/           Calendar and events
 │   ├── Meetings/           Meetings, Microsoft Teams
-│   └── Reports/            Reports and exports
+│   ├── Reports/            Reports and exports
+│   └── Erp/                Quotes, statements of dues, expenses, profit
 │       └── each module has Models/ Actions/ Policies/ Events/
 ├── Http/
 │   ├── Controllers/        Web (Inertia) controllers
@@ -514,6 +515,44 @@ Each project has a **Backlog** tab (`/acme/projects/WEB/backlog`).
   logged time, nor **internal** comments: tick _Internal_ under a comment
   to keep it among the company's staff. Guests aren't mentioned in an
   internal comment, and the activity it makes is hidden from them too.
+
+## ERP: quotes, statements of dues, expenses and profit
+
+A company's Owner or Admin turns it on from **ERP** in the company menu.
+A switch at the top of the sidebar then moves between the company's work
+and the ERP, which has its own dashboard and menu. Turning it off hides
+it and keeps its data. The code is in `app/Domain/Erp`.
+
+- **No tax invoices yet.** The paper that adds up what a client owes is a
+  **statement of dues** (كشف مستحقات), and every one says it isn't a tax
+  invoice. Nothing is sent to ZATCA or the Egyptian authority. What they
+  need later is kept now: registered details as they were on the day of
+  issue, and tax worked out once per rate, after the discount.
+- **Who sees what.** `erp.sales` is quotes, statements, payments, clients,
+  catalogue and rates; `erp.expenses` approves the company's expenses;
+  `erp.finance` sees what hours cost and the profit, and closes periods.
+  Owners have all three and Admins the first two. An **Accountant** role
+  with all three is added the first time the ERP is turned on. Everyone
+  but Guests adds their own expenses.
+- **Quotes** are written in Arabic or English, issued, and sent as a link
+  the client opens without an account to read, download, accept or
+  decline. An accepted one becomes a statement in one click.
+- **Statements** come from billable hours in **approved** weeks and
+  approved expenses, or are written by hand from the catalogue. An hour
+  is never on two statements. The rate is the project's, else the
+  client's, else the person's, else the general one. Payments are only
+  recorded: no money moves.
+- **Issued is final.** An issued document has a number with no gaps and
+  can't be edited or deleted, only cancelled with a reason. Projects,
+  tasks, clients and weeks with billed hours can't be deleted or
+  reopened, and a company with issued documents must be exported within
+  the 7 days before it is deleted.
+- **Expenses** take a photo or PDF of the receipt and wait for the
+  person's manager or whoever has `erp.expenses`.
+- **Profit** is what statements bill before tax, less the cost of hours
+  and approved expenses, per project and client, with a CSV. A company
+  can let project leads see their own project's total.
+- **API.** The same under `/api/v1/erp`, see `/docs/api`.
 
 ## Calendar, timeline and milestones
 

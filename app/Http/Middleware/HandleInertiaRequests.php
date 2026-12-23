@@ -4,7 +4,11 @@ namespace App\Http\Middleware;
 
 use App\Domain\Chat\Queries\ChatPresenter;
 use App\Domain\Collaboration\Queries\NotificationCenter;
+use App\Domain\Companies\Enums\CompanyPermission;
+use App\Domain\Companies\Models\Company;
+use App\Domain\Companies\Models\Membership;
 use App\Domain\Companies\Support\CurrentCompany;
+use App\Domain\Erp\Support\Erp;
 use App\Domain\Files\Queries\AccessReviewers;
 use App\Domain\Identity\Enums\SocialProvider;
 use App\Domain\Projects\Models\Project;
@@ -184,6 +188,26 @@ class HandleInertiaRequests extends Middleware
             'logo_url' => $company->logo_url,
             'role' => $membership->role->value,
             'permissions' => array_map(fn ($p) => $p->value, $membership->permissions()),
+            // The ERP section in the menu: null when it's off, or for Guests.
+            'erp' => $this->erp($request, $company, $membership),
+        ];
+    }
+
+    /**
+     * @return array{profit: bool}|null
+     */
+    private function erp(Request $request, Company $company, Membership $membership): ?array
+    {
+        $erp = app(Erp::class);
+
+        if (! $erp->visibleTo($membership) || ! $erp->enabled($company)) {
+            return null;
+        }
+
+        return [
+            // A project's lead may see profit without erp.finance.
+            'profit' => $membership->can(CompanyPermission::ErpFinance)
+                || (app(CurrentCompany::class)->check() && $request->user() && $erp->profitProjectIds($request->user()) !== []),
         ];
     }
 }

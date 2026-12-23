@@ -52,8 +52,8 @@ use Illuminate\Support\Str;
  * managers and custom roles, clients, projects with tasks on their
  * boards, sprints with their burndown, milestones, comments, two months
  * of time entries and timesheets, folders with their permissions,
- * meetings with agendas and action items, chat, notifications and the
- * audit log (T-415).
+ * meetings with agendas and action items, chat, notifications, the audit
+ * log (T-415), and the ERP's quotes, statements and expenses.
  *
  * The structure goes through the app's own Actions, so it gets what real
  * data gets (default statuses, leads, folders, chat rooms). The bulk rows
@@ -123,6 +123,7 @@ class DemoCompany
         private SetRestricted $restrict,
         private ShareItem $share,
         private ManageHolidays $manageHolidays,
+        private DemoErp $erp,
     ) {}
 
     /**
@@ -164,6 +165,7 @@ class DemoCompany
             $this->meetings($plan, $words);
             $this->chat($plan, $words);
             $this->history($words);
+            $this->erp->build($this->company, $this->owner, $this->people, $this->roles);
         }));
 
         return $this->company;

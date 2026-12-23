@@ -15,6 +15,12 @@ use App\Domain\Companies\Models\Holiday;
 use App\Domain\Companies\Models\Invitation;
 use App\Domain\Companies\Models\JoinRequest;
 use App\Domain\Companies\Models\Team;
+use App\Domain\Erp\Actions\ManageErp;
+use App\Domain\Erp\Models\BillRate;
+use App\Domain\Erp\Models\CatalogItem;
+use App\Domain\Erp\Models\CostRate;
+use App\Domain\Erp\Models\ErpDocument;
+use App\Domain\Erp\Models\Expense;
 use App\Domain\Files\Models\AccessGrant;
 use App\Domain\Files\Models\AccessRequest;
 use App\Domain\Files\Models\Folder;
@@ -173,6 +179,16 @@ function isolationFixture(Company $company, User $owner, string $key): array
             'data' => ['company_id' => $company->id, 'task_id' => $task->id, 'project_key' => $key, 'number' => $task->number, 'title' => $task->title],
         ]);
 
+        // The ERP is on, so its routes answer for themselves and not only
+        // because the section is off.
+        app(ManageErp::class)->enable($company, $owner);
+        $erpDocument = ErpDocument::query()->create(['type' => 'statement', 'status' => 'draft', 'client_id' => $client->id, 'currency' => 'SAR']);
+        $erpPayment = $erpDocument->payments()->create(['company_id' => $company->id, 'amount' => '10', 'paid_on' => '2027-01-05', 'method' => 'cash']);
+        $catalogItem = CatalogItem::query()->create(['kind' => 'service', 'name' => 'Item '.$key, 'price' => '10']);
+        $billRate = BillRate::query()->create(['client_id' => $client->id, 'hourly_rate' => '100']);
+        $costRate = CostRate::query()->create(['user_id' => $owner->id, 'hourly_cost' => '50', 'effective_from' => '2027-01-01']);
+        $expense = Expense::query()->create(['user_id' => $owner->id, 'category' => 'other', 'currency' => 'SAR', 'amount' => '10', 'spent_on' => '2027-01-05', 'status' => 'submitted']);
+
         $export = (string) Str::uuid();
         Storage::disk('local')->put('exports/'.$company->id.'/'.$export.'.zip', 'zip');
         $report = Str::uuid().'.pdf';
@@ -215,6 +231,12 @@ function isolationFixture(Company $company, User $owner, string $key): array
             'milestone' => $milestone->id,
             'sprint' => $sprint->id,
             'repository' => $repository->id,
+            'document' => $erpDocument->id,
+            'payment' => $erpPayment->id,
+            'catalogItem' => $catalogItem->id,
+            'billRate' => $billRate->id,
+            'costRate' => $costRate->id,
+            'expense' => $expense->id,
             'notification' => (string) $notification->getKey(),
         ];
     });

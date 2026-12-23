@@ -8,6 +8,11 @@ use App\Domain\Clients\Models\Client;
 use App\Domain\Collaboration\Models\Comment;
 use App\Domain\Companies\Enums\CompanyRole;
 use App\Domain\Companies\Enums\MemberStatus;
+use App\Domain\Erp\Models\BillRate;
+use App\Domain\Erp\Models\CatalogItem;
+use App\Domain\Erp\Models\CostRate;
+use App\Domain\Erp\Models\ErpDocument;
+use App\Domain\Erp\Models\Expense;
 use App\Domain\Files\Models\AccessGrant;
 use App\Domain\Files\Models\AccessRequest;
 use App\Domain\Files\Models\File;
@@ -176,6 +181,56 @@ class Company extends Model
     public function clients(): HasMany
     {
         return $this->hasMany(Client::class);
+    }
+
+    /**
+     * Named for the {document} route parameter (ERP).
+     *
+     * @return HasMany<ErpDocument, $this>
+     */
+    public function documents(): HasMany
+    {
+        return $this->hasMany(ErpDocument::class);
+    }
+
+    /**
+     * Named for the {catalogItem} route parameter (ERP).
+     *
+     * @return HasMany<CatalogItem, $this>
+     */
+    public function catalogItems(): HasMany
+    {
+        return $this->hasMany(CatalogItem::class);
+    }
+
+    /**
+     * Named for the {billRate} route parameter (ERP).
+     *
+     * @return HasMany<BillRate, $this>
+     */
+    public function billRates(): HasMany
+    {
+        return $this->hasMany(BillRate::class);
+    }
+
+    /**
+     * Named for the {costRate} route parameter (ERP).
+     *
+     * @return HasMany<CostRate, $this>
+     */
+    public function costRates(): HasMany
+    {
+        return $this->hasMany(CostRate::class);
+    }
+
+    /**
+     * Named for the {expense} route parameter (ERP).
+     *
+     * @return HasMany<Expense, $this>
+     */
+    public function expenses(): HasMany
+    {
+        return $this->hasMany(Expense::class);
     }
 
     /**

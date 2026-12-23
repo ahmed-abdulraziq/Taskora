@@ -47,6 +47,9 @@ class CustomRole extends Model
         CompanyPermission::ManageChat,
         CompanyPermission::ViewUsage,
         CompanyPermission::ViewAuditLog,
+        CompanyPermission::ErpSales,
+        CompanyPermission::ErpExpenses,
+        CompanyPermission::ErpFinance,
     ];
 
     protected function casts(): array
