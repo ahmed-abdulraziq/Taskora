@@ -195,6 +195,29 @@ class Words
         return $this->nth('folders', $n);
     }
 
+    /**
+     * Public holidays as [month, day, days, name]: Egypt's fixed ones in
+     * Arabic, a short winter break in English.
+     *
+     * @return list<array{0: int, 1: int, 2: int, 3: string}>
+     */
+    public function holidays(): array
+    {
+        return $this->locale === 'ar' ? [
+            [1, 7, 1, 'عيد الميلاد المجيد'],
+            [1, 25, 1, 'عيد الشرطة'],
+            [4, 25, 1, 'عيد تحرير سيناء'],
+            [5, 1, 1, 'عيد العمال'],
+            [6, 30, 1, 'ذكرى 30 يونيو'],
+            [7, 23, 1, 'عيد ثورة 23 يوليو'],
+            [10, 6, 1, 'عيد القوات المسلحة'],
+        ] : [
+            [1, 1, 1, 'New Year’s Day'],
+            [5, 1, 1, 'Labour Day'],
+            [12, 24, 3, 'Winter break'],
+        ];
+    }
+
     private function any(Generator $faker, string $key): string
     {
         $list = $this->list($key);

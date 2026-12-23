@@ -1,8 +1,9 @@
 import { Form, Head, router } from '@inertiajs/react';
-import { Download } from 'lucide-react';
+import { Download, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import CompanyController from '@/actions/App/Http/Controllers/Companies/CompanyController';
+import HolidayController from '@/actions/App/Http/Controllers/Companies/HolidayController';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { NativeSelect } from '@/components/native-select';
@@ -22,6 +23,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { useCompany } from '@/hooks/use-company';
+import { useLocale } from '@/hooks/use-locale';
+import { formatDay } from '@/lib/calendar';
 import { dashboard } from '@/routes';
 import { exportMethod } from '@/routes/company';
 import type { Usage, WorkHours } from '@/types';
@@ -41,12 +44,20 @@ type Props = {
         week_starts_on: number;
         work_hours: WorkHours;
     };
+    holidays: Holiday[];
     usage: Record<
         'members' | 'departments' | 'projects' | 'storage_mb',
         Usage
     > | null;
     timezones: string[];
     hasPassword: boolean;
+};
+
+type Holiday = {
+    id: number;
+    name: string;
+    starts_on: string;
+    ends_on: string;
 };
 
 // Saturday first: the usual week start in Egypt and the Gulf.
@@ -75,6 +86,7 @@ const USAGE_LABELS = {
 
 export default function CompanySettings({
     company,
+    holidays,
     usage,
     timezones,
     hasPassword,
@@ -316,6 +328,8 @@ export default function CompanySettings({
                     )}
                 </Form>
 
+                <Holidays holidays={holidays} />
+
                 {usage && (
                     <section className="grid gap-4">
                         <Heading
@@ -409,6 +423,140 @@ export default function CompanySettings({
                 )}
             </div>
         </>
+    );
+}
+
+/**
+ * Days off for the whole company (T-118): reminders skip them, capacity
+ * leaves them out and the calendar shades them.
+ */
+function Holidays({ holidays }: { holidays: Holiday[] }) {
+    const { t } = useTranslation();
+    const { locale } = useLocale();
+    const day = (value: string) =>
+        formatDay(value, locale, {
+            weekday: 'short',
+            day: 'numeric',
+            month: 'short',
+            year: 'numeric',
+        });
+
+    return (
+        <section className="grid gap-4">
+            <Heading
+                variant="small"
+                title={t('company.holidays.title')}
+                description={t('company.holidays.description')}
+            />
+
+            {holidays.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                    {t('company.holidays.empty')}
+                </p>
+            ) : (
+                <ul className="divide-y rounded-xl border">
+                    {holidays.map((holiday) => (
+                        <li
+                            key={holiday.id}
+                            className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2"
+                        >
+                            <span className="font-medium">{holiday.name}</span>
+                            <span className="me-auto text-sm text-muted-foreground">
+                                {holiday.starts_on === holiday.ends_on
+                                    ? day(holiday.starts_on)
+                                    : t('company.holidays.range', {
+                                          from: day(holiday.starts_on),
+                                          to: day(holiday.ends_on),
+                                      })}
+                            </span>
+                            <Button
+                                size="sm"
+                                variant="ghost"
+                                aria-label={t('company.holidays.remove', {
+                                    name: holiday.name,
+                                })}
+                                onClick={() => {
+                                    if (
+                                        window.confirm(
+                                            t(
+                                                'company.holidays.confirmRemove',
+                                                {
+                                                    name: holiday.name,
+                                                },
+                                            ),
+                                        )
+                                    ) {
+                                        router.delete(
+                                            HolidayController.destroy.url({
+                                                holiday: holiday.id,
+                                            }),
+                                            { preserveScroll: true },
+                                        );
+                                    }
+                                }}
+                            >
+                                <Trash2 />
+                            </Button>
+                        </li>
+                    ))}
+                </ul>
+            )}
+
+            <Form
+                {...HolidayController.store.form()}
+                options={{ preserveScroll: true }}
+                resetOnSuccess
+                className="grid gap-3 rounded-xl border p-3 sm:grid-cols-[1fr_auto_auto_auto] sm:items-end"
+            >
+                {({ processing, errors }) => (
+                    <>
+                        <div className="grid gap-2">
+                            <Label htmlFor="holiday-name">
+                                {t('company.holidays.name')}
+                            </Label>
+                            <Input
+                                id="holiday-name"
+                                name="name"
+                                required
+                                maxLength={100}
+                                placeholder={t(
+                                    'company.holidays.namePlaceholder',
+                                )}
+                            />
+                            <InputError message={errors.name} />
+                        </div>
+                        <div className="grid gap-2">
+                            <Label htmlFor="holiday-from">
+                                {t('company.holidays.from')}
+                            </Label>
+                            <Input
+                                id="holiday-from"
+                                name="starts_on"
+                                type="date"
+                                required
+                            />
+                            <InputError message={errors.starts_on} />
+                        </div>
+                        <div className="grid gap-2">
+                            <Label htmlFor="holiday-to">
+                                {t('company.holidays.to')}
+                            </Label>
+                            <Input
+                                id="holiday-to"
+                                name="ends_on"
+                                type="date"
+                                required
+                            />
+                            <InputError message={errors.ends_on} />
+                        </div>
+                        <Button type="submit" disabled={processing}>
+                            {processing && <Spinner />}
+                            {t('company.holidays.add')}
+                        </Button>
+                    </>
+                )}
+            </Form>
+        </section>
     );
 }
 

@@ -78,6 +78,8 @@ export type TimelineData = {
     today: string;
     timezone: string;
     workWeek: number[];
+    /** Company holidays in range: day => name. */
+    holidays: Record<string, string>;
     workHours: WorkHours;
     feed: CalendarFeed;
 };

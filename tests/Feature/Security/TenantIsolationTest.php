@@ -11,6 +11,7 @@ use App\Domain\Companies\Enums\CompanyRole;
 use App\Domain\Companies\Models\Company;
 use App\Domain\Companies\Models\CustomRole;
 use App\Domain\Companies\Models\Department;
+use App\Domain\Companies\Models\Holiday;
 use App\Domain\Companies\Models\Invitation;
 use App\Domain\Companies\Models\JoinRequest;
 use App\Domain\Companies\Models\Team;
@@ -161,6 +162,7 @@ function isolationFixture(Company $company, User $owner, string $key): array
         $client = Client::query()->create(['company_id' => $company->id, 'name' => 'Client '.$key]);
         $joinRequest = JoinRequest::query()->create(['company_id' => $company->id, 'user_id' => $other->id]);
         $customRole = CustomRole::query()->create(['company_id' => $company->id, 'name' => 'Role '.$key, 'permissions' => ['reports.view']]);
+        $holiday = Holiday::query()->create(['company_id' => $company->id, 'name' => 'Holiday '.$key, 'starts_on' => '2026-10-06', 'ends_on' => '2026-10-06']);
         $notification = DatabaseNotification::query()->create([
             'id' => (string) Str::uuid(),
             'type' => 'task.assigned',
@@ -207,6 +209,7 @@ function isolationFixture(Company $company, User $owner, string $key): array
             'client' => $client->id,
             'joinRequest' => $joinRequest->id,
             'customRole' => $customRole->id,
+            'holiday' => $holiday->id,
             'milestone' => $milestone->id,
             'sprint' => $sprint->id,
             'notification' => (string) $notification->getKey(),

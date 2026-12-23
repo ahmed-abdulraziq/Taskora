@@ -19,6 +19,11 @@ return [
             'restored' => 'Restored the company',
             'domain_verified' => 'Verified the company’s domain',
             'sign_in_rules' => 'Changed joining and sign-in rules',
+            'updated' => 'Changed the company settings',
+        ],
+        'holiday' => [
+            'added' => 'Added a holiday',
+            'removed' => 'Removed a holiday',
         ],
         'project' => [
             'deleted' => 'Deleted a project',
@@ -67,6 +72,11 @@ return [
             'ownership_transferred' => 'From :from to :to',
             'domain_verified' => ':domain',
             'sign_in_rules' => 'Joining: :join. Sign-in: :sso. Two-factor: :state',
+            'updated' => ':fields',
+        ],
+        'holiday' => [
+            'added' => ':name, :starts_on to :ends_on',
+            'removed' => ':name, :starts_on to :ends_on',
         ],
         'project' => [
             'deleted' => ':name (:key)',

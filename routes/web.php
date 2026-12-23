@@ -19,6 +19,7 @@ use App\Http\Controllers\Companies\DeletedCompanyController;
 use App\Http\Controllers\Companies\DepartmentController;
 use App\Http\Controllers\Companies\DomainJoinController;
 use App\Http\Controllers\Companies\GitHubIntegrationController;
+use App\Http\Controllers\Companies\HolidayController;
 use App\Http\Controllers\Companies\IntegrationController;
 use App\Http\Controllers\Companies\InvitationController;
 use App\Http\Controllers\Companies\JoinRequestController;
@@ -203,6 +204,9 @@ Route::prefix('{company}')
         Route::post('company/security/verify', [CompanySecurityController::class, 'verify'])
             ->middleware('throttle:10,1')->name('company.security.verify');
         Route::post('company', [CompanyController::class, 'update'])->name('company.update');
+        // Settings → Holidays (T-118).
+        Route::post('company/holidays', [HolidayController::class, 'store'])->name('company.holidays.store');
+        Route::delete('company/holidays/{holiday}', [HolidayController::class, 'destroy'])->name('company.holidays.destroy');
         Route::delete('company', [CompanyController::class, 'destroy'])->middleware('throttle:6,1')->name('company.destroy');
         Route::post('company/export', [CompanyController::class, 'export'])->middleware('throttle:3,60')->name('company.export');
         Route::get('company/exports/{export}', [CompanyController::class, 'download'])

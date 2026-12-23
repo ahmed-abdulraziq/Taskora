@@ -187,6 +187,14 @@ class Company extends Model
     }
 
     /**
+     * @return HasMany<Holiday, $this>
+     */
+    public function holidays(): HasMany
+    {
+        return $this->hasMany(Holiday::class);
+    }
+
+    /**
      * @return HasMany<JoinRequest, $this>
      */
     public function joinRequests(): HasMany

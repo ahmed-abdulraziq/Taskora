@@ -88,13 +88,15 @@ export function Timeline({
         }
     };
 
+    const holiday = data.mode === 'day' ? data.holidays[data.date] : null;
     const range =
         data.mode === 'day'
             ? formatDay(data.date, locale, {
                   weekday: 'long',
                   day: 'numeric',
                   month: 'long',
-              })
+              }) +
+              (holiday ? ` · ${t('calendar.holiday', { name: holiday })}` : '')
             : `${formatDay(data.from, locale, { day: 'numeric', month: 'short' })} – ${formatDay(data.to, locale, { day: 'numeric', month: 'short', year: 'numeric' })}`;
 
     return (
@@ -210,6 +212,7 @@ type ViewProps = {
 type Placed = ScheduleEntry & { start: number; end: number; time?: string };
 
 function WeekView({ data, showProject, onOpen, onAdd }: ViewProps) {
+    const { t } = useTranslation();
     const { locale } = useLocale();
     const { drag, begin, wasDragged } = useDragMove();
     const track = useRef<HTMLDivElement>(null);
@@ -293,13 +296,25 @@ function WeekView({ data, showProject, onOpen, onAdd }: ViewProps) {
                     <div
                         key={day}
                         className={cn(
-                            'px-1.5',
+                            'truncate px-1.5',
                             day === data.today
                                 ? 'font-semibold text-primary'
                                 : 'text-muted-foreground',
                         )}
+                        title={
+                            data.holidays[day]
+                                ? t('calendar.holiday', {
+                                      name: data.holidays[day],
+                                  })
+                                : undefined
+                        }
                     >
                         {formatDay(day, locale, SHORT_DAY)}
+                        {data.holidays[day] && (
+                            <span className="block truncate font-normal">
+                                {data.holidays[day]}
+                            </span>
+                        )}
                     </div>
                 ))}
             </div>
@@ -313,7 +328,8 @@ function WeekView({ data, showProject, onOpen, onAdd }: ViewProps) {
                             aria-hidden="true"
                             className={cn(
                                 'border-e last:border-e-0',
-                                !data.workWeek.includes(isoWeekday(day)) &&
+                                (!data.workWeek.includes(isoWeekday(day)) ||
+                                    data.holidays[day]) &&
                                     'bg-muted',
                                 day === data.today && 'bg-primary/5',
                                 onAdd ? 'cursor-copy' : 'cursor-default',

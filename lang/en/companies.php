@@ -150,4 +150,28 @@ return [
             'limit' => 'A company can have up to :n roles.',
         ],
     ],
+
+    'holidays' => [
+        'added' => 'Added the holiday “:name”.',
+        'removed' => 'Removed the holiday “:name”.',
+        'errors' => [
+            'ends_before_start' => 'The last day can’t be before the first.',
+            'too_long' => 'A holiday can last :n days at most.',
+        ],
+    ],
+
+    // Company settings, as the audit log names them.
+    'fields' => [
+        'name' => 'Name',
+        'logo' => 'Logo',
+        'domain' => 'Domain',
+        'industry' => 'Industry',
+        'size' => 'Size',
+        'country' => 'Country',
+        'timezone' => 'Time zone',
+        'locale' => 'Language',
+        'work_week' => 'Work week',
+        'week_starts_on' => 'First day of the week',
+        'work_hours' => 'Working day',
+    ],
 ];

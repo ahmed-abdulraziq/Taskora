@@ -15,6 +15,7 @@ use App\Domain\Tasks\Models\Task;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Notifications\DatabaseNotification;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Notification;
@@ -190,6 +191,8 @@ it('notifies people when they are assigned, but not when they assign themselves'
 });
 
 it('reminds assignees once when a task is due soon, and again for a new date', function () {
+    // A Wednesday: reminders go out on work days only.
+    $this->travelTo(Carbon::parse('2026-12-16 09:00', 'Africa/Cairo'));
     $this->actingAs($this->owner)->patch(route('tasks.update', [$this->company, $this->task]), [
         'assignee_ids' => [$this->member->id],
         'due_on' => today()->addDay()->toDateString(),

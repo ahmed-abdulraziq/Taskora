@@ -3,6 +3,7 @@
 namespace App\Domain\Meetings\Support;
 
 use App\Domain\Companies\Models\Company;
+use App\Domain\Companies\Models\Holiday;
 use App\Domain\Meetings\Enums\Recurrence;
 use App\Domain\TimeTracking\Support\CompanyCalendar;
 use Carbon\CarbonImmutable;
@@ -62,6 +63,8 @@ class MeetingSchedule
         }
 
         $workWeek = $company->work_week ?: CompanyCalendar::DEFAULT_WORK_WEEK;
+        // A daily series skips days off and holidays (T-118).
+        $holidays = $frequency === Recurrence::Daily ? Holiday::between($company->id, $start->toDateString(), $last->toDateString()) : [];
         $step = match ($frequency) {
             Recurrence::Daily => 1,
             Recurrence::Weekly => 7,
@@ -71,7 +74,7 @@ class MeetingSchedule
         $dates = [];
 
         for ($day = $start; $day->lessThanOrEqualTo($last); $day = $day->addDays($step)) {
-            if ($frequency === Recurrence::Daily && ! in_array($day->dayOfWeekIso, $workWeek, true)) {
+            if ($frequency === Recurrence::Daily && (! in_array($day->dayOfWeekIso, $workWeek, true) || isset($holidays[$day->toDateString()]))) {
                 continue;
             }
 
