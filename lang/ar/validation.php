@@ -7,8 +7,8 @@ return [
     | Validation Language Lines (Arabic)
     |--------------------------------------------------------------------------
     |
-    | The most used rules. A rule missing here falls back to English
-    | (APP_FALLBACK_LOCALE), so add lines as new rules come into use.
+    | Every rule Laravel has. tests/Feature/Localization checks that each
+    | backend line exists in both languages.
     |
     */
 
@@ -83,6 +83,94 @@ return [
     'uploaded' => 'فشل رفع :attribute.',
     'url' => ':attribute يجب أن يكون رابطًا صالحًا.',
     'uuid' => ':attribute يجب أن يكون UUID صالح.',
+
+    'custom' => [],
+
+    // The rest of Laravel's rules, so no message falls back to English (T-607).
+    'accepted_if' => 'يجب قبول :attribute عندما يكون :other :value.',
+    'any_of' => ':attribute غير صالح.',
+    'array_keys' => 'يجب أن يحتوي :attribute على المفاتيح: :values.',
+    'ascii' => 'يجب أن يحتوي :attribute على حروف وأرقام ورموز إنجليزية فقط.',
+    'base64' => 'يجب أن يكون :attribute بترميز base64 صالح.',
+    'can' => ':attribute يحتوي على قيمة غير مسموح بها.',
+    'contains' => ':attribute ينقصه قيمة مطلوبة.',
+    'date_equals' => 'يجب أن يكون :attribute تاريخًا يساوي :date.',
+    'decimal' => 'يجب أن يحتوي :attribute على :decimal منازل عشرية.',
+    'declined' => 'يجب رفض :attribute.',
+    'declined_if' => 'يجب رفض :attribute عندما يكون :other :value.',
+    'dimensions' => 'أبعاد الصورة في :attribute غير صالحة.',
+    'distinct' => 'في :attribute قيمة مكررة.',
+    'doesnt_contain' => 'يجب ألا يحتوي :attribute على أيٍّ من: :values.',
+    'doesnt_end_with' => 'يجب ألا ينتهي :attribute بأيٍّ من: :values.',
+    'doesnt_start_with' => 'يجب ألا يبدأ :attribute بأيٍّ من: :values.',
+    'encoding' => 'يجب أن يكون :attribute بترميز :encoding.',
+    'ends_with' => 'يجب أن ينتهي :attribute بأحد هذه القيم: :values.',
+    'extensions' => 'يجب أن يكون امتداد :attribute أحد هذه: :values.',
+    'gt' => [
+        'array' => 'يجب أن يحتوي :attribute على أكثر من :value عناصر.',
+        'file' => 'يجب أن يكون حجم :attribute أكبر من :value كيلوبايت.',
+        'numeric' => 'يجب أن يكون :attribute أكبر من :value.',
+        'string' => 'يجب أن يكون :attribute أطول من :value حرفًا.',
+    ],
+    'gte' => [
+        'array' => 'يجب أن يحتوي :attribute على :value عناصر أو أكثر.',
+        'file' => 'يجب أن يكون حجم :attribute :value كيلوبايت أو أكثر.',
+        'numeric' => 'يجب أن يكون :attribute أكبر من :value أو يساويه.',
+        'string' => 'يجب أن يكون طول :attribute :value حرفًا أو أكثر.',
+    ],
+    'hex_color' => 'يجب أن يكون :attribute لونًا سداسيًا صالحًا.',
+    'in_array' => 'يجب أن يكون :attribute موجودًا في :other.',
+    'in_array_keys' => 'يجب أن يحتوي :attribute على أحد هذه المفاتيح: :values.',
+    'ip' => 'يجب أن يكون :attribute عنوان IP صالحًا.',
+    'ipv4' => 'يجب أن يكون :attribute عنوان IPv4 صالحًا.',
+    'ipv6' => 'يجب أن يكون :attribute عنوان IPv6 صالحًا.',
+    'json' => 'يجب أن يكون :attribute نص JSON صالحًا.',
+    'list' => 'يجب أن يكون :attribute قائمة.',
+    'lt' => [
+        'array' => 'يجب أن يحتوي :attribute على أقل من :value عناصر.',
+        'file' => 'يجب أن يكون حجم :attribute أقل من :value كيلوبايت.',
+        'numeric' => 'يجب أن يكون :attribute أقل من :value.',
+        'string' => 'يجب أن يكون :attribute أقصر من :value حرفًا.',
+    ],
+    'lte' => [
+        'array' => 'يجب ألا يحتوي :attribute على أكثر من :value عناصر.',
+        'file' => 'يجب أن يكون حجم :attribute :value كيلوبايت أو أقل.',
+        'numeric' => 'يجب أن يكون :attribute أقل من :value أو يساويه.',
+        'string' => 'يجب أن يكون طول :attribute :value حرفًا أو أقل.',
+    ],
+    'mac_address' => 'يجب أن يكون :attribute عنوان MAC صالحًا.',
+    'max_digits' => 'يجب ألا يزيد :attribute عن :max أرقام.',
+    'mimetypes' => 'يجب أن يكون :attribute ملفًا من نوع: :values.',
+    'min_digits' => 'يجب أن يحتوي :attribute على :min أرقام على الأقل.',
+    'missing' => 'يجب ألا يُرسل :attribute.',
+    'missing_if' => 'يجب ألا يُرسل :attribute عندما يكون :other :value.',
+    'missing_unless' => 'يجب ألا يُرسل :attribute إلا إذا كان :other :value.',
+    'missing_with' => 'يجب ألا يُرسل :attribute مع :values.',
+    'missing_with_all' => 'يجب ألا يُرسل :attribute مع :values.',
+    'multiple_of' => 'يجب أن يكون :attribute من مضاعفات :value.',
+    'not_in' => ':attribute المختار غير صالح.',
+    'not_regex' => 'صيغة :attribute غير صالحة.',
+    'present' => 'يجب أن يُرسل :attribute.',
+    'present_if' => 'يجب أن يُرسل :attribute عندما يكون :other :value.',
+    'present_unless' => 'يجب أن يُرسل :attribute إلا إذا كان :other :value.',
+    'present_with' => 'يجب أن يُرسل :attribute مع :values.',
+    'present_with_all' => 'يجب أن يُرسل :attribute مع :values.',
+    'prohibited' => 'لا يُسمح بـ :attribute.',
+    'prohibited_if' => 'لا يُسمح بـ :attribute عندما يكون :other :value.',
+    'prohibited_if_accepted' => 'لا يُسمح بـ :attribute عند قبول :other.',
+    'prohibited_if_declined' => 'لا يُسمح بـ :attribute عند رفض :other.',
+    'prohibited_unless' => 'لا يُسمح بـ :attribute إلا إذا كان :other ضمن :values.',
+    'prohibits' => ':attribute يمنع إرسال :other معه.',
+    'required_array_keys' => 'يجب أن يحتوي :attribute على: :values.',
+    'required_if_accepted' => ':attribute مطلوب عند قبول :other.',
+    'required_if_declined' => ':attribute مطلوب عند رفض :other.',
+    'required_unless' => ':attribute مطلوب إلا إذا كان :other ضمن :values.',
+    'required_with_all' => ':attribute مطلوب عند وجود :values.',
+    'required_without' => ':attribute مطلوب عند غياب :values.',
+    'required_without_all' => ':attribute مطلوب عند غياب كل من :values.',
+    'starts_with' => 'يجب أن يبدأ :attribute بأحد هذه القيم: :values.',
+    'ulid' => 'يجب أن يكون :attribute معرّف ULID صالحًا.',
+    'uppercase' => 'يجب أن يكون :attribute بحروف كبيرة.',
 
     'custom' => [],
 

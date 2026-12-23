@@ -36,7 +36,7 @@ it('keeps the main pages within their query budget', function () {
 
     foreach ($timings->samples(2) as $sample) {
         $pages = $timings->pagesFor($sample['company']);
-        expect($pages)->toHaveCount(15);
+        expect($pages)->toHaveCount(23);
 
         foreach ($sample['people'] as $role => $user) {
             foreach ($timings->measure($user, $pages, 1) as $row) {
