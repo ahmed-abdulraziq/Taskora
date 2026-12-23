@@ -6,6 +6,7 @@ use App\Domain\Clients\Models\Client;
 use App\Domain\Companies\Enums\ProjectRole;
 use App\Domain\Companies\Models\Company;
 use App\Domain\Companies\Models\Team;
+use App\Domain\GitHub\Models\GitHubConnection;
 use App\Domain\Projects\Actions\DeleteTaskStatus;
 use App\Domain\Projects\Actions\SaveLabel;
 use App\Domain\Projects\Actions\SaveTaskStatus;
@@ -57,6 +58,8 @@ class ProjectSettingsController extends Controller
                 ->orderBy('name')
                 ->get(['id', 'name']),
             'canManageClients' => Gate::allows('manageClients', $company),
+            // T-505: the merge status is offered once the company has GitHub.
+            'githubConnected' => GitHubConnection::query()->exists(),
             'canDelete' => Gate::allows('delete', $project),
         ]);
     }

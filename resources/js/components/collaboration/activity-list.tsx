@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useShortDate } from '@/components/files/use-short-date';
 import { PersonAvatar } from '@/components/projects/bits';
 import { useLocale } from '@/hooks/use-locale';
-import { activitySentence } from '@/lib/activity';
+import { activityActor, activitySentence } from '@/lib/activity';
 import { formatMessageTime } from '@/lib/chat';
 import type { ActivityItem } from '@/types';
 
@@ -55,8 +55,7 @@ export function ActivityList({
                         <div className="min-w-0 flex-1">
                             <p>
                                 <span className="font-medium">
-                                    {item.user?.name ??
-                                        t('collaboration.activity.someone')}
+                                    {activityActor(t, item)}
                                 </span>{' '}
                                 <span>{sentence}</span>
                                 {onOpenTask &&

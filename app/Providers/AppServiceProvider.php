@@ -9,6 +9,7 @@ use App\Domain\Collaboration\Notifications\WorkNotification;
 use App\Domain\Collaboration\Observers\ProjectObserver;
 use App\Domain\Collaboration\Observers\TaskObserver;
 use App\Domain\Collaboration\Policies\CommentPolicy;
+use App\Domain\Collaboration\Support\ActivityLog;
 use App\Domain\Collaboration\Support\LiveUpdates;
 use App\Domain\Companies\Models\Company;
 use App\Domain\Companies\Policies\CompanyPolicy;
@@ -77,6 +78,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(ChatAccess::class);
         // Live updates are gathered per request or job and sent once.
         $this->app->scoped(LiveUpdates::class);
+        $this->app->scoped(ActivityLog::class);
         // Online meeting services, each on the company's own account. The
         // fake keeps what it was asked for while the process runs.
         $this->app->bind('meetings.providers.teams', TeamsProvider::class);

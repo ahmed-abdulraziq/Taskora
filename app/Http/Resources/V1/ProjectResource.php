@@ -27,6 +27,7 @@ class ProjectResource extends JsonResource
             'client_id' => $this->client_id,
             'client' => $this->whenLoaded('client', fn () => $this->client ? ['id' => $this->client->id, 'name' => $this->client->name] : null),
             'billable' => (bool) $this->billable,
+            'github_merge_status_id' => $this->github_merge_status_id,
             'starts_on' => $this->starts_on?->toDateString(),
             'due_on' => $this->due_on?->toDateString(),
             'progress' => $this->progress,

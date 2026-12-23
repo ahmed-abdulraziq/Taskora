@@ -27,6 +27,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int $company_id
  * @property int|null $client_id
  * @property bool $billable
+ * @property int|null $github_merge_status_id The status a task moves to when its pull request is merged (T-505)
  * @property string $name
  * @property string $key
  * @property string|null $description
@@ -58,7 +59,7 @@ class Project extends Model
     use BelongsToCompany, HasFactory;
 
     protected $fillable = [
-        'company_id', 'client_id', 'name', 'key', 'description', 'icon', 'color', 'status', 'billable',
+        'company_id', 'client_id', 'name', 'key', 'description', 'icon', 'color', 'status', 'billable', 'github_merge_status_id',
         'starts_on', 'due_on', 'position', 'created_by',
     ];
 
@@ -68,6 +69,7 @@ class Project extends Model
             'company_id' => 'integer',
             'client_id' => 'integer',
             'billable' => 'boolean',
+            'github_merge_status_id' => 'integer',
             'status' => ProjectStatus::class,
             'starts_on' => 'date',
             'due_on' => 'date',

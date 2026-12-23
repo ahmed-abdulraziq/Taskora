@@ -11,6 +11,8 @@ import {
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { GitHubCard } from '@/components/github/github-card';
+import type { GitHubIntegration } from '@/components/github/github-card';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
@@ -37,6 +39,7 @@ import type {
 type Props = {
     enabled: boolean;
     services: Record<OnlineProvider, IntegrationService>;
+    github: GitHubIntegration;
 };
 
 const KEEP = { preserveScroll: true } as const;
@@ -100,12 +103,12 @@ const STATE_STYLES: Record<IntegrationState, string> = {
 };
 
 /**
- * Settings → Integrations (T-305, T-307): the company's own Microsoft
- * Teams and Google Meet apps, and the one organizer account each makes
+ * Settings → Integrations (T-305, T-307, T-505): the company's own
+ * GitHub, and its Microsoft Teams and Google Meet apps, and the one organizer account each makes
  * meetings with. Each company connects its own accounts; the secret goes
  * in and never comes back out.
  */
-export default function Integrations({ enabled, services }: Props) {
+export default function Integrations({ enabled, services, github }: Props) {
     const { t } = useTranslation();
 
     return (
@@ -135,6 +138,8 @@ export default function Integrations({ enabled, services }: Props) {
                         service={services[provider]}
                     />
                 ))}
+
+                <GitHubCard github={github} />
             </div>
         </>
     );

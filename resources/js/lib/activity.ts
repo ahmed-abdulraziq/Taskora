@@ -147,6 +147,17 @@ export function activitySentence(
                   });
         case 'comment.created':
             return t('collaboration.activity.commented');
+        case 'github.linked':
+            return t(
+                p.kind === 'commit'
+                    ? 'collaboration.activity.githubCommit'
+                    : 'collaboration.activity.githubPullRequest',
+                { ref: `${str(p.repository)} ${str(p.ref)}` },
+            );
+        case 'github.merged':
+            return t('collaboration.activity.githubMerged', {
+                ref: `${str(p.repository)} ${str(p.ref)}`,
+            });
         case 'project.member_added':
             return t('collaboration.activity.memberAdded', {
                 member: str(p.name),
@@ -221,4 +232,21 @@ export function activitySentence(
         default:
             return '';
     }
+}
+
+// The name shown for a change a service made, such as GitHub moving a
+// task when its pull request is merged (T-505).
+const SERVICES: Record<string, string> = { github: 'GitHub' };
+
+/** Who made the change: a person, a service, or someone no longer here. */
+export function activityActor(t: TFunction, item: ActivityItem): string {
+    if (item.user) {
+        return item.user.name;
+    }
+
+    const via = item.properties.via;
+
+    return typeof via === 'string' && SERVICES[via]
+        ? SERVICES[via]
+        : t('collaboration.activity.someone');
 }
