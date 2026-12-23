@@ -788,6 +788,15 @@ Three checks keep both languages whole:
 
 ## API v1
 
+**Mobile sign-in with Google or Microsoft.** The app signs in with the
+provider's own SDK and sends the ID token. Taskora checks it against the
+provider's published keys (kept for an hour), its expiry, its issuer and
+its audience: the web client ID or one of `GOOGLE_MOBILE_CLIENT_IDS` /
+`MICROSOFT_MOBILE_CLIENT_IDS`. The account is then found or made exactly
+as on the web, two-factor sign-in still applies, and the token remembers
+the provider, so a company that requires Google or Microsoft sign-in
+accepts it.
+
 **Reference:** `/docs/api` lists every endpoint with its fields, answers
 and a "Send API Request" panel (the raw OpenAPI file is at
 `/docs/api.json`). It is built from the code by
@@ -796,21 +805,22 @@ routes; `php artisan optimize` builds it ahead (`scramble:cache`), and a
 test fails if an endpoint is missing from it. It is open to everyone;
 `TASKORA_API_DOCS=false` keeps it to local machines.
 
-| Method | Path                      | Auth                | Purpose                                                                                                 |
-| ------ | ------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------- |
-| GET    | `/api/v1/ping`            | none                | Health check                                                                                            |
-| POST   | `/api/v1/auth/token`      | none                | Email + password + `device_name` (+ `code` or `recovery_code` with 2FA) → token that expires in 60 days |
-| DELETE | `/api/v1/auth/token`      | token               | Revoke the current token                                                                                |
-| GET    | `/api/v1/me/devices`      | token               | Signed-in devices                                                                                       |
-| DELETE | `/api/v1/me/devices/{id}` | token               | Sign a device out                                                                                       |
-| GET    | `/api/v1/me`              | token               | The signed-in user                                                                                      |
-| PATCH  | `/api/v1/me/locale`       | token               | Save the interface language                                                                             |
-| GET    | `/api/v1/companies`       | token               | The user's companies, with role and permissions                                                         |
-| POST   | `/api/v1/companies`       | token               | Register a company (verified email)                                                                     |
-| GET    | `/api/v1/company`         | token + `X-Company` | The current company                                                                                     |
-| GET    | `/api/v1/members`         | token + `X-Company` | Members (cursor pagination)                                                                             |
-| POST   | `/api/v1/invitations`     | token + `X-Company` | Invite by email                                                                                         |
-| GET    | `/api/v1/departments`     | token + `X-Company` | Departments                                                                                             |
+| Method | Path                                            | Auth                | Purpose                                                                                                 |
+| ------ | ----------------------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/v1/ping`                                  | none                | Health check                                                                                            |
+| POST   | `/api/v1/auth/token`                            | none                | Email + password + `device_name` (+ `code` or `recovery_code` with 2FA) → token that expires in 60 days |
+| POST   | `/api/v1/auth/google`, `/api/v1/auth/microsoft` | none                | `id_token` from the app's own Google or Microsoft sign-in + `device_name` (+ 2FA code) → token          |
+| DELETE | `/api/v1/auth/token`                            | token               | Revoke the current token                                                                                |
+| GET    | `/api/v1/me/devices`                            | token               | Signed-in devices                                                                                       |
+| DELETE | `/api/v1/me/devices/{id}`                       | token               | Sign a device out                                                                                       |
+| GET    | `/api/v1/me`                                    | token               | The signed-in user                                                                                      |
+| PATCH  | `/api/v1/me/locale`                             | token               | Save the interface language                                                                             |
+| GET    | `/api/v1/companies`                             | token               | The user's companies, with role and permissions                                                         |
+| POST   | `/api/v1/companies`                             | token               | Register a company (verified email)                                                                     |
+| GET    | `/api/v1/company`                               | token + `X-Company` | The current company                                                                                     |
+| GET    | `/api/v1/members`                               | token + `X-Company` | Members (cursor pagination)                                                                             |
+| POST   | `/api/v1/invitations`                           | token + `X-Company` | Invite by email                                                                                         |
+| GET    | `/api/v1/departments`                           | token + `X-Company` | Departments                                                                                             |
 
 Projects and tasks (all need a token and `X-Company`):
 

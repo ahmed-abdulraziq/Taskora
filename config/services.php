@@ -50,6 +50,9 @@ return [
         'client_id' => env('GOOGLE_CLIENT_ID'),
         'client_secret' => env('GOOGLE_CLIENT_SECRET'),
         'redirect' => env('GOOGLE_REDIRECT_URI', '/auth/google/callback'),
+        // The mobile app's own client IDs (iOS, Android), comma-separated:
+        // its ID tokens are accepted by POST /api/v1/auth/google.
+        'mobile_client_ids' => env('GOOGLE_MOBILE_CLIENT_IDS'),
     ],
 
     'microsoft' => [
@@ -58,6 +61,9 @@ return [
         'redirect' => env('MICROSOFT_REDIRECT_URI', '/auth/microsoft/callback'),
         // "common" = work, school and personal accounts.
         'tenant' => env('MICROSOFT_TENANT', 'common'),
+        // The mobile app's own client IDs, comma-separated, if it has its
+        // own registration (POST /api/v1/auth/microsoft).
+        'mobile_client_ids' => env('MICROSOFT_MOBILE_CLIENT_IDS'),
         // Microsoft doesn't always verify emails, so by default a Microsoft
         // sign-in never takes over an existing account with the same email.
         'trust_email' => (bool) env('MICROSOFT_TRUST_EMAIL', false),

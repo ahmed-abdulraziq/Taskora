@@ -2,8 +2,14 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domain\Identity\Actions\SignInWithSocialAccount;
 use App\Domain\Identity\Enums\SecurityEventType;
+use App\Domain\Identity\Enums\SocialProvider;
+use App\Domain\Identity\Exceptions\SocialSignInException;
 use App\Domain\Identity\Models\SecurityEvent;
+use App\Domain\Identity\Support\IdTokens;
+use App\Domain\Identity\Support\InvalidIdToken;
+use App\Domain\Identity\Support\SignInMethod;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Settings\DevicesController;
 use App\Http\Resources\V1\UserResource;
@@ -48,22 +54,62 @@ class AuthTokenController extends Controller
             ]);
         }
 
+        return $this->issue($user, $validated, $twoFactor, 'email');
+    }
+
+    /**
+     * Signing in with the ID token the app got from Google's or
+     * Microsoft's own sign-in (T-106, T-702). The account is found or
+     * made the same way as on the web; two-factor sign-in still applies.
+     */
+    public function social(Request $request, SocialProvider $provider, IdTokens $idTokens, SignInWithSocialAccount $signIn, TwoFactorAuthenticationProvider $twoFactor): JsonResponse
+    {
+        abort_if($idTokens->clientIds($provider) === [], 404);
+
+        /** @var array{id_token: string, device_name: string, code?: string|null, recovery_code?: string|null} $validated */
+        $validated = $request->validate([
+            'id_token' => ['required', 'string', 'max:8192'],
+            'device_name' => ['required', 'string', 'max:255'],
+            'code' => ['nullable', 'string', 'max:10'],
+            'recovery_code' => ['nullable', 'string', 'max:64'],
+        ]);
+
+        try {
+            $user = $signIn->handle($idTokens->profile($provider, $validated['id_token']));
+        } catch (InvalidIdToken) {
+            SecurityEvent::record(SecurityEventType::SignInFailed, null, ['via' => 'api', 'provider' => $provider->value]);
+
+            throw ValidationException::withMessages(['id_token' => __('identity.id_token_invalid', ['provider' => $provider->label()])]);
+        } catch (SocialSignInException $e) {
+            throw ValidationException::withMessages(['id_token' => $e->getMessage()]);
+        }
+
+        return $this->issue($user, $validated, $twoFactor, 'id_token', $provider);
+    }
+
+    /**
+     * The checks every sign-in passes, then the token.
+     *
+     * @param  array{device_name: string, code?: string|null, recovery_code?: string|null}  $validated
+     */
+    private function issue(User $user, array $validated, TwoFactorAuthenticationProvider $twoFactor, string $field, ?SocialProvider $via = null): JsonResponse
+    {
         if ($user->suspended_at !== null) {
             throw ValidationException::withMessages([
-                'email' => __('platform.suspended_account'),
+                $field => __('platform.suspended_account'),
             ]);
         }
 
         // Keeping an account its person asked to delete happens on the web (T-603).
         if ($user->isLeaving()) {
             throw ValidationException::withMessages([
-                'email' => __('identity.leaving.blocked'),
+                $field => __('identity.leaving.blocked'),
             ]);
         }
 
         if (! $user->hasVerifiedEmail()) {
             throw ValidationException::withMessages([
-                'email' => __('auth.unverified'),
+                $field => __('auth.unverified'),
             ]);
         }
 
@@ -71,9 +117,16 @@ class AuthTokenController extends Controller
             $this->checkSecondFactor($user, $validated, $twoFactor);
         }
 
+        $device = $validated['device_name'];
         $minutes = config('sanctum.expiration');
-        $token = $user->createToken($validated['device_name'], ['*'], $minutes ? now()->addMinutes((int) $minutes) : null);
-        SecurityEvent::record(SecurityEventType::TokenCreated, $user, ['device' => $validated['device_name']]);
+        // How the token was won, for companies that require a provider.
+        $abilities = $via ? ['*', SignInMethod::TOKEN_PREFIX.$via->value] : ['*'];
+        $token = $user->createToken($device, $abilities, $minutes ? now()->addMinutes((int) $minutes) : null);
+        SecurityEvent::record(SecurityEventType::TokenCreated, $user, ['device' => $device, ...($via ? ['provider' => $via->value] : [])]);
+
+        if ($via && $user->last_sign_in_via !== $via->value) {
+            $user->forceFill(['last_sign_in_via' => $via->value])->saveQuietly();
+        }
 
         return response()->json([
             'token' => $token->plainTextToken,

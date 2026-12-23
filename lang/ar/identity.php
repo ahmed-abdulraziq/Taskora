@@ -6,6 +6,7 @@ return [
     'already_linked_elsewhere' => 'حساب :provider هذا مرتبط بحساب آخر على Taskora.',
     'provider_already_linked' => 'لديك حساب :provider مرتبط بالفعل. افصله أولًا.',
     'last_method' => 'لا يمكنك فصل :provider لأنه طريقتك الوحيدة لتسجيل الدخول. عيّن كلمة مرور أولًا.',
+    'id_token_invalid' => 'تعذّر التحقق من تسجيل الدخول عبر :provider. سجّل الدخول مرة أخرى من التطبيق.',
     'provider_error' => 'تعذّر تسجيل الدخول عن طريق :provider. حاول مرة أخرى.',
     'linked' => 'تم ربط حساب :provider.',
     'unlinked' => 'تم فصل حساب :provider.',
