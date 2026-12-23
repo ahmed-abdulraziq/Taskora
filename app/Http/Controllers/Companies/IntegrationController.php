@@ -137,7 +137,7 @@ class IntegrationController extends Controller
             abort(403);
         }
 
-        $company = Company::query()->find($saved['company_id']) ?? abort(404);
+        $company = Company::query()->whereKey((int) $saved['company_id'])->first() ?? abort(404);
         $membership = $company->activeMembershipFor($request->user());
 
         if (! $membership || ! $membership->role->can(CompanyPermission::UpdateCompany)) {

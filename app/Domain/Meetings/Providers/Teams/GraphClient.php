@@ -50,9 +50,10 @@ class GraphClient
             'scope' => 'https://graph.microsoft.com/.default',
         ]);
 
-        Cache::put($key, $data['access_token'], $this->lifetime($data));
+        $token = (string) $data['access_token'];
+        Cache::put($key, $token, $this->lifetime($data));
 
-        return $data['access_token'];
+        return $token;
     }
 
     /**
@@ -81,9 +82,10 @@ class GraphClient
             $connection->forceFill(['organizer_refresh_token' => $data['refresh_token']])->save();
         }
 
-        Cache::put($key, $data['access_token'], $this->lifetime($data));
+        $token = (string) $data['access_token'];
+        Cache::put($key, $token, $this->lifetime($data));
 
-        return $data['access_token'];
+        return $token;
     }
 
     /**
@@ -187,7 +189,7 @@ class GraphClient
 
     /**
      * @param  array<string, string>  $form
-     * @return array<string, mixed>&array{access_token: string}
+     * @return array<string, mixed> with a string access_token
      */
     private function tokenRequest(MeetingConnection $connection, array $form): array
     {
@@ -216,8 +218,7 @@ class GraphClient
 
             $data = (array) ($response->json() ?? []);
 
-            if ($response->successful() && isset($data['access_token']) && is_string($data['access_token'])) {
-                /** @var array<string, mixed>&array{access_token: string} $data */
+            if ($response->successful() && is_string($data['access_token'] ?? null)) {
                 return $data;
             }
 
