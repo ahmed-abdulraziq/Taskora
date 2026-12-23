@@ -39,7 +39,7 @@ class PlatformController extends Controller
      * about.
      *
      * @param  Collection<int, PlatformAuditLog>  $entries
-     * @return list<array<string, mixed>>
+     * @return array<int, array<string, mixed>>
      */
     public static function rows(Collection $entries): array
     {

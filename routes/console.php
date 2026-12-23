@@ -155,7 +155,8 @@ Artisan::command('companies:prune-exports', function (FileStorage $storage) {
 })->purpose('Delete company and personal exports whose download link has run out');
 
 Artisan::command('taskora:super-admin {email : The person’s email} {--revoke : Take the access away}', function () {
-    $user = User::query()->where('email', strtolower((string) $this->argument('email')))->whereNull('anonymized_at')->first();
+    $email = $this->argument('email');
+    $user = is_string($email) ? User::query()->where('email', strtolower($email))->whereNull('anonymized_at')->first() : null;
 
     if (! $user) {
         $this->error('Nobody has that email.');
