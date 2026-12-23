@@ -49,11 +49,11 @@ class AppSignInController extends Controller
     }
 
     /**
-     * @return array{challenge: string, state: string, redirect: string}
+     * @return array{challenge: string, redirect: string, state: string}
      */
     private function ask(Request $request): array
     {
-        $ask = $request->only(['challenge', 'state', 'redirect']);
+        $ask = $request->only(['challenge', 'redirect', 'state']);
 
         // Made by the app, never by hand: anything off is just refused.
         abort_unless(
@@ -63,6 +63,6 @@ class AppSignInController extends Controller
             400,
         );
 
-        return ['challenge' => $ask['challenge'], 'state' => $ask['state'], 'redirect' => $ask['redirect']];
+        return ['challenge' => $ask['challenge'], 'redirect' => $ask['redirect'], 'state' => $ask['state']];
     }
 }
