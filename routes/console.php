@@ -5,6 +5,7 @@ use App\Domain\Collaboration\Actions\RemindDueTasks;
 use App\Domain\Collaboration\Actions\SendNotificationDigests;
 use App\Domain\Companies\Actions\DeleteCompany;
 use App\Domain\Companies\Jobs\ExportCompany;
+use App\Domain\Erp\Actions\RemindContracts;
 use App\Domain\Files\Actions\FileLifecycle;
 use App\Domain\Files\Support\FileStorage;
 use App\Domain\Identity\Actions\DeleteAccount;
@@ -75,6 +76,10 @@ Artisan::command('meetings:sync-attendance', function (SyncMeetingAttendance $sy
 Artisan::command('meetings:check-connections', function (CheckMeetingConnections $check) {
     $this->info('Reminded '.$check->handle().' companies about secrets running out.');
 })->purpose('Remind admins 30 days before their Teams app secret runs out');
+
+Artisan::command('erp:remind-contracts', function (RemindContracts $remind) {
+    $this->info('Told people about '.$remind->handle().' contracts, trial periods and IDs that run out soon.');
+})->purpose('Email whoever runs contracts about what runs out soon');
 
 Artisan::command('chat:digest', function (ChatHousekeeping $chat) {
     $this->info('Sent '.$chat->digest().' chat digests.');
@@ -268,6 +273,7 @@ Schedule::command('chat:prune')->dailyAt('03:30')->withoutOverlapping();
 Schedule::command('meetings:remind')->everyFiveMinutes()->withoutOverlapping();
 Schedule::command('meetings:sync-attendance')->everyFiveMinutes()->withoutOverlapping();
 Schedule::command('meetings:check-connections')->dailyAt('08:00')->withoutOverlapping();
+Schedule::command('erp:remind-contracts')->dailyAt('07:00')->withoutOverlapping();
 Schedule::command('files:prune')->dailyAt('03:00')->withoutOverlapping();
 Schedule::command('time:long-timers')->everyFifteenMinutes()->withoutOverlapping();
 Schedule::command('time:remind-timesheets')->hourly()->withoutOverlapping();

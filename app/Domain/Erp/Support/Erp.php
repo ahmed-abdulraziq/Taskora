@@ -23,6 +23,8 @@ use Illuminate\Validation\ValidationException;
  * - erp.sales: catalogue, rates billed, quotes, statements and payments.
  * - erp.expenses: everyone's expenses, approving and paying them back.
  * - erp.people: everyone's leave, attendance and advances (see People).
+ * - erp.payroll: contracts and salaries (see PayrollAccess). Owners only,
+ *   unless a custom role gives it.
  * - erp.finance: profit and what people's hours cost. Owners only, unless
  *   a custom role gives it.
  * - Everyone but Guests adds their own expenses; managers approve those of
@@ -76,6 +78,8 @@ class Erp
             'quote_valid_days' => 30,
             'leads_see_profit' => false,
             'late_grace_minutes' => 15,
+            'payroll_day_basis' => '30',
+            'payroll_deducts_absence' => true,
         ]);
     }
 

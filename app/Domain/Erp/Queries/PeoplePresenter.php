@@ -99,6 +99,8 @@ class PeoplePresenter
                 'repaid_on' => $r->repaid_on->toDateString(),
                 'method' => $r->method->value,
                 'note' => $r->note,
+                // Taken by a payroll, which gives it back when it's reopened.
+                'by_payroll' => $r->payslip_id !== null,
             ])->all(),
             'can' => [
                 'review' => $runs && $status === AdvanceStatus::Submitted,

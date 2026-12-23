@@ -29,11 +29,13 @@ use App\Http\Controllers\Companies\TeamController;
 use App\Http\Controllers\Erp\AdvanceController;
 use App\Http\Controllers\Erp\AttendanceController;
 use App\Http\Controllers\Erp\CatalogController;
+use App\Http\Controllers\Erp\ContractController;
 use App\Http\Controllers\Erp\DocumentController;
 use App\Http\Controllers\Erp\ErpClientController;
 use App\Http\Controllers\Erp\ErpController;
 use App\Http\Controllers\Erp\ExpenseController;
 use App\Http\Controllers\Erp\LeaveController;
+use App\Http\Controllers\Erp\PayrollController;
 use App\Http\Controllers\Erp\ProfitController;
 use App\Http\Controllers\Erp\RateController;
 use App\Http\Controllers\Erp\SharedDocumentController;
@@ -344,6 +346,38 @@ Route::prefix('{company}')
             Route::post('advances/{advance}/pay', [AdvanceController::class, 'pay'])->name('advances.pay');
             Route::post('advances/{advance}/repayments', [AdvanceController::class, 'storeRepayment'])->name('advances.repayments.store');
             Route::delete('advances/{advance}/repayments/{repayment}', [AdvanceController::class, 'destroyRepayment'])->name('advances.repayments.destroy');
+
+            // Contracts and salaries: for whoever runs payroll. Everyone
+            // reads their own payslips.
+            Route::get('contracts', [ContractController::class, 'index'])->name('contracts.index');
+            Route::get('contracts/people/{user}', [ContractController::class, 'show'])->name('contracts.show');
+            Route::post('contracts/people/{user}', [ContractController::class, 'store'])->name('contracts.store');
+            Route::put('contracts/people/{user}/file', [ContractController::class, 'saveFile'])->name('contracts.person.update');
+            Route::put('contracts/{contract}', [ContractController::class, 'update'])->name('contracts.update');
+            Route::post('contracts/{contract}/end', [ContractController::class, 'end'])->name('contracts.end');
+            Route::delete('contracts/{contract}', [ContractController::class, 'destroy'])->name('contracts.destroy');
+            Route::get('contracts/{contract}/file', [ContractController::class, 'file'])->name('contracts.file');
+            Route::post('contracts/{contract}/file', [ContractController::class, 'attach'])->name('contracts.file.store');
+            Route::delete('contracts/{contract}/file', [ContractController::class, 'detach'])->name('contracts.file.destroy');
+            Route::get('payroll', [PayrollController::class, 'index'])->name('payroll.index');
+            Route::post('payroll', [PayrollController::class, 'store'])->middleware('throttle:60,60')->name('payroll.store');
+            Route::get('payroll/settings', [PayrollController::class, 'settings'])->name('payroll.settings');
+            Route::put('payroll/settings', [PayrollController::class, 'updateSettings'])->name('payroll.settings.update');
+            Route::post('payroll/rates', [PayrollController::class, 'storeRate'])->name('payroll.rates.store');
+            Route::post('payroll/rates/review', [PayrollController::class, 'review'])->name('payroll.rates.review');
+            Route::delete('payroll/rates/{payrollRate}', [PayrollController::class, 'destroyRate'])->name('payroll.rates.destroy');
+            Route::get('payroll/{payroll}', [PayrollController::class, 'show'])->whereNumber('payroll')->name('payroll.show');
+            Route::delete('payroll/{payroll}', [PayrollController::class, 'destroy'])->name('payroll.destroy');
+            Route::get('payroll/{payroll}/export', [PayrollController::class, 'export'])->name('payroll.export');
+            Route::post('payroll/{payroll}/refresh', [PayrollController::class, 'refresh'])->name('payroll.refresh');
+            Route::post('payroll/{payroll}/approve', [PayrollController::class, 'approve'])->name('payroll.approve');
+            Route::post('payroll/{payroll}/reopen', [PayrollController::class, 'reopen'])->name('payroll.reopen');
+            Route::post('payroll/{payroll}/pay', [PayrollController::class, 'pay'])->name('payroll.pay');
+            Route::get('payslips', [PayrollController::class, 'mine'])->name('payslips.index');
+            Route::get('payslips/{payslip}/pdf', [PayrollController::class, 'pdf'])->name('payslips.pdf');
+            Route::post('payslips/{payslip}/lines', [PayrollController::class, 'storeLine'])->name('payslips.lines.store');
+            Route::delete('payslips/{payslip}/lines/{line}', [PayrollController::class, 'destroyLine'])->name('payslips.lines.destroy');
+            Route::put('payslips/{payslip}/advance', [PayrollController::class, 'setAdvance'])->name('payslips.advance.update');
 
             Route::get('profit', [ProfitController::class, 'index'])->name('profit.index');
             Route::get('profit/export', [ProfitController::class, 'export'])->name('profit.export');

@@ -15,7 +15,7 @@ use ZipArchive;
 /**
  * Packs what Taskora holds about one person into a ZIP (T-603): their
  * profile and sign-in methods, the companies they're in, and what they did
- * there (time, timesheets, leave, attendance, advances, tasks, comments, meetings, messages, uploads),
+ * there (time, timesheets, leave, attendance, advances, contracts, payslips, tasks, comments, meetings, messages, uploads),
  * each as JSON and as CSV.
  *
  * The files themselves belong to their companies and come with the
@@ -161,6 +161,23 @@ class ExportPersonalData
                     'x.reviewed_at', 'x.review_note', 'x.paid_on', 'x.repaid_total', 'x.created_at',
                 ]),
 
+            'contracts' => DB::table('erp_contracts as x')
+                ->join('companies', 'companies.id', '=', 'x.company_id')
+                ->where('x.user_id', $user->id)
+                ->orderBy('x.starts_on')->orderBy('x.id')
+                ->select([
+                    'companies.name as company', 'x.kind', 'x.job_title', 'x.starts_on', 'x.ends_on', 'x.probation_ends_on',
+                    'x.basic', 'x.housing', 'x.transport', 'x.other', 'x.currency',
+                ]),
+
+            // Once approved, as in the app.
+            'payslips' => DB::table('erp_payslips as x')
+                ->join('erp_payrolls', 'erp_payrolls.id', '=', 'x.payroll_id')
+                ->join('companies', 'companies.id', '=', 'x.company_id')
+                ->where('x.user_id', $user->id)->where('erp_payrolls.status', '!=', 'draft')
+                ->orderBy('erp_payrolls.month')->orderBy('x.id')
+                ->select(['companies.name as company', 'erp_payrolls.month', 'x.gross', 'x.deductions', 'x.net', 'erp_payrolls.currency', 'erp_payrolls.paid_on']),
+
             'tasks' => DB::table('tasks')
                 ->join('companies', 'companies.id', '=', 'tasks.company_id')
                 ->join('projects', 'projects.id', '=', 'tasks.project_id')
@@ -277,6 +294,8 @@ class ExportPersonalData
             'leave                 Leave you asked for.',
             'attendance            When you came in and left.',
             'advances              Salary advances and what you paid back.',
+            'contracts             Your contracts and what they pay.',
+            'payslips              Your approved payslips.',
             'tasks                 Tasks assigned to you or created by you.',
             'comments              Comments you wrote on tasks.',
             'meetings              Meetings you organized or were invited to.',

@@ -24,6 +24,11 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable|null $locked_until
  * @property CarbonImmutable|null $attendance_from null while attendance is off
  * @property int $late_grace_minutes
+ * @property string|null $payroll_country whose insurance and tax rules it follows
+ * @property string $payroll_day_basis 30 or calendar
+ * @property bool $payroll_deducts_absence
+ * @property string|null $rates_reviewer
+ * @property CarbonImmutable|null $rates_reviewed_at
  */
 class ErpSettings extends Model
 {
@@ -35,6 +40,7 @@ class ErpSettings extends Model
         'company_id', 'currency', 'tax_registered', 'tax_rate', 'payment_days', 'quote_valid_days',
         'terms', 'legal', 'leads_see_profit', 'locked_until',
         'attendance_from', 'late_grace_minutes',
+        'payroll_country', 'payroll_day_basis', 'payroll_deducts_absence',
     ];
 
     protected function casts(): array
@@ -51,6 +57,8 @@ class ErpSettings extends Model
             'locked_until' => 'immutable_date',
             'attendance_from' => 'immutable_date',
             'late_grace_minutes' => 'integer',
+            'payroll_deducts_absence' => 'boolean',
+            'rates_reviewed_at' => 'immutable_datetime',
         ];
     }
 

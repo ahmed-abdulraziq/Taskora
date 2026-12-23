@@ -7,10 +7,12 @@ use App\Domain\Companies\Models\AuditLog;
 use App\Domain\Companies\Models\Company;
 use App\Domain\Erp\Enums\DocumentStatus;
 use App\Domain\Erp\Enums\ExpenseStatus;
+use App\Domain\Erp\Enums\PayrollStatus;
 use App\Domain\Erp\Models\BilledEntry;
 use App\Domain\Erp\Models\DocumentLine;
 use App\Domain\Erp\Models\ErpDocument;
 use App\Domain\Erp\Models\Expense;
+use App\Domain\Erp\Models\Payroll;
 use App\Domain\Projects\Models\Project;
 use App\Domain\Tasks\Models\Task;
 use App\Domain\TimeTracking\Models\Timesheet;
@@ -26,7 +28,7 @@ use Illuminate\Validation\ValidationException;
  */
 class FinancialRecords
 {
-    /** A company with documents is deleted only soon after an export. */
+    /** A company with documents or salaries is deleted only soon after an export. */
     public const EXPORT_DAYS = 7;
 
     public function assertProjectDeletable(Project $project): void
@@ -81,7 +83,8 @@ class FinancialRecords
 
     public function assertCompanyDeletable(Company $company): void
     {
-        $has = ErpDocument::withoutGlobalScopes()->where('company_id', $company->id)->where('status', '!=', DocumentStatus::Draft->value)->exists();
+        $has = ErpDocument::withoutGlobalScopes()->where('company_id', $company->id)->where('status', '!=', DocumentStatus::Draft->value)->exists()
+            || Payroll::withoutGlobalScopes()->where('company_id', $company->id)->where('status', '!=', PayrollStatus::Draft->value)->exists();
 
         if (! $has) {
             return;

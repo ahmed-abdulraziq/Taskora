@@ -31,6 +31,7 @@ class MyErp
         private PeopleLists $lists,
         private PeoplePresenter $present,
         private ExpenseList $expenses,
+        private PayrollList $payrolls,
         private Erp $erp,
     ) {}
 
@@ -65,6 +66,8 @@ class MyErp
                 'next' => $leave->map(fn (LeaveRequest $request) => $this->present->leave($request, $user))->all(),
             ],
             'advances' => ['outstanding' => $this->lists->outstanding($user)],
+            // Their last approved payslip, if there is one.
+            'payslip' => $this->payrolls->mine($user)->items()[0] ?? null,
             'expenses' => [
                 'waiting' => Expense::query()->where('user_id', $user->id)->where('status', ExpenseStatus::Submitted->value)->count(),
                 'to_reimburse' => Money::sum($owed),
