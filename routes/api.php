@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\V1\ProjectSetupController;
 use App\Http\Controllers\Api\V1\TaskController;
 use App\Http\Controllers\Api\V1\TeamController;
 use App\Http\Controllers\Api\V1\TimeController;
+use App\Http\Middleware\EnforceSignInRules;
 use App\Http\Middleware\SetCurrentCompany;
 use Illuminate\Support\Facades\Route;
 
@@ -49,7 +50,7 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
             ->middleware(['verified', 'throttle:companies'])
             ->name('companies.store');
 
-        Route::middleware(SetCurrentCompany::class)->group(function () {
+        Route::middleware([SetCurrentCompany::class, EnforceSignInRules::class])->group(function () {
             Route::get('company', [CompanyController::class, 'current'])->name('company.show');
             Route::get('members', [MemberController::class, 'index'])->name('members.index');
             Route::post('invitations', [MemberController::class, 'invite'])

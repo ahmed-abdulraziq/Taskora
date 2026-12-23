@@ -10,6 +10,7 @@ use App\Domain\Companies\Enums\CompanyRole;
 use App\Domain\Companies\Models\Company;
 use App\Domain\Companies\Models\Department;
 use App\Domain\Companies\Models\Invitation;
+use App\Domain\Companies\Models\JoinRequest;
 use App\Domain\Companies\Models\Membership;
 use App\Domain\Companies\Support\CurrentCompany;
 use App\Domain\Companies\Support\UsageLimits;
@@ -62,6 +63,17 @@ class MemberController extends Controller
             // Open tasks per person, for handing them over (T-120).
             'openTasks' => Gate::allows('manageMembers', $company) ? $this->openTasks() : (object) [],
             'seats' => $limits->usageFor($company)['members'],
+            // Asked to join by the verified domain (T-119).
+            'joinRequests' => Gate::allows('manageMembers', $company)
+                ? JoinRequest::query()->with('user:id,name,email,avatar_url')->where('status', 'pending')->oldest()->get()
+                    ->map(fn (JoinRequest $r) => [
+                        'id' => $r->id,
+                        'name' => $r->user->name,
+                        'email' => $r->user->email,
+                        'avatar_url' => $r->user->avatar_url,
+                        'created_at' => $r->created_at?->toIso8601String(),
+                    ])
+                : [],
         ]);
     }
 

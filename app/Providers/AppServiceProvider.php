@@ -11,6 +11,7 @@ use App\Domain\Collaboration\Observers\TaskObserver;
 use App\Domain\Collaboration\Policies\CommentPolicy;
 use App\Domain\Collaboration\Support\ActivityLog;
 use App\Domain\Collaboration\Support\LiveUpdates;
+use App\Domain\Companies\Actions\JoinByDomain;
 use App\Domain\Companies\Models\Company;
 use App\Domain\Companies\Policies\CompanyPolicy;
 use App\Domain\Companies\Support\CurrentCompany;
@@ -42,6 +43,7 @@ use App\Domain\TimeTracking\Policies\TimesheetPolicy;
 use App\Models\User;
 use App\Support\Health\Health;
 use Carbon\CarbonImmutable;
+use Illuminate\Auth\Events\Verified;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -147,6 +149,13 @@ class AppServiceProvider extends ServiceProvider
             }
         });
         Event::subscribe(RecordSecurityEvents::class);
+
+        // A verified email can join companies that let its domain in (T-119).
+        Event::listen(Verified::class, function (Verified $event) {
+            if ($event->user instanceof User) {
+                app(JoinByDomain::class)->handle($event->user);
+            }
+        });
 
         // /up answers 500 when the database, cache, files disk or a
         // heartbeat fails, for an uptime monitor to notice (H15).

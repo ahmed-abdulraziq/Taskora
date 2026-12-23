@@ -28,6 +28,10 @@ import { useLocale } from '@/hooks/use-locale';
 import { cn } from '@/lib/utils';
 import { dashboard } from '@/routes';
 import { destroy as revokeInvitation } from '@/routes/invitations';
+import {
+    approve as approveJoin,
+    reject as rejectJoin,
+} from '@/routes/join-requests';
 import { destroy, reactivate, transfer, update } from '@/routes/members';
 import type { CompanyRole, Usage } from '@/types';
 
@@ -44,6 +48,14 @@ type Member = {
     job_title: string | null;
     department: { id: number; name: string } | null;
     manager_id: number | null;
+};
+
+type JoinRequestItem = {
+    id: number;
+    name: string;
+    email: string;
+    avatar_url: string | null;
+    created_at: string | null;
 };
 
 type PendingInvitation = {
@@ -63,6 +75,7 @@ type Props = {
     actorRole: CompanyRole | null;
     seats: Usage;
     openTasks: Record<number, number>;
+    joinRequests: JoinRequestItem[];
 };
 
 type Filters = {
@@ -92,6 +105,7 @@ export default function Members({
     actorRole,
     seats,
     openTasks,
+    joinRequests,
 }: Props) {
     const { t } = useTranslation();
     const { company } = useCompany();
@@ -657,6 +671,76 @@ export default function Members({
                         </tbody>
                     </table>
                 </section>
+
+                {joinRequests.length > 0 && (
+                    <section className="grid gap-3">
+                        <h2 className="text-sm font-medium">
+                            {t('members.joinRequests.title')}
+                        </h2>
+                        <p className="text-sm text-muted-foreground">
+                            {t('members.joinRequests.description')}
+                        </p>
+                        <ul className="divide-y rounded-2xl border">
+                            {joinRequests.map((request) => (
+                                <li
+                                    key={request.id}
+                                    className="flex flex-wrap items-center gap-3 px-4 py-3 text-sm"
+                                >
+                                    <Avatar className="size-8">
+                                        <AvatarImage
+                                            src={
+                                                request.avatar_url ?? undefined
+                                            }
+                                            alt=""
+                                        />
+                                        <AvatarFallback>
+                                            {getInitials(request.name)}
+                                        </AvatarFallback>
+                                    </Avatar>
+                                    <span className="grid min-w-0 flex-1">
+                                        <span className="truncate font-medium">
+                                            {request.name}
+                                        </span>
+                                        <span className="truncate text-muted-foreground">
+                                            <bdi>{request.email}</bdi>
+                                        </span>
+                                    </span>
+                                    <Button
+                                        size="sm"
+                                        onClick={() =>
+                                            router.post(
+                                                approveJoin.url({
+                                                    joinRequest: request.id,
+                                                }),
+                                                {},
+                                                { preserveScroll: true },
+                                            )
+                                        }
+                                    >
+                                        <UserCheck />
+                                        {t('members.joinRequests.approve')}
+                                    </Button>
+                                    <Button
+                                        size="sm"
+                                        variant="ghost"
+                                        onClick={() =>
+                                            router.post(
+                                                rejectJoin.url({
+                                                    joinRequest: request.id,
+                                                }),
+                                                {},
+                                                { preserveScroll: true },
+                                            )
+                                        }
+                                    >
+                                        {t('members.joinRequests.reject')}
+                                    </Button>
+                                </li>
+                            ))}
+                        </ul>
+                        <InputError message={errors.join_request} />
+                    </section>
+                )}
 
                 {invitations.length > 0 && (
                     <section className="grid gap-3">

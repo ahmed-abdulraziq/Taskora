@@ -80,4 +80,56 @@ return [
             'expires' => 'The link works for 48 hours, for the company’s Owners.',
         ],
     ],
+
+    // Verified domain, joining by it, required sign-in (T-119, T-121).
+    'security' => [
+        'saved' => 'Security settings saved.',
+        'verified' => ':domain is verified.',
+        'join_policies' => [
+            'off' => 'Off',
+            'auto' => 'Join as Members',
+            'request' => 'Ask to join',
+        ],
+        'providers' => [
+            'none' => 'Any way',
+            'google' => 'Google',
+            'microsoft' => 'Microsoft',
+        ],
+        'errors' => [
+            'no_domain' => 'Add the company’s email domain in the company settings first.',
+            'public_domain' => ':domain is open to anyone, so it can’t be verified for one company.',
+            'domain_taken' => ':domain is already verified by another company.',
+            'record_missing' => 'The TXT record wasn’t found on :domain yet. DNS changes can take up to a few hours.',
+            'verify_first' => 'Verify the company’s domain first.',
+            'provider_off' => 'Signing in with :provider isn’t set up on this Taskora yet.',
+            'two_factor_first' => 'Turn on two-factor sign-in for your own account first, in Settings → Security.',
+            'link_first' => 'Link your own :provider account first, in Settings → Connected accounts, so you aren’t locked out.',
+        ],
+        'blocked' => [
+            'sso' => ':company asks everyone to sign in with the company’s account.',
+            'two_factor' => ':company asks everyone who signs in with a password to turn on two-factor sign-in.',
+        ],
+    ],
+
+    'join' => [
+        'requested' => 'Your request to join :company was sent.',
+        'approved' => ':name joined the company.',
+        'rejected' => 'The request from :name was turned down.',
+        'errors' => [
+            'not_allowed' => 'You can’t join this company with your email address.',
+            'decided' => 'This request was already answered.',
+        ],
+        'mail' => [
+            'requested' => [
+                'subject' => ':name asked to join :company',
+                'body' => ':name (:email) signed up with your company’s email domain and asked to join :company.',
+                'action' => 'Review the request',
+            ],
+            'approved' => [
+                'subject' => 'You joined :company on Taskora',
+                'body' => 'Your request to join :company was approved.',
+                'action' => 'Open :company',
+            ],
+        ],
+    ],
 ];

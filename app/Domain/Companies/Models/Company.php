@@ -41,6 +41,11 @@ use Illuminate\Validation\ValidationException;
  * @property string|null $logo_path
  * @property string|null $domain
  * @property Carbon|null $domain_verified_at
+ * @property string|null $domain_token The value of its DNS TXT record (T-119)
+ * @property string|null $verified_domain The domain, once verified; unique
+ * @property string $join_policy off, auto (join as Member) or request
+ * @property string|null $sso_provider google or microsoft: required sign-in (T-121)
+ * @property bool $two_factor_required
  * @property string|null $industry
  * @property string|null $size
  * @property string|null $country
@@ -71,6 +76,10 @@ class Company extends Model
 
     protected $appends = ['logo_url'];
 
+    protected $hidden = ['domain_token'];
+
+    protected $attributes = ['join_policy' => 'off', 'two_factor_required' => false];
+
     protected function casts(): array
     {
         return [
@@ -79,6 +88,7 @@ class Company extends Model
             'week_starts_on' => 'integer',
             'settings' => 'array',
             'limit_overrides' => 'array',
+            'two_factor_required' => 'boolean',
         ];
     }
 
@@ -158,6 +168,14 @@ class Company extends Model
     public function clients(): HasMany
     {
         return $this->hasMany(Client::class);
+    }
+
+    /**
+     * @return HasMany<JoinRequest, $this>
+     */
+    public function joinRequests(): HasMany
+    {
+        return $this->hasMany(JoinRequest::class);
     }
 
     /**

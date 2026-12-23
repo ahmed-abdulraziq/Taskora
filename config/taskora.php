@@ -61,6 +61,28 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Company domains (T-119)
+    |--------------------------------------------------------------------------
+    |
+    | A company proves it owns its email domain with a DNS TXT record, then
+    | people with that domain join by themselves or ask to. Domains anyone
+    | can sign up on are never verified for one company.
+    |
+    */
+
+    'domains' => [
+        'txt_prefix' => 'taskora-verification=',
+        'public' => [
+            'gmail.com', 'googlemail.com', 'outlook.com', 'hotmail.com', 'live.com', 'msn.com',
+            'yahoo.com', 'ymail.com', 'icloud.com', 'me.com', 'mac.com', 'aol.com', 'proton.me',
+            'protonmail.com', 'gmx.com', 'gmx.net', 'mail.com', 'zoho.com', 'yandex.com', 'yandex.ru',
+            'hotmail.co.uk', 'yahoo.co.uk', 'outlook.sa', 'hotmail.fr', 'yahoo.fr', 'live.co.uk',
+            'qq.com', '163.com', 'tutanota.com', 'fastmail.com', 'hey.com', 'example.com',
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Time tracking
     |--------------------------------------------------------------------------
     |

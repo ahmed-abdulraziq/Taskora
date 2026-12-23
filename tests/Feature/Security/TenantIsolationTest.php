@@ -11,6 +11,7 @@ use App\Domain\Companies\Enums\CompanyRole;
 use App\Domain\Companies\Models\Company;
 use App\Domain\Companies\Models\Department;
 use App\Domain\Companies\Models\Invitation;
+use App\Domain\Companies\Models\JoinRequest;
 use App\Domain\Companies\Models\Team;
 use App\Domain\Files\Models\AccessGrant;
 use App\Domain\Files\Models\AccessRequest;
@@ -157,6 +158,7 @@ function isolationFixture(Company $company, User $owner, string $key): array
             'ends_on' => '2027-01-15',
         ]);
         $client = Client::query()->create(['company_id' => $company->id, 'name' => 'Client '.$key]);
+        $joinRequest = JoinRequest::query()->create(['company_id' => $company->id, 'user_id' => $other->id]);
         $notification = DatabaseNotification::query()->create([
             'id' => (string) Str::uuid(),
             'type' => 'task.assigned',
@@ -201,6 +203,7 @@ function isolationFixture(Company $company, User $owner, string $key): array
             'message' => $message->id,
             'comment' => $comment->id,
             'client' => $client->id,
+            'joinRequest' => $joinRequest->id,
             'milestone' => $milestone->id,
             'sprint' => $sprint->id,
             'notification' => (string) $notification->getKey(),
