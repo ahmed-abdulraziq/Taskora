@@ -48,6 +48,14 @@ class CommentThread
     }
 
     /**
+     * @return array<string, mixed>
+     */
+    public function one(Comment $comment, User $reader): array
+    {
+        return $this->present(Comment::query()->whereKey($comment->id), $comment->project, $reader)[0];
+    }
+
+    /**
      * @param  Builder<Comment>  $query
      * @return array<int, array<string, mixed>>
      */

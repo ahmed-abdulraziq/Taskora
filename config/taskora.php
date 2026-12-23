@@ -192,8 +192,8 @@ return [
     |--------------------------------------------------------------------------
     |
     | In-app notifications still unread after digest_minutes are emailed
-    | together, one email per person. Push goes to the mobile app once a
-    | sender for it exists: until then leave it off.
+    | together, one email per person. Push goes to the mobile app when
+    | TASKORA_PUSH is on (it needs the queue worker).
     |
     */
 
@@ -210,8 +210,14 @@ return [
         'timeout' => 10,
     ],
 
+    // T-705: pushes to the mobile app go through Expo's push service, which
+    // hands them to Google (FCM) and Apple (APNs). The access token is only
+    // needed when "enhanced push security" is on in the Expo account.
     'push' => [
         'enabled' => (bool) env('TASKORA_PUSH', false),
+        'url' => 'https://exp.host/--/api/v2/push',
+        'access_token' => env('EXPO_ACCESS_TOKEN'),
+        'timeout' => 10,
     ],
 
     /*

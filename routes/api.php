@@ -1,8 +1,10 @@
 <?php
 
+use App\Http\Controllers\Api\V1\AppController;
 use App\Http\Controllers\Api\V1\ApprovalController;
 use App\Http\Controllers\Api\V1\AuthTokenController;
 use App\Http\Controllers\Api\V1\ChatController;
+use App\Http\Controllers\Api\V1\CommentController;
 use App\Http\Controllers\Api\V1\CompanyController;
 use App\Http\Controllers\Api\V1\DashboardController;
 use App\Http\Controllers\Api\V1\ErpAdvanceController;
@@ -17,6 +19,7 @@ use App\Http\Controllers\Api\V1\FileController;
 use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\MeetingController;
 use App\Http\Controllers\Api\V1\MemberController;
+use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\ProjectController;
 use App\Http\Controllers\Api\V1\ProjectSetupController;
 use App\Http\Controllers\Api\V1\TaskController;
@@ -25,6 +28,7 @@ use App\Http\Controllers\Api\V1\TimeController;
 use App\Http\Middleware\EnforceSignInRules;
 use App\Http\Middleware\EnsureErpEnabled;
 use App\Http\Middleware\SetCurrentCompany;
+use Illuminate\Broadcasting\BroadcastController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -41,6 +45,8 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function () {
     Route::get('ping', fn () => ['status' => 'ok', 'version' => 'v1'])->name('ping');
+
+    Route::get('app', AppController::class)->name('app.show');
 
     Route::post('auth/token', [AuthTokenController::class, 'store'])
         ->middleware('throttle:api-token')
@@ -59,6 +65,14 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
 
         Route::get('me', [MeController::class, 'show'])->name('me.show');
         Route::patch('me/locale', [MeController::class, 'updateLocale'])->name('me.locale.update');
+
+        Route::delete('me', [MeController::class, 'destroy'])->middleware('throttle:api-token')->name('me.destroy');
+        Route::put('me/push-device', [MeController::class, 'savePushDevice'])->name('me.push-device.update');
+        Route::delete('me/push-device', [MeController::class, 'removePushDevice'])->name('me.push-device.destroy');
+
+        // Signs a live updates channel for the app, as /broadcasting/auth
+        // does for the web.
+        Route::post('broadcasting/auth', [BroadcastController::class, 'authenticate'])->name('broadcasting.auth');
 
         Route::get('companies', [CompanyController::class, 'index'])->name('companies.index');
         Route::post('companies', [CompanyController::class, 'store'])
@@ -111,6 +125,17 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
             Route::post('tasks/{task}/move', [TaskController::class, 'move'])->name('tasks.move');
             Route::post('tasks/{task}/complete', [TaskController::class, 'complete'])->name('tasks.complete');
             Route::post('tasks/{task}/dependencies', [TaskController::class, 'addDependency'])->name('tasks.dependencies.store');
+
+            // Comments and the bell (T-401, T-403).
+            Route::get('tasks/{task}/comments', [CommentController::class, 'forTask'])->name('tasks.comments.index');
+            Route::post('tasks/{task}/comments', [CommentController::class, 'storeForTask'])->name('tasks.comments.store');
+            Route::get('projects/{project}/comments', [CommentController::class, 'forProject'])->name('projects.comments.index');
+            Route::post('projects/{project}/comments', [CommentController::class, 'storeForProject'])->name('projects.comments.store');
+            Route::patch('comments/{comment}', [CommentController::class, 'update'])->name('comments.update');
+            Route::delete('comments/{comment}', [CommentController::class, 'destroy'])->name('comments.destroy');
+            Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
+            Route::post('notifications/read', [NotificationController::class, 'readAll'])->name('notifications.read-all');
+            Route::post('notifications/{notification}/read', [NotificationController::class, 'read'])->whereUuid('notification')->name('notifications.read');
 
             Route::get('dashboard', DashboardController::class)->name('dashboard');
 
