@@ -13,6 +13,8 @@ return [
     'saved' => 'Company settings saved.',
     'member_updated' => 'Member updated.',
     'member_removed' => 'Member removed from the company.',
+    'member_deactivated' => ':name was deactivated and signed out. :tasks open tasks were handed over.',
+    'member_reactivated' => ':name can sign in to the company again.',
     'ownership_transferred' => 'Ownership transferred.',
     'invitation_sent' => 'Invitation sent to :email.',
 
@@ -23,11 +25,28 @@ return [
         'companies' => 'You can own up to :limit companies.',
     ],
 
+    'import' => [
+        'too_many' => 'A file can have up to :max people. Split it into smaller files.',
+        'empty' => 'The file has no rows to invite.',
+        'sent' => ':sent invitations sent.',
+        'sent_skipped' => ':sent invitations sent; :skipped rows skipped.',
+        'errors' => [
+            'email' => 'Not a valid email address.',
+            'duplicate' => 'This email is in the file twice.',
+            'member' => 'Already a member of the company.',
+            'role' => 'Unknown role. Use Admin, Manager, Member or Guest.',
+            'role_not_allowed' => 'You can’t give this role.',
+            'department' => 'No department with this name.',
+            'limit' => 'Over the company’s limit of :limit members.',
+        ],
+    ],
+
     'errors' => [
         'role_not_allowed' => 'You can’t give this role.',
         'already_member' => 'This person is already a member of the company.',
         'cannot_edit_member' => 'You can only change members whose role is below yours.',
         'last_owner' => 'A company needs at least one owner. Transfer ownership first.',
+        'hand_over' => 'Pick an active member, other than this person, to take their open tasks.',
         'cannot_transfer' => 'Ownership can only go from the owner to another active member.',
         'unknown_department' => 'This department doesn’t exist in the company.',
         'unknown_member' => 'This person isn’t a member of the company.',

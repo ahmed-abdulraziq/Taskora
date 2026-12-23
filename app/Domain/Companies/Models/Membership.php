@@ -19,6 +19,8 @@ use Illuminate\Support\Carbon;
  * @property int $user_id
  * @property CompanyRole $role
  * @property MemberStatus $status
+ * @property Carbon|null $deactivated_at
+ * @property int|null $deactivated_by
  * @property string|null $job_title
  * @property int|null $department_id
  * @property int|null $manager_id
@@ -48,6 +50,8 @@ class Membership extends Pivot
             'role' => CompanyRole::class,
             'status' => MemberStatus::class,
             'joined_at' => 'datetime',
+            'deactivated_at' => 'datetime',
+            'deactivated_by' => 'integer',
         ];
     }
 

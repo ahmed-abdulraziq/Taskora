@@ -6,6 +6,8 @@ return [
             'role_changed' => 'تغيير دور',
             'removed' => 'إزالة عضو',
             'left' => 'مغادرة الشركة',
+            'deactivated' => 'إيقاف عضو',
+            'reactivated' => 'إعادة تفعيل عضو',
         ],
         'company' => [
             'ownership_transferred' => 'نقل ملكية الشركة',
@@ -43,6 +45,8 @@ return [
             'role_changed' => ':member: من :from إلى :to',
             'removed' => ':member (:role)',
             'left' => ':member',
+            'deactivated' => ':member: :tasks مهام مفتوحة إلى :heir',
+            'reactivated' => ':member',
         ],
         'company' => [
             'ownership_transferred' => 'من :from إلى :to',

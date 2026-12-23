@@ -141,11 +141,18 @@ Route::prefix('{company}')
         Route::patch('members/{member}', [MemberController::class, 'update'])->name('members.update');
         Route::delete('members/{member}', [MemberController::class, 'destroy'])->name('members.destroy');
         Route::post('members/{member}/transfer-ownership', [MemberController::class, 'transfer'])->name('members.transfer');
+        Route::post('members/{member}/deactivate', [MemberController::class, 'deactivate'])->name('members.deactivate');
+        Route::post('members/{member}/reactivate', [MemberController::class, 'reactivate'])->name('members.reactivate');
 
         Route::post('invitations', [InvitationController::class, 'store'])
             ->middleware('throttle:invitations')
             ->name('invitations.store');
         Route::delete('invitations/{invitation}', [InvitationController::class, 'destroy'])->name('invitations.destroy');
+        // Bulk invite from a CSV (T-120): check the file, then send.
+        Route::post('invitations/import/preview', [InvitationController::class, 'preview'])
+            ->middleware('throttle:20,1')->name('invitations.import.preview');
+        Route::post('invitations/import', [InvitationController::class, 'import'])
+            ->middleware('throttle:5,1')->name('invitations.import');
 
         Route::get('departments', [DepartmentController::class, 'index'])->name('departments.index');
         Route::post('departments', [DepartmentController::class, 'store'])->name('departments.store');
