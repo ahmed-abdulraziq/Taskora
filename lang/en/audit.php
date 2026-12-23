@@ -6,6 +6,8 @@ return [
             'role_changed' => 'Changed a role',
             'removed' => 'Removed a member',
             'left' => 'Left the company',
+            'deactivated' => 'Deactivated a member',
+            'reactivated' => 'Reactivated a member',
         ],
         'company' => [
             'ownership_transferred' => 'Handed over the company',
@@ -43,6 +45,8 @@ return [
             'role_changed' => ':member: :from to :to',
             'removed' => ':member (:role)',
             'left' => ':member',
+            'deactivated' => ':member: :tasks open tasks to :heir',
+            'reactivated' => ':member',
         ],
         'company' => [
             'ownership_transferred' => 'From :from to :to',

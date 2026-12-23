@@ -361,7 +361,37 @@
         "makeOwner": "Make owner",
         "confirmTransfer": "Make {{name}} the owner? You will become an admin.",
         "name": "Name",
-        "actions": "Actions"
+        "actions": "Actions",
+        "reactivate": "Reactivate",
+        "status": {
+            "active": "Active",
+            "deactivated": "Deactivated"
+        },
+        "filters": {
+            "search": "Search by name, email or job title",
+            "allRoles": "All roles",
+            "allDepartments": "All departments",
+            "status": "Status",
+            "allStatuses": "Everyone",
+            "count": "{{shown}} of {{total}}"
+        },
+        "deactivate": {
+            "open": "Deactivate",
+            "title": "Deactivate {{name}}?",
+            "description": "They are signed out of every device at once and can't open the company until reactivated. Their hours, comments and files stay.",
+            "handOver": "Give their open tasks ({{n}}) to",
+            "nobody": "No one: just take them off",
+            "confirm": "Deactivate"
+        },
+        "import": {
+            "open": "Invite from a CSV file",
+            "title": "Invite people from a CSV file",
+            "description": "One person per line: email, then name, department and role (Admin, Manager, Member or Guest; Member if empty). The first line can name the columns. Check the rows, then send.",
+            "pick": "Choose a CSV file",
+            "another": "Choose another file",
+            "summary": "{{good}} ready, {{bad}} with a problem",
+            "send": "Send {{n}} invitations"
+        }
     },
     "departments": {
         "title": "Departments",

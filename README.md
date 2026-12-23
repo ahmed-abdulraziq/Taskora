@@ -122,6 +122,18 @@ onboarding (create a company or accept an invitation) when there is none.
   touch the Owner, a company keeps at least one Owner, no loops in the
   reporting line) live in the Actions.
 - **Invitations** are emailed, valid for 7 days, and stored as a hash.
+  **Invite from a CSV file** (email, name, department, role; English or
+  Arabic headers, comma or semicolon) shows every row first, with the
+  reason a row can't be sent (bad email, twice in the file, already a
+  member, unknown department or role, over the member limit); sending
+  checks the rows again.
+- **Deactivating** a member (Members page) signs them out of every device
+  and revokes their API tokens at once; a deactivated member gets a 404
+  in the company. Their open tasks go to the person the admin picks (or
+  no one); their hours, comments and files stay in reports. The last
+  Owner can't be deactivated. **Reactivate** lets them back in, seats
+  permitting. The page searches by name, email or job title and filters
+  by role, department and status.
 - **Usage limits** are in the `plan_limits` table (one "free" plan: members,
   projects, departments, storage, file size). A company can get higher
   limits through `companies.limit_overrides`. The number of companies one

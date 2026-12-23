@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Companies;
 
 use App\Domain\Companies\Actions\AcceptInvitation;
+use App\Domain\Companies\Actions\ImportInvitations;
 use App\Domain\Companies\Actions\InviteMember;
 use App\Domain\Companies\Enums\CompanyRole;
 use App\Domain\Companies\Models\Company;
@@ -38,6 +39,50 @@ class InvitationController extends Controller
         ]);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('companies.invitation_sent', ['email' => $data['email']])]);
+
+        return back();
+    }
+
+    /**
+     * Checks a CSV and flashes its rows, each with what's wrong, if anything.
+     */
+    public function preview(Request $request, Company $company, ImportInvitations $import, CurrentCompany $current): RedirectResponse
+    {
+        Gate::authorize('inviteMembers', $company);
+
+        $request->validate(['file' => ['required', 'file', 'max:1024', 'mimes:csv,txt']]);
+
+        $rows = $import->read($request->file('file'));
+
+        if ($rows === []) {
+            throw ValidationException::withMessages(['file' => __('companies.import.empty')]);
+        }
+
+        Inertia::flash('importPreview', $import->check($company, $current->membership() ?? abort(403), $rows));
+
+        return back();
+    }
+
+    /**
+     * Sends the rows that pass the check again.
+     */
+    public function import(Request $request, Company $company, ImportInvitations $import, CurrentCompany $current): RedirectResponse
+    {
+        Gate::authorize('inviteMembers', $company);
+
+        $data = $request->validate([
+            'rows' => ['required', 'array', 'max:'.ImportInvitations::MAX_ROWS],
+            'rows.*.email' => ['nullable', 'string', 'max:255'],
+            'rows.*.name' => ['nullable', 'string', 'max:255'],
+            'rows.*.department' => ['nullable', 'string', 'max:255'],
+            'rows.*.role' => ['nullable', 'string', 'max:50'],
+        ]);
+
+        /** @var list<array{email?: mixed, name?: mixed, department?: mixed, role?: mixed}> $rows */
+        $rows = array_values($data['rows']);
+        $result = $import->send($company, $current->membership() ?? abort(403), $rows);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __($result['skipped'] > 0 ? 'companies.import.sent_skipped' : 'companies.import.sent', $result)]);
 
         return back();
     }
