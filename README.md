@@ -336,6 +336,32 @@ that accepts any details (except the secret `wrong-secret`), for trying
 the screens locally without a Microsoft or Google account. Never set it
 in production.
 
+### GitHub (each company's own account)
+
+**Settings → Integrations → GitHub** links pull requests and commits to
+tasks. Each company connects its own GitHub; Taskora holds no GitHub
+account or token.
+
+1. An Owner or Admin clicks **Turn on GitHub**. Taskora makes a webhook
+   address for the company and a secret, shown once (**Make a new
+   secret** replaces it; the old one stops working at once).
+2. In GitHub, the company makes a **GitHub App** for its organization
+   (Settings → Developer settings → GitHub Apps), or a webhook on one
+   organization or repository, with that address and secret. The app
+   needs read-only **Contents**, **Pull requests** and **Metadata**, and
+   the **Push** and **Pull request** events; a webhook needs content type
+   `application/json`. Then it installs the app on its repositories.
+3. A pull request (title, description or branch) or a commit (message or
+   branch) that names a task, such as `WEB-12` or `feature/web-12-login`,
+   shows in the task drawer, for staff only, and in the task's activity.
+4. In a project's settings, **GitHub** picks the status a task moves to
+   when its pull request is merged (or none).
+
+Every delivery is checked against `X-Hub-Signature-256` with the
+company's secret, read once (by `X-GitHub-Delivery`), and refused while
+GitHub is paused or removed. Only the company's own projects are
+matched. Removing GitHub keeps the links already on tasks.
+
 ## Sprints, backlog, burndown and velocity
 
 Each project has a **Backlog** tab (`/acme/projects/WEB/backlog`).

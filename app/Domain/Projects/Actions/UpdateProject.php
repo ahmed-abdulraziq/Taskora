@@ -11,7 +11,7 @@ class UpdateProject
     public function __construct(private AssignProjectTeams $assignTeams) {}
 
     /**
-     * @param  array<string, mixed>  $data  Validated fields to change: name, key, description, icon, color, status, starts_on, due_on, team_ids, client_id, billable
+     * @param  array<string, mixed>  $data  Validated fields to change: name, key, description, icon, color, status, starts_on, due_on, team_ids, client_id, billable, github_merge_status_id
      */
     public function handle(Project $project, array $data): Project
     {
@@ -23,8 +23,18 @@ class UpdateProject
             $data['client_id'] = self::client($project->company_id, $data['client_id'], $project->client_id);
         }
 
+        // The status for merged pull requests (T-505): one of the project's own.
+        if (array_key_exists('github_merge_status_id', $data) && $data['github_merge_status_id'] !== null) {
+            $data['github_merge_status_id'] = (int) $data['github_merge_status_id'];
+
+            if (! $project->statuses()->whereKey($data['github_merge_status_id'])->exists()) {
+                throw ValidationException::withMessages(['github_merge_status_id' => __('integrations.github.merge_status')]);
+            }
+        }
+
         $project->fill(array_intersect_key($data, array_flip([
             'name', 'key', 'description', 'icon', 'color', 'status', 'starts_on', 'due_on', 'client_id', 'billable',
+            'github_merge_status_id',
         ])))->save();
 
         if (array_key_exists('team_ids', $data)) {

@@ -47,6 +47,7 @@ type Props = {
     teams: TeamSummary[];
     clients: { id: number; name: string }[];
     canManageClients: boolean;
+    githubConnected: boolean;
     canDelete: boolean;
 };
 
@@ -77,6 +78,7 @@ export default function ProjectSettings({
     teams,
     clients,
     canManageClients,
+    githubConnected,
     canDelete,
 }: Props) {
     const { t } = useTranslation();
@@ -126,6 +128,24 @@ export default function ProjectSettings({
             billable: data.billable,
         }));
         billing.patch(update.url(key), options);
+    };
+
+    // Where a task goes when its pull request is merged (T-505).
+    const github = useForm({
+        github_merge_status_id: project.github_merge_status_id
+            ? String(project.github_merge_status_id)
+            : '',
+    });
+
+    const saveGitHub = (event: FormEvent) => {
+        event.preventDefault();
+        github.transform((data) => ({
+            github_merge_status_id:
+                data.github_merge_status_id === ''
+                    ? null
+                    : Number(data.github_merge_status_id),
+        }));
+        github.patch(update.url(key), options);
     };
 
     const [newMember, setNewMember] = useState({ user_id: '', role: 'member' });
@@ -280,6 +300,55 @@ export default function ProjectSettings({
                         </div>
                     </form>
                 </Section>
+
+                {(githubConnected || project.github_merge_status_id) && (
+                    <Section
+                        title={t('github.settings.title')}
+                        description={t('github.settings.help')}
+                    >
+                        <form
+                            onSubmit={saveGitHub}
+                            className="flex flex-wrap items-end gap-3"
+                        >
+                            <div className="grid gap-2 sm:w-72">
+                                <Label htmlFor="github-merge-status">
+                                    {t('github.settings.mergeStatus')}
+                                </Label>
+                                <NativeSelect
+                                    id="github-merge-status"
+                                    value={github.data.github_merge_status_id}
+                                    onChange={(e) =>
+                                        github.setData(
+                                            'github_merge_status_id',
+                                            e.target.value,
+                                        )
+                                    }
+                                >
+                                    <option value="">
+                                        {t('github.settings.dontMove')}
+                                    </option>
+                                    {statuses.map((status) => (
+                                        <option
+                                            key={status.id}
+                                            value={status.id}
+                                        >
+                                            {status.name}
+                                        </option>
+                                    ))}
+                                </NativeSelect>
+                                <InputError
+                                    message={
+                                        github.errors.github_merge_status_id
+                                    }
+                                />
+                            </div>
+                            <Button type="submit" disabled={github.processing}>
+                                {github.processing && <Spinner />}
+                                {t('common.save')}
+                            </Button>
+                        </form>
+                    </Section>
+                )}
 
                 <Section
                     title={t('projects.sections.members')}

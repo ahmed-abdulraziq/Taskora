@@ -10,6 +10,7 @@ return [
     'services' => [
         'teams' => 'Microsoft Teams',
         'google_meet' => 'Google Meet',
+        'github' => 'GitHub',
     ],
 
     'vendors' => [
@@ -24,6 +25,17 @@ return [
         'secret_expires_on' => 'تاريخ انتهاء السر',
         'enabled' => 'التشغيل والإيقاف',
         'organizer_email' => 'حساب المنظِّم',
+        'hook_id' => 'عنوان الـ webhook',
+        'secret' => 'سر الـ webhook',
+    ],
+
+    'github' => [
+        'enabled' => 'تم تفعيل GitHub. الصق السر الظاهر بالأسفل في GitHub الآن، فلن يظهر مرة أخرى.',
+        'resumed' => 'أُعيد تشغيل GitHub.',
+        'rotated' => 'أُنشئ سر جديد. الصقه في GitHub الآن، فلن يظهر مرة أخرى، وقد توقّف السر القديم.',
+        'paused' => 'أُوقف GitHub مؤقتًا. يُرفض ما يرسله حتى تعيد تشغيله.',
+        'removed' => 'أُزيل GitHub. تبقى طلبات الدمج والـ commits المرتبطة بالمهام.',
+        'merge_status' => 'اختر إحدى حالات هذا المشروع.',
     ],
 
     'reasons' => [

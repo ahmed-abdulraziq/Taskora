@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Companies;
 use App\Domain\Companies\Enums\CompanyPermission;
 use App\Domain\Companies\Models\Company;
 use App\Domain\Companies\Support\CurrentCompany;
+use App\Domain\GitHub\Actions\ManageGitHubConnection;
 use App\Domain\Meetings\Actions\CheckMeetingConnections;
 use App\Domain\Meetings\Actions\ManageMeetingConnection;
 use App\Domain\Meetings\Enums\MeetingProvider;
@@ -47,6 +48,7 @@ class IntegrationController extends Controller
         return Inertia::render('companies/integrations', [
             'enabled' => $connections->enabled(),
             'services' => $services,
+            'github' => GitHubIntegrationController::present(app(ManageGitHubConnection::class)->find($company)),
         ]);
     }
 

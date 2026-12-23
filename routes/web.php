@@ -13,6 +13,7 @@ use App\Http\Controllers\Companies\AuditLogController;
 use App\Http\Controllers\Companies\CompanyController;
 use App\Http\Controllers\Companies\DashboardController;
 use App\Http\Controllers\Companies\DepartmentController;
+use App\Http\Controllers\Companies\GitHubIntegrationController;
 use App\Http\Controllers\Companies\IntegrationController;
 use App\Http\Controllers\Companies\InvitationController;
 use App\Http\Controllers\Companies\MemberController;
@@ -38,7 +39,9 @@ use App\Http\Controllers\Reports\ReportController;
 use App\Http\Controllers\Time\ApprovalController;
 use App\Http\Controllers\Time\TimeEntryController;
 use App\Http\Controllers\Time\TimeTrackerController;
+use App\Http\Controllers\Webhooks\GitHubWebhookController;
 use App\Http\Middleware\SetCurrentCompany;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Features;
 
@@ -85,6 +88,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->middleware('throttle:10,1')
         ->name('integrations.callback');
 });
+
+// Where each company's GitHub sends pushes and pull requests (T-505),
+// signed with the company's own secret instead of a session.
+Route::post('webhooks/github/{hook}', GitHubWebhookController::class)
+    ->where('hook', '[a-z0-9]{32}')
+    ->withoutMiddleware(PreventRequestForgery::class)
+    ->middleware('throttle:120,1')
+    ->name('webhooks.github');
 
 // File bytes, through a link signed for a few minutes after an access check.
 Route::get('files/blob/{version}', FileBlobController::class)
@@ -156,6 +167,12 @@ Route::prefix('{company}')
             ->middleware('throttle:10,1')->name('integrations.test');
         Route::post('integrations/{provider}/organizer', [IntegrationController::class, 'connect'])->whereIn('provider', MeetingProvider::onlineValues())->name('integrations.organizer.connect');
         Route::delete('integrations/{provider}/organizer', [IntegrationController::class, 'disconnect'])->whereIn('provider', MeetingProvider::onlineValues())->name('integrations.organizer.disconnect');
+
+        // Settings → Integrations → GitHub (T-505).
+        Route::post('integrations/github', [GitHubIntegrationController::class, 'enable'])->name('integrations.github.enable');
+        Route::post('integrations/github/secret', [GitHubIntegrationController::class, 'rotate'])->middleware('throttle:10,1')->name('integrations.github.rotate');
+        Route::post('integrations/github/pause', [GitHubIntegrationController::class, 'pause'])->name('integrations.github.pause');
+        Route::delete('integrations/github', [GitHubIntegrationController::class, 'destroy'])->name('integrations.github.destroy');
 
         Route::get('audit', [AuditLogController::class, 'index'])->name('audit.index');
         Route::get('audit/export', [AuditLogController::class, 'export'])->name('audit.export');

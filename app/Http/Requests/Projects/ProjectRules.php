@@ -39,6 +39,7 @@ class ProjectRules
             'team_ids.*' => ['integer'],
             'client_id' => ['nullable', 'integer'],
             'billable' => ['sometimes', 'boolean'],
+            'github_merge_status_id' => ['nullable', 'integer'],
         ];
     }
 

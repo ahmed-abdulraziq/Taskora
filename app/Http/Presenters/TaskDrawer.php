@@ -5,6 +5,7 @@ namespace App\Http\Presenters;
 use App\Domain\Collaboration\Queries\ActivityFeed;
 use App\Domain\Collaboration\Queries\CommentThread;
 use App\Domain\Files\Queries\TaskAttachments;
+use App\Domain\GitHub\Models\GitHubLink;
 use App\Domain\Projects\Models\Milestone;
 use App\Domain\Projects\Support\ProjectAccess;
 use App\Domain\Sprints\Enums\SprintStatus;
@@ -108,6 +109,15 @@ class TaskDrawer
                 'billable' => $project->billable,
             ],
             'canPostInternal' => ! $guest,
+            // Pull requests and commits that name the task (T-505), not for Guests.
+            'github' => $guest ? [] : array_values(GitHubLink::query()
+                ->where('task_id', $task->id)
+                ->orderByRaw("CASE WHEN kind = 'pull_request' THEN 0 ELSE 1 END")
+                ->orderByDesc('happened_at')
+                ->limit(20)
+                ->get()
+                ->map(fn (GitHubLink $link) => $link->present())
+                ->all()),
         ];
     }
 }

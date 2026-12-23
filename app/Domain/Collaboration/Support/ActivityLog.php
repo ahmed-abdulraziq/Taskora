@@ -44,7 +44,44 @@ class ActivityLog
 
     public const SPRINT = 'project.sprint';
 
+    public const GITHUB_LINKED = 'github.linked';
+
+    public const GITHUB_MERGED = 'github.merged';
+
+    /** What made the changes being logged, when it isn't a person: github. */
+    private ?string $via = null;
+
     public function __construct(private LiveUpdates $live) {}
+
+    /**
+     * Logs what the callback changes as done by a service, such as GitHub
+     * moving a task when its pull request is merged (T-505).
+     *
+     * @template T
+     *
+     * @param  callable(): T  $callback
+     * @return T
+     */
+    public function via(string $source, callable $callback): mixed
+    {
+        $previous = $this->via;
+        $this->via = $source;
+
+        try {
+            return $callback();
+        } finally {
+            $this->via = $previous;
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $properties
+     * @return array<string, mixed>
+     */
+    private function withSource(array $properties): array
+    {
+        return $this->via === null ? $properties : [...$properties, 'via' => $this->via];
+    }
 
     /**
      * @param  array<string, mixed>  $properties
@@ -56,9 +93,10 @@ class ActivityLog
             'project_id' => $task->project_id,
             // A deleted task's row is gone; its number and title stay below.
             'task_id' => $event === self::TASK_DELETED ? null : $task->id,
-            'user_id' => $userId ?? Auth::id(),
+            // A service's change is its own, whoever is signed in.
+            'user_id' => $this->via !== null ? $userId : ($userId ?? Auth::id()),
             'event' => $event,
-            'properties' => ['number' => $task->number, 'title' => $task->title, ...$properties],
+            'properties' => $this->withSource(['number' => $task->number, 'title' => $task->title, ...$properties]),
             'internal' => $internal,
         ]);
 
@@ -76,9 +114,9 @@ class ActivityLog
             'company_id' => $project->company_id,
             'project_id' => $project->id,
             'task_id' => null,
-            'user_id' => Auth::id(),
+            'user_id' => $this->via !== null ? null : Auth::id(),
             'event' => $event,
-            'properties' => $properties,
+            'properties' => $this->withSource($properties),
             'internal' => $internal,
         ]);
 

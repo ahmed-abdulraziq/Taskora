@@ -10,6 +10,7 @@ return [
     'services' => [
         'teams' => 'Microsoft Teams',
         'google_meet' => 'Google Meet',
+        'github' => 'GitHub',
     ],
 
     // Who runs each service's sign-in and console.
@@ -25,6 +26,17 @@ return [
         'secret_expires_on' => 'secret expiry',
         'enabled' => 'on/off',
         'organizer_email' => 'organizer account',
+        'hook_id' => 'webhook address',
+        'secret' => 'webhook secret',
+    ],
+
+    'github' => [
+        'enabled' => 'GitHub is on. Paste the secret below in GitHub now: it won\'t be shown again.',
+        'resumed' => 'GitHub is back on.',
+        'rotated' => 'New secret made. Paste it in GitHub now: it won\'t be shown again, and the old one stopped working.',
+        'paused' => 'GitHub is paused. What it sends is refused until you turn it back on.',
+        'removed' => 'GitHub was removed. Pull requests and commits already on tasks stay.',
+        'merge_status' => 'Pick one of this project\'s statuses.',
     ],
 
     'reasons' => [

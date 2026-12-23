@@ -63,6 +63,8 @@ export type Project = {
     client_id: number | null;
     client?: { id: number; name: string } | null;
     billable: boolean;
+    /** The status a task moves to when its pull request is merged (T-505). */
+    github_merge_status_id?: number | null;
     starts_on: string | null;
     due_on: string | null;
     progress: number;
@@ -144,8 +146,25 @@ export type TaskDrawerData =
               billable: boolean;
           } | null;
           canPostInternal: boolean;
+          /** Pull requests and commits that name the task (T-505). */
+          github: GitHubLinkItem[];
           attachments: FileItem[];
           comments: CommentItem[];
           activity: ActivityItem[];
           canComment: boolean;
       };
+
+/** A pull request or commit that names a task (T-505). */
+export type GitHubLinkItem = {
+    id: number;
+    kind: 'pull_request' | 'commit';
+    repository: string;
+    number: number | null;
+    sha: string | null;
+    title: string;
+    url: string;
+    author: string | null;
+    state: 'open' | 'draft' | 'closed' | 'merged' | 'pushed';
+    branch: string | null;
+    happened_at: string;
+};

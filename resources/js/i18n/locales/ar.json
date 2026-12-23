@@ -1285,7 +1285,10 @@
             "sprintCompletedMoved": "أكمل السبرنت «{{name}}» ونقل {{count}} مهام غير منتهية إلى «{{to}}»",
             "sprintCompletedMoved_one": "أكمل السبرنت «{{name}}» ونقل مهمة غير منتهية إلى «{{to}}»",
             "sprintCompletedBacklog": "أكمل السبرنت «{{name}}» وأعاد {{count}} مهام غير منتهية إلى قائمة الانتظار",
-            "sprintCompletedBacklog_one": "أكمل السبرنت «{{name}}» وأعاد مهمة غير منتهية إلى قائمة الانتظار"
+            "sprintCompletedBacklog_one": "أكمل السبرنت «{{name}}» وأعاد مهمة غير منتهية إلى قائمة الانتظار",
+            "githubPullRequest": "ربط طلب الدمج {{ref}}",
+            "githubCommit": "ربط الـ commit {{ref}}",
+            "githubMerged": "دمج طلب الدمج {{ref}}"
         },
         "notifications": {
             "title": "الإشعارات",
@@ -1605,6 +1608,37 @@
             "title": "طريقة إعداد تطبيق {{service}}",
             "copy": "نسخ",
             "copied": "نُسخ"
+        },
+        "github": {
+            "title": "GitHub",
+            "intro": "اربط طلبات الدمج والـ commits بالمهام: اذكر رقم المهمة في طلب الدمج أو رسالة الـ commit أو اسم الفرع، مثل WEB-12. تربط شركتك حساب GitHub الخاص بها.",
+            "states": {
+                "active": "يعمل",
+                "off": "موقوف مؤقتًا",
+                "not_set_up": "غير مُعد"
+            },
+            "turnOn": "تفعيل GitHub",
+            "webhookUrl": "عنوان الـ Webhook",
+            "secret": "سر الـ Webhook",
+            "secretOnce": "انسخ السر الآن والصقه في GitHub، فلن يظهر مرة أخرى.",
+            "secretHidden": "مخفي. إذا فقدته، أنشئ سرًّا جديدًا والصقه في GitHub.",
+            "lastDelivery": "آخر ما وصل: {{event}} من {{repository}}، {{when}}.",
+            "noDelivery": "لم يصل شيء من GitHub بعد.",
+            "newSecret": "إنشاء سر جديد",
+            "rotateConfirm": "إنشاء سر جديد؟ سيُرفض ما يرسله GitHub حتى تلصق السر الجديد هناك.",
+            "pause": "إيقاف مؤقت",
+            "resume": "إعادة التشغيل",
+            "remove": "إزالة",
+            "removeConfirm": "إزالة GitHub؟ تبقى طلبات الدمج والـ commits المرتبطة بالمهام، ويُرفض ما يرسله GitHub.",
+            "help": {
+                "title": "كيف تربط حساب GitHub الخاص بك",
+                "app": "في GitHub، افتح إعدادات مؤسستك ثم Developer settings ثم GitHub Apps ثم New GitHub App. ولربط مستودع واحد فقط، يمكنك بدلًا من ذلك إضافة webhook من إعدادات المستودع (Settings ثم Webhooks).",
+                "url": "في خانة Webhook URL الصق العنوان التالي. وإذا أضفت webhook بدلًا من تطبيق، فاختر نوع المحتوى التالي أيضًا:",
+                "secret": "في خانة Webhook secret الصق السر الذي عرضه Taskora.",
+                "permissions": "امنحه صلاحيات المستودع التالية للقراءة فقط، واشترك في هذه الأحداث:",
+                "install": "أنشئ التطبيق، ثم ثبّته على المستودعات التي تريد ربطها.",
+                "use": "اذكر رقم المهمة في عنوان طلب الدمج أو وصفه، أو في رسالة الـ commit، أو في اسم الفرع:"
+            }
         }
     },
     "clients": {
@@ -1627,6 +1661,24 @@
             "contactName": "مسؤول التواصل",
             "contactEmail": "بريد التواصل",
             "notes": "ملاحظات"
+        }
+    },
+    "github": {
+        "drawer": {
+            "title": "طلبات الدمج والـ commits"
+        },
+        "states": {
+            "open": "مفتوح",
+            "draft": "مسودة",
+            "closed": "مغلق",
+            "merged": "تم الدمج",
+            "pushed": "commit"
+        },
+        "settings": {
+            "title": "GitHub",
+            "help": "عند دمج طلب دمج يذكر مهمة، يمكن لـ GitHub نقل المهمة إلى إحدى حالات هذا المشروع.",
+            "mergeStatus": "عند دمج طلب الدمج، انقل المهمة إلى",
+            "dontMove": "لا تنقلها"
         }
     }
 }

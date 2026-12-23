@@ -15,6 +15,7 @@ import { useTranslation } from 'react-i18next';
 import { ActivityList } from '@/components/collaboration/activity-list';
 import { CommentThread } from '@/components/collaboration/comment-thread';
 import { TaskAttachments } from '@/components/files/task-attachments';
+import { TaskGitHubLinks } from '@/components/github/task-github-links';
 import { NativeSelect } from '@/components/native-select';
 import {
     BlockedBadge,
@@ -687,6 +688,8 @@ function DrawerBody({
                     attachments={data.attachments}
                     canEdit={canEdit}
                 />
+
+                <TaskGitHubLinks links={data.github} />
 
                 <TaskConversation data={data} onOpen={onOpen} />
 
