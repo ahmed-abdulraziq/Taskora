@@ -8,11 +8,15 @@ use App\Domain\Clients\Models\Client;
 use App\Domain\Collaboration\Models\Comment;
 use App\Domain\Companies\Enums\CompanyRole;
 use App\Domain\Companies\Enums\MemberStatus;
+use App\Domain\Erp\Models\Advance;
+use App\Domain\Erp\Models\AttendanceEntry;
 use App\Domain\Erp\Models\BillRate;
 use App\Domain\Erp\Models\CatalogItem;
 use App\Domain\Erp\Models\CostRate;
 use App\Domain\Erp\Models\ErpDocument;
 use App\Domain\Erp\Models\Expense;
+use App\Domain\Erp\Models\LeaveRequest;
+use App\Domain\Erp\Models\LeaveType;
 use App\Domain\Files\Models\AccessGrant;
 use App\Domain\Files\Models\AccessRequest;
 use App\Domain\Files\Models\File;
@@ -231,6 +235,46 @@ class Company extends Model
     public function expenses(): HasMany
     {
         return $this->hasMany(Expense::class);
+    }
+
+    /**
+     * Named for the {leaveType} route parameter (ERP).
+     *
+     * @return HasMany<LeaveType, $this>
+     */
+    public function leaveTypes(): HasMany
+    {
+        return $this->hasMany(LeaveType::class);
+    }
+
+    /**
+     * Named for the {leaveRequest} route parameter (ERP).
+     *
+     * @return HasMany<LeaveRequest, $this>
+     */
+    public function leaveRequests(): HasMany
+    {
+        return $this->hasMany(LeaveRequest::class);
+    }
+
+    /**
+     * Named for the {attendanceEntry} route parameter (ERP).
+     *
+     * @return HasMany<AttendanceEntry, $this>
+     */
+    public function attendanceEntries(): HasMany
+    {
+        return $this->hasMany(AttendanceEntry::class);
+    }
+
+    /**
+     * Named for the {advance} route parameter (ERP).
+     *
+     * @return HasMany<Advance, $this>
+     */
+    public function advances(): HasMany
+    {
+        return $this->hasMany(Advance::class);
     }
 
     /**

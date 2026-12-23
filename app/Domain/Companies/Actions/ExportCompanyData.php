@@ -33,6 +33,7 @@ class ExportCompanyData
         'meeting_action_items', 'comments', 'activities', 'audit_logs',
         'clients', 'erp_settings', 'erp_items', 'erp_bill_rates', 'erp_cost_rates', 'erp_documents', 'erp_document_lines',
         'erp_billed_entries', 'erp_payments', 'erp_expenses',
+        'erp_leave_types', 'erp_leave_allowances', 'erp_leave_requests', 'erp_leave_days', 'erp_attendance', 'erp_advances', 'erp_advance_repayments',
     ];
 
     /** Link tables: [their key, the company table it points at]. */
@@ -53,7 +54,7 @@ class ExportCompanyData
     /** Columns that hold a person's id, so people.json can name them. */
     private const PEOPLE = [
         'user_id', 'created_by', 'organizer_id', 'assignee_id', 'reviewed_by', 'lead_user_id',
-        'head_user_id', 'invited_by', 'manager_id', 'uploaded_by', 'running_user_id', 'issued_by',
+        'head_user_id', 'invited_by', 'manager_id', 'uploaded_by', 'running_user_id', 'issued_by', 'edited_by',
     ];
 
     /** @var array<int, true> */

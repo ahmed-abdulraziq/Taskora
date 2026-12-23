@@ -37,6 +37,7 @@ type Props = {
     weekStartsOn: number;
     workWeek: number[];
     holidays: Record<string, string>;
+    leave: Record<string, string[]>;
     workHours: WorkHours;
     filters: { project: number | null; mine: boolean };
     feed: CalendarFeed;
@@ -59,6 +60,7 @@ export default function CalendarPage({
     weekStartsOn,
     workWeek,
     holidays,
+    leave,
     filters,
     feed,
     editableProjectIds,
@@ -230,6 +232,7 @@ export default function CalendarPage({
                     weekStartsOn={weekStartsOn}
                     workWeek={workWeek}
                     holidays={holidays}
+                    leave={leave}
                     timezone={meetingForm.timezone}
                     feed={feed}
                     tall={view === 'week'}

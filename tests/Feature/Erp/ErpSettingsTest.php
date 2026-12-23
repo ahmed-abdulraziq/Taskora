@@ -36,8 +36,8 @@ it('is off until an Owner or Admin turns it on, and keeps everything when turned
     expect(CatalogItem::query()->count())->toBe(1)
         ->and(ErpSettings::query()->count())->toBe(1)
         ->and(AuditLog::query()->orderBy('id')->pluck('action')->all())->toBe(['erp.enabled', 'erp.disabled', 'erp.enabled'])
-        // The ready role is added once, not each time.
-        ->and(CustomRole::query()->count())->toBe(1);
+        // The ready roles (accountant and HR) are added once, not each time.
+        ->and(CustomRole::query()->count())->toBe(2);
 });
 
 it('starts with the country’s currency and tax rate', function (string $country, string $currency, string $rate) {
@@ -82,7 +82,7 @@ it('shows each role its own part', function () {
 it('gives the ready accountant role the whole ERP', function () {
     [$owner, $company] = erpCompany();
     [$user] = memberOf($company, CompanyRole::Member);
-    $role = CustomRole::withoutGlobalScopes()->where('company_id', $company->id)->firstOrFail();
+    $role = CustomRole::withoutGlobalScopes()->where('company_id', $company->id)->oldest('id')->firstOrFail();
     $member = $company->memberships()->where('user_id', $user->id)->firstOrFail();
 
     $this->actingAs($owner)->patch(route('members.update', [$company, $member]), ['role' => 'member', 'custom_role_id' => $role->id])->assertSessionHasNoErrors();
@@ -97,7 +97,7 @@ it('stops an Admin from giving anyone what they can’t see themselves', functio
     [$owner, $company] = erpCompany();
     [$admin] = memberOf($company, CompanyRole::Admin);
     [$user] = memberOf($company, CompanyRole::Member);
-    $role = CustomRole::withoutGlobalScopes()->where('company_id', $company->id)->firstOrFail();
+    $role = CustomRole::withoutGlobalScopes()->where('company_id', $company->id)->oldest('id')->firstOrFail();
     $member = $company->memberships()->where('user_id', $user->id)->firstOrFail();
 
     $this->actingAs($admin)->patch(route('members.update', [$company, $member]), ['role' => 'member', 'custom_role_id' => $role->id])->assertSessionHasErrors('role');

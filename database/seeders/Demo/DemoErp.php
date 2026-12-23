@@ -24,7 +24,8 @@ use Carbon\CarbonImmutable;
 /**
  * The ERP side of a demo company: its registered details, catalogue and
  * rates, quotes in every state, statements made from its own approved
- * hours with what was paid on them, and expenses.
+ * hours with what was paid on them, expenses, and its people's leave,
+ * attendance and advances.
  */
 class DemoErp
 {
@@ -44,6 +45,7 @@ class DemoErp
         private UnbilledWork $work,
         private RecordPayment $pay,
         private ManageExpense $expenses,
+        private DemoPeople $staff,
     ) {}
 
     /**
@@ -60,10 +62,12 @@ class DemoErp
         $clients = Client::query()->whereNull('archived_at')->orderBy('id')->get()->all();
 
         $this->settings($clients);
-        $this->prices(array_filter($people, fn (User $user) => $roles[$user->id] !== CompanyRole::Guest));
+        $staff = array_values(array_filter($people, fn (User $user) => $roles[$user->id] !== CompanyRole::Guest));
+        $this->prices($staff);
         $this->spend();
         $this->quotes($clients);
         $this->statements($clients);
+        $this->staff->build($company, $owner, $staff);
     }
 
     private function text(string $ar, string $en): string

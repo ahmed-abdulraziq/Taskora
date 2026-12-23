@@ -49,4 +49,6 @@ enum CompanyPermission: string
     case ErpExpenses = 'erp.expenses';
     // Profit, and what an hour of each person costs the company.
     case ErpFinance = 'erp.finance';
+    // Everyone's leave, attendance and advances, and how each works.
+    case ErpPeople = 'erp.people';
 }

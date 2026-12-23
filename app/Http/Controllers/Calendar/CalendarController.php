@@ -5,6 +5,9 @@ namespace App\Http\Controllers\Calendar;
 use App\Domain\Calendar\Queries\CalendarFeed;
 use App\Domain\Calendar\Support\WorkHours;
 use App\Domain\Companies\Models\Company;
+use App\Domain\Companies\Support\CurrentCompany;
+use App\Domain\Erp\Support\Erp;
+use App\Domain\Erp\Support\LeaveDays;
 use App\Domain\Meetings\Queries\MeetingFormOptions;
 use App\Domain\Projects\Models\Project;
 use App\Domain\Projects\Support\ProjectAccess;
@@ -33,6 +36,9 @@ class CalendarController extends Controller
         ProjectAccess $access,
         WorkHours $hours,
         TaskDrawer $drawer,
+        Erp $erp,
+        LeaveDays $leave,
+        CurrentCompany $current,
     ): Response {
         $user = $request->user();
         $filters = $request->validate([
@@ -62,6 +68,10 @@ class CalendarController extends Controller
             'weekStartsOn' => (int) $company->week_starts_on,
             'workWeek' => $company->work_week ?: CompanyCalendar::DEFAULT_WORK_WEEK,
             'holidays' => (object) $calendar->holidays($from, $to),
+            // Who's away, for the company's own people while its ERP is on.
+            'leave' => (object) ($erp->visibleTo($current->membership()) && $erp->enabled($company)
+                ? $leave->names($from->toDateString(), $to->toDateString(), $mine ? $user->id : null)
+                : []),
             'workHours' => $hours->for($company),
             'filters' => ['project' => $project?->id, 'mine' => $mine],
             'feed' => fn () => $feed->between($user, $form['timezone'], $from->toDateString(), $to->toDateString(), $project, $mine),

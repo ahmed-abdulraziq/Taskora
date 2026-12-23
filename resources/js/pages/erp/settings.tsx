@@ -1,5 +1,13 @@
 import { Head, router, useForm } from '@inertiajs/react';
-import { Clock, FileText, Landmark, Receipt, TrendingUp } from 'lucide-react';
+import {
+    Clock,
+    FileText,
+    HandCoins,
+    Landmark,
+    Receipt,
+    TreePalm,
+    TrendingUp,
+} from 'lucide-react';
 import type { FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ErpPage, Field, Panel } from '@/components/erp/bits';
@@ -43,6 +51,8 @@ function Intro() {
         ['statements', Clock],
         ['expenses', Receipt],
         ['profit', TrendingUp],
+        ['leave', TreePalm],
+        ['advances', HandCoins],
     ] as const;
 
     return (

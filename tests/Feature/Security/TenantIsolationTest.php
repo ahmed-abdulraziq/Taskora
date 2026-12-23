@@ -16,11 +16,15 @@ use App\Domain\Companies\Models\Invitation;
 use App\Domain\Companies\Models\JoinRequest;
 use App\Domain\Companies\Models\Team;
 use App\Domain\Erp\Actions\ManageErp;
+use App\Domain\Erp\Models\Advance;
+use App\Domain\Erp\Models\AttendanceEntry;
 use App\Domain\Erp\Models\BillRate;
 use App\Domain\Erp\Models\CatalogItem;
 use App\Domain\Erp\Models\CostRate;
 use App\Domain\Erp\Models\ErpDocument;
 use App\Domain\Erp\Models\Expense;
+use App\Domain\Erp\Models\LeaveRequest;
+use App\Domain\Erp\Models\LeaveType;
 use App\Domain\Files\Models\AccessGrant;
 use App\Domain\Files\Models\AccessRequest;
 use App\Domain\Files\Models\Folder;
@@ -189,6 +193,12 @@ function isolationFixture(Company $company, User $owner, string $key): array
         $costRate = CostRate::query()->create(['user_id' => $owner->id, 'hourly_cost' => '50', 'effective_from' => '2027-01-01']);
         $expense = Expense::query()->create(['user_id' => $owner->id, 'category' => 'other', 'currency' => 'SAR', 'amount' => '10', 'spent_on' => '2027-01-05', 'status' => 'submitted']);
 
+        $leaveType = LeaveType::query()->create(['name' => 'Leave '.$key]);
+        $leaveRequest = LeaveRequest::query()->create(['user_id' => $owner->id, 'leave_type_id' => $leaveType->id, 'starts_on' => '2027-01-05', 'ends_on' => '2027-01-05', 'part' => 'full', 'halves' => 2, 'status' => 'submitted']);
+        $attendanceEntry = AttendanceEntry::query()->create(['user_id' => $owner->id, 'day' => '2027-01-05', 'in_at' => '2027-01-05 08:00', 'out_at' => '2027-01-05 16:00']);
+        $advance = Advance::query()->create(['user_id' => $owner->id, 'currency' => 'SAR', 'amount' => '10', 'installments' => 1, 'first_due_on' => '2027-02-01', 'status' => 'paid']);
+        $repayment = $advance->repayments()->create(['company_id' => $company->id, 'amount' => '5', 'repaid_on' => '2027-02-01', 'method' => 'cash']);
+
         $export = (string) Str::uuid();
         Storage::disk('local')->put('exports/'.$company->id.'/'.$export.'.zip', 'zip');
         $report = Str::uuid().'.pdf';
@@ -237,6 +247,11 @@ function isolationFixture(Company $company, User $owner, string $key): array
             'billRate' => $billRate->id,
             'costRate' => $costRate->id,
             'expense' => $expense->id,
+            'leaveType' => $leaveType->id,
+            'leaveRequest' => $leaveRequest->id,
+            'attendanceEntry' => $attendanceEntry->id,
+            'advance' => $advance->id,
+            'repayment' => $repayment->id,
             'notification' => (string) $notification->getKey(),
         ];
     });

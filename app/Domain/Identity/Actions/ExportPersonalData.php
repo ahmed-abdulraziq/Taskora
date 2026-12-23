@@ -15,7 +15,7 @@ use ZipArchive;
 /**
  * Packs what Taskora holds about one person into a ZIP (T-603): their
  * profile and sign-in methods, the companies they're in, and what they did
- * there (time, timesheets, tasks, comments, meetings, messages, uploads),
+ * there (time, timesheets, leave, attendance, advances, tasks, comments, meetings, messages, uploads),
  * each as JSON and as CSV.
  *
  * The files themselves belong to their companies and come with the
@@ -136,6 +136,31 @@ class ExportPersonalData
                 ->orderBy('x.week_start')
                 ->select(['companies.name as company', 'x.week_start', 'x.status', DB::raw('round(x.total_seconds / 3600.0, 2) as hours'), 'x.submitted_at', 'x.reviewed_at', 'x.review_note']),
 
+            'leave' => DB::table('erp_leave_requests as x')
+                ->join('companies', 'companies.id', '=', 'x.company_id')
+                ->join('erp_leave_types', 'erp_leave_types.id', '=', 'x.leave_type_id')
+                ->where('x.user_id', $user->id)
+                ->orderBy('x.starts_on')->orderBy('x.id')
+                ->select([
+                    'companies.name as company', 'erp_leave_types.name as type', 'x.starts_on', 'x.ends_on', 'x.part', DB::raw('x.halves / 2.0 as days'),
+                    'x.reason', 'x.status', 'x.reviewed_at', 'x.review_note', 'x.created_at',
+                ]),
+
+            'attendance' => DB::table('erp_attendance as x')
+                ->join('companies', 'companies.id', '=', 'x.company_id')
+                ->where('x.user_id', $user->id)
+                ->orderBy('x.in_at')
+                ->select(['companies.name as company', 'x.day', 'x.in_at', 'x.out_at', 'x.note']),
+
+            'advances' => DB::table('erp_advances as x')
+                ->join('companies', 'companies.id', '=', 'x.company_id')
+                ->where('x.user_id', $user->id)
+                ->orderBy('x.id')
+                ->select([
+                    'companies.name as company', 'x.amount', 'x.currency', 'x.installments', 'x.first_due_on', 'x.reason', 'x.status',
+                    'x.reviewed_at', 'x.review_note', 'x.paid_on', 'x.repaid_total', 'x.created_at',
+                ]),
+
             'tasks' => DB::table('tasks')
                 ->join('companies', 'companies.id', '=', 'tasks.company_id')
                 ->join('projects', 'projects.id', '=', 'tasks.project_id')
@@ -249,6 +274,9 @@ class ExportPersonalData
             'companies             The companies you are in, with your role there.',
             'time_entries          Every time entry you logged.',
             'timesheets            Your weekly timesheets and their reviews.',
+            'leave                 Leave you asked for.',
+            'attendance            When you came in and left.',
+            'advances              Salary advances and what you paid back.',
             'tasks                 Tasks assigned to you or created by you.',
             'comments              Comments you wrote on tasks.',
             'meetings              Meetings you organized or were invited to.',

@@ -8,6 +8,7 @@ use App\Domain\Companies\Models\Company;
 use App\Domain\Companies\Models\Department;
 use App\Domain\Companies\Models\Membership;
 use App\Domain\Companies\Support\CurrentCompany;
+use App\Domain\Erp\Support\LeaveDays;
 use App\Domain\Projects\Models\Project;
 use App\Domain\Reports\Support\Capacity;
 use App\Domain\Reports\Support\ReportAudience;
@@ -43,6 +44,7 @@ class CompanyReport
         private Capacity $capacity,
         private Workload $workload,
         private CurrentCompany $current,
+        private LeaveDays $leave,
     ) {}
 
     /**
@@ -155,6 +157,9 @@ class CompanyReport
         $ids = array_values($memberships->pluck('user_id')->map(fn ($id) => (int) $id)->all());
         $hours = $this->hours('user_id', $filters, $ids, null);
         $load = $this->workload->forUsers($ids);
+        // Approved leave isn't time they had for work.
+        $away = $this->leave->awayHalves($filters['from'], $filters['to'], $ids);
+        $halfDay = intdiv($this->capacity->daySeconds($company), 2);
 
         $done = $ids === [] ? collect() : DB::table('task_user')
             ->join('tasks', 'tasks.id', '=', 'task_user.task_id')
@@ -169,9 +174,9 @@ class CompanyReport
             ->selectRaw('COUNT(*) as done')
             ->pluck('done', 'user_id');
 
-        return array_values($memberships->map(function (Membership $m) use ($company, $filters, $hours, $load, $done) {
+        return array_values($memberships->map(function (Membership $m) use ($company, $filters, $hours, $load, $done, $away, $halfDay) {
             $seconds = (int) ($hours[$m->user_id]['seconds'] ?? 0);
-            $capacity = $this->capacity->forPerson($company, $filters['from'], $filters['to'], $m->joined_at ?? $m->created_at);
+            $capacity = max(0, $this->capacity->forPerson($company, $filters['from'], $filters['to'], $m->joined_at ?? $m->created_at) - ($away[$m->user_id] ?? 0) * $halfDay);
 
             return [
                 'user' => ['id' => $m->user->id, 'name' => $m->user->name, 'avatar_url' => $m->user->avatar_url],

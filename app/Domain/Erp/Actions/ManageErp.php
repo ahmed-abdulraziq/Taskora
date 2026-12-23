@@ -6,12 +6,15 @@ use App\Domain\Companies\Enums\CompanyPermission;
 use App\Domain\Companies\Models\AuditLog;
 use App\Domain\Companies\Models\Company;
 use App\Domain\Companies\Models\CustomRole;
+use App\Domain\Erp\Models\Advance;
 use App\Domain\Erp\Models\ErpDocument;
 use App\Domain\Erp\Models\ErpSettings;
 use App\Domain\Erp\Models\Expense;
 use App\Domain\Erp\Support\Erp;
 use App\Domain\Erp\Support\LegalDetails;
+use App\Domain\Erp\Support\PeopleDefaults;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -39,10 +42,16 @@ class ManageErp
 
             $first = ! $settings->exists;
             $settings->enabled_at = now()->toImmutable();
+
+            if ($first) {
+                $settings->attendance_from = CarbonImmutable::now($company->timezone)->startOfDay();
+            }
+
             $settings->save();
 
             if ($first) {
                 $this->addAccountantRole($company, $actor);
+                PeopleDefaults::add($company->id, (string) $company->country, $company->locale);
             }
 
             AuditLog::record($actor, 'erp.enabled');
@@ -96,7 +105,8 @@ class ManageErp
     public function hasAmounts(Company $company): bool
     {
         return ErpDocument::query()->where('company_id', $company->id)->exists()
-            || Expense::query()->where('company_id', $company->id)->exists();
+            || Expense::query()->where('company_id', $company->id)->exists()
+            || Advance::query()->where('company_id', $company->id)->exists();
     }
 
     /**

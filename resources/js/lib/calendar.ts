@@ -77,7 +77,12 @@ export function timeOf(minutes: number): string {
     return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 }
 
+/** Another Arabic, such as one with Latin digits, stays as it is. */
 function intlLocale(locale: string): string {
+    if (locale.startsWith('ar-')) {
+        return locale;
+    }
+
     return locale === 'ar' ? 'ar-EG' : 'en-GB';
 }
 
