@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Companies;
 use App\Domain\Calendar\Support\WorkHours;
 use App\Domain\Companies\Actions\CreateCompany;
 use App\Domain\Companies\Actions\DeleteCompany;
+use App\Domain\Companies\Actions\JoinByDomain;
 use App\Domain\Companies\Actions\UpdateCompany;
 use App\Domain\Companies\Jobs\ExportCompany;
 use App\Domain\Companies\Models\AuditLog;
@@ -29,7 +30,7 @@ class CompanyController extends Controller
     /**
      * The page to register a company, or accept a pending invitation.
      */
-    public function create(Request $request, UsageLimits $limits): Response
+    public function create(Request $request, UsageLimits $limits, JoinByDomain $join): Response
     {
         $user = $request->user();
 
@@ -49,6 +50,15 @@ class CompanyController extends Controller
             'invitations' => $invitations,
             'timezones' => \DateTimeZone::listIdentifiers(),
             'hasCompanies' => $user->companies()->exists(),
+            // Companies that let the user's email domain in (T-119).
+            'domainCompanies' => $join->companiesFor($user)
+                ->reject(fn (Company $company) => $company->activeMembershipFor($user) !== null)
+                ->map(fn (Company $company) => [
+                    ...$company->only(['name', 'slug', 'logo_url']),
+                    'policy' => $company->join_policy,
+                    'requested' => $join->hasAsked($user, $company),
+                ])
+                ->values(),
         ]);
     }
 

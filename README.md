@@ -134,6 +134,25 @@ onboarding (create a company or accept an invitation) when there is none.
   Owner can't be deactivated. **Reactivate** lets them back in, seats
   permitting. The page searches by name, email or job title and filters
   by role, department and status.
+- **Verified domain** (Company → Security and sign-in). The company adds a
+  DNS TXT record `taskora-verification=<token>` to its email domain and
+  clicks Check. Domains anyone can sign up on (gmail.com, outlook.com and
+  the rest of `taskora.domains.public`) are refused, and a domain verified
+  by one company can't be verified by another. Then people who verify an
+  email on that domain (by the email link, or by signing in with Google
+  or Microsoft) either **join as Members** by themselves or **ask to
+  join**: Owners and Admins get an email and approve or reject on the
+  Members page. People who signed up earlier see the company on the
+  onboarding page.
+- **Required sign-in** (same page). A company can require its Google or
+  Microsoft account for everyone (guests from outside the domain are
+  spared), and/or two-factor for everyone who signs in with a password.
+  Members who signed in another way see a page that explains what to do
+  at their next visit; the API answers 403 with `sso_required` or
+  `two_factor_required`. The admin turning a rule on must have linked
+  that provider, or have two-factor on, so nobody locks themselves out.
+  If the provider's keys are removed from Taskora, the rule stops
+  applying instead of locking everyone out.
 - **Usage limits** are in the `plan_limits` table (one "free" plan: members,
   projects, departments, storage, file size). A company can get higher
   limits through `companies.limit_overrides`. The number of companies one

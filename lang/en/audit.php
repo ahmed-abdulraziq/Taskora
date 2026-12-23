@@ -8,10 +8,15 @@ return [
             'left' => 'Left the company',
             'deactivated' => 'Deactivated a member',
             'reactivated' => 'Reactivated a member',
+            'joined' => 'Joined by the company’s domain',
+            'join_approved' => 'Approved a request to join',
+            'join_rejected' => 'Turned down a request to join',
         ],
         'company' => [
             'ownership_transferred' => 'Handed over the company',
             'exported' => 'Exported the company’s data',
+            'domain_verified' => 'Verified the company’s domain',
+            'sign_in_rules' => 'Changed joining and sign-in rules',
         ],
         'project' => [
             'deleted' => 'Deleted a project',
@@ -47,9 +52,14 @@ return [
             'left' => ':member',
             'deactivated' => ':member: :tasks open tasks to :heir',
             'reactivated' => ':member',
+            'joined' => ':member',
+            'join_approved' => ':member',
+            'join_rejected' => ':member',
         ],
         'company' => [
             'ownership_transferred' => 'From :from to :to',
+            'domain_verified' => ':domain',
+            'sign_in_rules' => 'Joining: :join. Sign-in: :sso. Two-factor: :state',
         ],
         'project' => [
             'deleted' => ':name (:key)',

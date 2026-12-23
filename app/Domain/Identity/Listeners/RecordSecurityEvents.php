@@ -4,6 +4,7 @@ namespace App\Domain\Identity\Listeners;
 
 use App\Domain\Identity\Enums\SecurityEventType;
 use App\Domain\Identity\Models\SecurityEvent;
+use App\Domain\Identity\Support\SignInMethod;
 use App\Models\User;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Lockout;
@@ -51,6 +52,11 @@ class RecordSecurityEvents
         $remembered = $guard instanceof SessionGuard && $guard->viaRemember();
 
         SecurityEvent::record(SecurityEventType::SignedIn, $event->user, $remembered ? ['remembered' => true] : []);
+
+        // Which way they came in, for companies that require one (T-121).
+        if ($event->guard === 'web') {
+            SignInMethod::signedIn(request(), $event->user, $remembered);
+        }
     }
 
     public function failed(Failed $event): void

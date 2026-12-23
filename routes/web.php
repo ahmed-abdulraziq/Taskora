@@ -11,12 +11,16 @@ use App\Http\Controllers\Collaboration\CommentController;
 use App\Http\Controllers\Collaboration\NotificationController;
 use App\Http\Controllers\Companies\AuditLogController;
 use App\Http\Controllers\Companies\CompanyController;
+use App\Http\Controllers\Companies\CompanySecurityController;
 use App\Http\Controllers\Companies\DashboardController;
 use App\Http\Controllers\Companies\DepartmentController;
+use App\Http\Controllers\Companies\DomainJoinController;
 use App\Http\Controllers\Companies\GitHubIntegrationController;
 use App\Http\Controllers\Companies\IntegrationController;
 use App\Http\Controllers\Companies\InvitationController;
+use App\Http\Controllers\Companies\JoinRequestController;
 use App\Http\Controllers\Companies\MemberController;
+use App\Http\Controllers\Companies\SignInRulesController;
 use App\Http\Controllers\Companies\TeamController;
 use App\Http\Controllers\Files\FileAccessController;
 use App\Http\Controllers\Files\FileAdminController;
@@ -40,6 +44,7 @@ use App\Http\Controllers\Time\ApprovalController;
 use App\Http\Controllers\Time\TimeEntryController;
 use App\Http\Controllers\Time\TimeTrackerController;
 use App\Http\Controllers\Webhooks\GitHubWebhookController;
+use App\Http\Middleware\EnforceSignInRules;
 use App\Http\Middleware\SetCurrentCompany;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\Route;
@@ -72,6 +77,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('companies', [CompanyController::class, 'store'])
         ->middleware('throttle:companies')
         ->name('companies.store');
+
+    // Joining a company by the verified email domain (T-119). Not under
+    // {company}: the person isn't a member yet.
+    Route::post('companies/{joinable:slug}/join', [DomainJoinController::class, 'store'])
+        ->middleware('throttle:10,1')
+        ->name('companies.join');
 
     Route::post('invitations/{token}/accept', [InvitationController::class, 'accept'])
         ->middleware('throttle:10,1')
@@ -132,9 +143,14 @@ require __DIR__.'/settings.php';
 
 Route::prefix('{company}')
     ->where(['company' => CompanySlug::PATTERN])
-    ->middleware(['auth', 'verified', SetCurrentCompany::class])
+    ->middleware(['auth', 'verified', SetCurrentCompany::class, EnforceSignInRules::class])
     ->scopeBindings()
     ->group(function () {
+        // When the company requires a sign-in the session hasn't done (T-121).
+        Route::get('sign-in-required', [SignInRulesController::class, 'show'])->name('company.sign-in-rules');
+        Route::post('sign-in-required/provider', [SignInRulesController::class, 'provider'])
+            ->middleware('throttle:10,1')->name('company.sign-in-rules.provider');
+
         Route::get('dashboard', [DashboardController::class, 'show'])->name('company.dashboard');
 
         Route::get('members', [MemberController::class, 'index'])->name('members.index');
@@ -143,6 +159,8 @@ Route::prefix('{company}')
         Route::post('members/{member}/transfer-ownership', [MemberController::class, 'transfer'])->name('members.transfer');
         Route::post('members/{member}/deactivate', [MemberController::class, 'deactivate'])->name('members.deactivate');
         Route::post('members/{member}/reactivate', [MemberController::class, 'reactivate'])->name('members.reactivate');
+        Route::post('join-requests/{joinRequest}/approve', [JoinRequestController::class, 'approve'])->name('join-requests.approve');
+        Route::post('join-requests/{joinRequest}/reject', [JoinRequestController::class, 'reject'])->name('join-requests.reject');
 
         Route::post('invitations', [InvitationController::class, 'store'])
             ->middleware('throttle:invitations')
@@ -160,6 +178,11 @@ Route::prefix('{company}')
         Route::delete('departments/{department}', [DepartmentController::class, 'destroy'])->name('departments.destroy');
 
         Route::get('company', [CompanyController::class, 'edit'])->name('company.edit');
+        // Settings → Security: domain, joining, required sign-in (T-119, T-121).
+        Route::get('company/security', [CompanySecurityController::class, 'edit'])->name('company.security.edit');
+        Route::put('company/security', [CompanySecurityController::class, 'update'])->name('company.security.update');
+        Route::post('company/security/verify', [CompanySecurityController::class, 'verify'])
+            ->middleware('throttle:10,1')->name('company.security.verify');
         Route::post('company', [CompanyController::class, 'update'])->name('company.update');
         Route::delete('company', [CompanyController::class, 'destroy'])->middleware('throttle:6,1')->name('company.destroy');
         Route::post('company/export', [CompanyController::class, 'export'])->middleware('throttle:3,60')->name('company.export');

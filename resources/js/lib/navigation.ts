@@ -12,6 +12,7 @@ import {
     PlugZap,
     ScrollText,
     Settings,
+    ShieldCheck,
     Timer,
     UserCog,
     Users,
@@ -27,6 +28,7 @@ import {
     dashboard as companyDashboard,
     edit as companySettings,
 } from '@/routes/company';
+import { edit as companySecurity } from '@/routes/company/security';
 import { index as departments } from '@/routes/departments';
 import { index as files } from '@/routes/files';
 import { index as integrations } from '@/routes/integrations';
@@ -126,6 +128,12 @@ export function companyNavItems(company: CurrentCompany | null): NavItem[] {
             title: 'nav.companySettings',
             href: companySettings(),
             icon: Building2,
+            permission: 'company.update',
+        },
+        {
+            title: 'nav.security',
+            href: companySecurity(),
+            icon: ShieldCheck,
             permission: 'company.update',
         },
         {

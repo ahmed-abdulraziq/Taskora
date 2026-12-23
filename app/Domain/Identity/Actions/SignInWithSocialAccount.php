@@ -6,6 +6,7 @@ use App\Domain\Identity\Data\SocialProfile;
 use App\Domain\Identity\Exceptions\SocialSignInException;
 use App\Domain\Identity\Models\SocialAccount;
 use App\Models\User;
+use Illuminate\Auth\Events\Verified;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -52,18 +53,26 @@ class SignInWithSocialAccount
                 throw new SocialSignInException('link_required', $profile->provider->label());
             }
 
-            return DB::transaction(function () use ($existing, $profile) {
+            $verified = ! $existing->hasVerifiedEmail();
+
+            DB::transaction(function () use ($existing, $profile) {
                 if (! $existing->hasVerifiedEmail()) {
                     $existing->markEmailAsVerified();
                 }
 
                 $this->link($existing, $profile);
-
-                return $existing;
             });
+
+            // The provider just proved the email: companies that let its
+            // domain in can take them now (T-119).
+            if ($verified) {
+                event(new Verified($existing));
+            }
+
+            return $existing;
         }
 
-        return DB::transaction(function () use ($profile, $trusted) {
+        $user = DB::transaction(function () use ($profile, $trusted) {
             $user = new User;
             $user->forceFill([
                 'name' => $profile->name ?: Str::before((string) $profile->email, '@'),
@@ -77,6 +86,12 @@ class SignInWithSocialAccount
 
             return $user;
         });
+
+        if ($trusted) {
+            event(new Verified($user));
+        }
+
+        return $user;
     }
 
     private function link(User $user, SocialProfile $profile): void

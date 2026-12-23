@@ -8,10 +8,15 @@ return [
             'left' => 'مغادرة الشركة',
             'deactivated' => 'إيقاف عضو',
             'reactivated' => 'إعادة تفعيل عضو',
+            'joined' => 'انضمام عبر دومين الشركة',
+            'join_approved' => 'قبول طلب انضمام',
+            'join_rejected' => 'رفض طلب انضمام',
         ],
         'company' => [
             'ownership_transferred' => 'نقل ملكية الشركة',
             'exported' => 'تصدير بيانات الشركة',
+            'domain_verified' => 'توثيق دومين الشركة',
+            'sign_in_rules' => 'تغيير قواعد الانضمام وتسجيل الدخول',
         ],
         'project' => [
             'deleted' => 'حذف مشروع',
@@ -47,9 +52,14 @@ return [
             'left' => ':member',
             'deactivated' => ':member: :tasks مهام مفتوحة إلى :heir',
             'reactivated' => ':member',
+            'joined' => ':member',
+            'join_approved' => ':member',
+            'join_rejected' => ':member',
         ],
         'company' => [
             'ownership_transferred' => 'من :from إلى :to',
+            'domain_verified' => ':domain',
+            'sign_in_rules' => 'الانضمام: :join. الدخول: :sso. التحقق بخطوتين: :state',
         ],
         'project' => [
             'deleted' => ':name (:key)',

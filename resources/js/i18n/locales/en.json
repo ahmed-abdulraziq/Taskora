@@ -71,7 +71,8 @@
         "chat": "Chat",
         "auditLog": "Audit log",
         "reports": "Reports",
-        "clients": "Clients"
+        "clients": "Clients",
+        "security": "Security and sign-in"
     },
     "welcome": {
         "title": "Welcome",
@@ -287,7 +288,12 @@
         "create": "Create company",
         "domain": "Company domain (optional)",
         "domainHint": "e.g. acme.com",
-        "slugPlaceholder": "acme"
+        "slugPlaceholder": "acme",
+        "domainTitle": "Companies on your email domain",
+        "domainAuto": "You can join as a Member.",
+        "domainRequest": "Ask, and an Admin will let you in.",
+        "domainRequested": "Request sent. You’ll get an email when it’s approved.",
+        "askToJoin": "Ask to join"
     },
     "company": {
         "settingsTitle": "Company settings",
@@ -391,6 +397,12 @@
             "another": "Choose another file",
             "summary": "{{good}} ready, {{bad}} with a problem",
             "send": "Send {{n}} invitations"
+        },
+        "joinRequests": {
+            "title": "Requests to join",
+            "description": "People who signed up with your company’s email domain.",
+            "approve": "Approve",
+            "reject": "Reject"
         }
     },
     "departments": {
@@ -1710,5 +1722,64 @@
             "mergeStatus": "When its pull request is merged, move the task to",
             "dontMove": "Don't move it"
         }
+    },
+    "companySecurity": {
+        "title": "Security and sign-in",
+        "description": "Verify your email domain, choose who can join by it, and how everyone signs in.",
+        "domain": {
+            "title": "Company domain",
+            "description": "Prove the company owns its email domain by adding a DNS record.",
+            "none": "The company has no email domain yet.",
+            "addIt": "Add it in the company settings",
+            "public": "This domain is open to anyone, so it can’t be verified for one company:",
+            "verified": "Verified",
+            "addRecord": "Add this TXT record in your domain’s DNS settings, then check it here.",
+            "host": "Host",
+            "type": "Type",
+            "value": "Value",
+            "wait": "DNS changes can take a few minutes, sometimes a few hours, to show up.",
+            "check": "Check the record"
+        },
+        "join": {
+            "title": "Joining by email domain",
+            "description": "What happens when someone signs up with an email on your verified domain.",
+            "verifyFirst": "Verify the company domain first to turn this on.",
+            "off": "Off",
+            "offHint": "Only people you invite can join.",
+            "auto": "Join as Members",
+            "autoHint": "They join the company as Members as soon as their email is verified.",
+            "request": "Ask to join",
+            "requestHint": "They send a request, and Owners and Admins approve or reject it on the Members page.",
+            "pending": "{{n}} requests are waiting on the Members page"
+        },
+        "sso": {
+            "title": "Required sign-in",
+            "description": "Ask every member to sign in with the company’s Google or Microsoft account. Guests from outside your domain are spared.",
+            "none": "Any way",
+            "noneHint": "Password, Google or Microsoft.",
+            "provider": "Only with {{provider}}",
+            "hint": "Members who signed in another way are asked to sign in again at their next visit.",
+            "linkFirst": "Link your own account first, so you aren’t locked out.",
+            "notSetUp": "Not set up on this Taskora yet.",
+            "connect": "Link an account in your connected accounts"
+        },
+        "twoFactor": {
+            "title": "Two-factor sign-in",
+            "description": "A code from an authenticator app, on top of the password.",
+            "require": "Require two-factor for everyone who signs in with a password",
+            "hint": "Members without it are asked to set it up at their next visit. Google and Microsoft sign-ins are spared.",
+            "yours": "You haven’t turned it on for your own account yet.",
+            "setUp": "Set it up"
+        },
+        "save": "Save"
+    },
+    "signInRules": {
+        "title": "Sign in the company’s way",
+        "sso": "{{company}} asks everyone to sign in with the company’s {{provider}} account.",
+        "twoFactor": "{{company}} asks everyone who signs in with a password to turn on two-factor sign-in.",
+        "continue": "Sign in with {{provider}}",
+        "setUp": "Set up two-factor sign-in",
+        "ssoNote": "You’ll be signed out here first, then come back to the company.",
+        "twoFactorNote": "Once it’s on, come back and open the company again."
     }
 }

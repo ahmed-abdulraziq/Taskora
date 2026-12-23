@@ -91,6 +91,14 @@ class AuditTrail
             ));
         }
 
+        if ($log->action === 'company.sign_in_rules') {
+            foreach (['join' => 'companies.security.join_policies.', 'sso' => 'companies.security.providers.'] as $key => $prefix) {
+                if (isset($data[$key]) && is_string($data[$key])) {
+                    $replace[$key] = $this->translated($prefix.$data[$key], $data[$key]);
+                }
+            }
+        }
+
         if (array_key_exists('on', $data)) {
             $replace['state'] = $this->translated($data['on'] ? 'audit.on' : 'audit.off', '');
         }
