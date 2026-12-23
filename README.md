@@ -49,6 +49,24 @@ This repository is the web app and the API for the future mobile app.
 
 5. اعمل **Reload** لـ Laragon (أو Stop ثم Start All) عشان يعمل الدومين `taskora.test`، وافتح http://taskora.test
 
+6. (اختياري) املا المشروع ببيانات تجريبية:
+
+    ```bash
+    php artisan migrate:fresh --seed
+    ```
+
+    ده بيمسح الداتابيز ويعمل شركتين فيهم نفس الناس: **شركة النيل الرقمية** بالعربي (40 موظف) و **Delta Labs** بالإنجليزي (18 موظف). فيهم أقسام وفرق ومشاريع ومهام ومهام فرعية، و sprints خلصت وواحد شغال وواحد جاي، و milestones، وعملاء بساعات قابلة للفوترة، وساعات شغل شهرين و timesheets، وتعليقات و mentions وإشعارات، وفولدرات وملفات وصلاحيات، واجتماعات بأجندة ومهام بعدها، وشات بتفاعلات، وأدوار مخصصة، وسجل تدقيق، ودعوات مستنية. الباسورد لكل الحسابات `password`:
+
+    | الحساب | الدور في الشركتين |
+    | --- | --- |
+    | `owner@taskora.test` | Owner، ومشرف عام على المنصة (`/admin` بعد ما تفعّل التحقق بخطوتين) |
+    | `admin@taskora.test` | Admin |
+    | `manager@taskora.test` | Manager |
+    | `member@taskora.test` | Member |
+    | `guest@taskora.test` | Guest، شايف المشاريع اللي اتضاف ليها بس |
+
+    `SEED_COMPANIES=10` في `.env` بيزوّد شركات تانية بأحجام مختلفة. ولتجربة الضغط: `php artisan db:seed --class=LoadTestSeeder` (300 شركة)، وبعدها `php artisan taskora:perf` يقيس سرعة الصفحات. البيانات دي ما بتتعملش على production.
+
 ملاحظات:
 
 - رابط تأكيد الإيميل بعد التسجيل بيتكتب في `storage/logs/laravel.log` لأن `MAIL_MAILER=log`. افتحه من هناك، أو غيّر إعدادات الإيميل في `.env`.

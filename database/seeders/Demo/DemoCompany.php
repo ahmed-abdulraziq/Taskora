@@ -6,26 +6,39 @@ use App\Domain\Chat\Enums\ChatRole;
 use App\Domain\Chat\Enums\ConversationType;
 use App\Domain\Chat\Enums\RoomVisibility;
 use App\Domain\Chat\Models\Conversation;
+use App\Domain\Chat\Models\MessageReaction;
 use App\Domain\Chat\Support\ChatRooms;
+use App\Domain\Clients\Actions\ManageClient;
+use App\Domain\Companies\Actions\ManageCustomRoles;
+use App\Domain\Companies\Actions\UpdateMember;
 use App\Domain\Companies\Enums\CompanyRole;
 use App\Domain\Companies\Enums\MemberStatus;
 use App\Domain\Companies\Enums\ProjectRole;
+use App\Domain\Companies\Models\AuditLog;
 use App\Domain\Companies\Models\Company;
 use App\Domain\Companies\Models\Department;
+use App\Domain\Companies\Models\Membership;
 use App\Domain\Companies\Models\Team;
 use App\Domain\Companies\Support\CurrentCompany;
+use App\Domain\Files\Actions\CreateFolder;
+use App\Domain\Files\Actions\SetRestricted;
+use App\Domain\Files\Actions\ShareItem;
 use App\Domain\Files\Actions\UploadFile;
 use App\Domain\Files\Support\FolderRoots;
 use App\Domain\Meetings\Models\Meeting;
 use App\Domain\Meetings\Models\MeetingAttendee;
 use App\Domain\Projects\Actions\CalculateProjectProgress;
 use App\Domain\Projects\Actions\CreateProject;
+use App\Domain\Projects\Actions\ManageMilestones;
 use App\Domain\Projects\Actions\SetProjectMember;
 use App\Domain\Projects\Models\Label;
 use App\Domain\Projects\Models\Project;
 use App\Domain\Projects\Models\TaskStatus;
+use App\Domain\Sprints\Enums\SprintStatus;
 use App\Domain\Tasks\Enums\StatusCategory;
 use App\Models\User;
+use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Faker\Factory as Faker;
 use Faker\Generator;
 use Illuminate\Http\UploadedFile;
@@ -36,8 +49,11 @@ use Illuminate\Support\Str;
 /**
  * Builds one company full of believable data, the way people would have
  * made it over a couple of months: departments and teams, employees with
- * managers, projects with tasks on their boards, two months of time
- * entries and timesheets, files, meetings and chat (T-415).
+ * managers and custom roles, clients, projects with tasks on their
+ * boards, sprints with their burndown, milestones, comments, two months
+ * of time entries and timesheets, folders with their permissions,
+ * meetings with agendas and action items, chat, notifications and the
+ * audit log (T-415).
  *
  * The structure goes through the app's own Actions, so it gets what real
  * data gets (default statuses, leads, folders, chat rooms). The bulk rows
@@ -79,6 +95,15 @@ class DemoCompany
     /** @var array<int, Project> */
     private array $projects = [];
 
+    /** @var array<string, User> sign-in accounts to place, by role */
+    private array $accounts = [];
+
+    /** @var array<int, int> ids of the placed accounts that aren't Guests */
+    private array $featured = [];
+
+    /** @var array<int, bool> project id => billable */
+    private array $billable = [];
+
     /** @var array<int, array<int, int>> project id => member ids */
     private array $projectMembers = [];
 
@@ -90,11 +115,18 @@ class DemoCompany
         private UploadFile $upload,
         private FolderRoots $roots,
         private ChatRooms $chatRooms,
+        private ManageClient $manageClients,
+        private ManageMilestones $manageMilestones,
+        private ManageCustomRoles $manageRoles,
+        private UpdateMember $updateMember,
+        private CreateFolder $createFolder,
+        private SetRestricted $restrict,
+        private ShareItem $share,
     ) {}
 
     /**
      * @param  'small'|'medium'|'large'  $size
-     * @param  array{name?: string, slug?: string, owner?: User}  $options
+     * @param  array{name?: string, slug?: string, owner?: User, people?: array<string, User>}  $options  people: sign-in accounts that take the first place of their role (by role value)
      */
     public function build(int $index, string $size, string $locale, array $options = []): Company
     {
@@ -103,6 +135,7 @@ class DemoCompany
         $words = Words::for($locale);
 
         $this->owner = $options['owner'] ?? $this->person(0);
+        $this->accounts = $options['people'] ?? [];
         $name = $options['name'] ?? $this->faker->company();
 
         $this->company = Company::query()->forceCreate([
@@ -119,11 +152,17 @@ class DemoCompany
 
         $this->current->runAs($this->company, fn () => DB::transaction(function () use ($plan, $words) {
             $this->staff($plan, $words);
+            $this->customRoles($words);
             $this->buildProjects($plan, $words);
+            $this->clients($words);
+            $this->sprints($words);
+            $this->milestones($words);
             $this->time();
+            $this->comments($words);
             $this->files($plan, $words);
             $this->meetings($plan, $words);
             $this->chat($plan, $words);
+            $this->history();
         }));
 
         return $this->company;
@@ -140,6 +179,9 @@ class DemoCompany
         $this->roles = [];
         $this->projects = [];
         $this->projectMembers = [];
+        $this->billable = [];
+        $this->accounts = [];
+        $this->featured = [];
     }
 
     private function person(int $n): User
@@ -172,7 +214,14 @@ class DemoCompany
                 default => CompanyRole::Member,
             };
 
-            $this->join($this->person($n), $role, $words->jobTitle($n));
+            $account = $this->accounts[$role->value] ?? null;
+            unset($this->accounts[$role->value]);
+
+            if ($account && $role !== CompanyRole::Guest) {
+                $this->featured[] = $account->id;
+            }
+
+            $this->join($account ?? $this->person($n), $role, $words->jobTitle($n));
         }
 
         $managers = array_values(array_filter($this->people, fn (User $u) => in_array($this->roles[$u->id], [CompanyRole::Owner, CompanyRole::Admin, CompanyRole::Manager], true)));
@@ -263,6 +312,14 @@ class DemoCompany
                 }
             }
 
+            // The sign-in accounts work on the first two projects.
+            foreach ($this->featured as $userId) {
+                if ($i < 2 && ! in_array($userId, $members, true)) {
+                    $this->setMember->handle($project, $userId, ProjectRole::Member);
+                    $members[] = $userId;
+                }
+            }
+
             if ($guests !== [] && $i % 3 === 0) {
                 $this->setMember->handle($project, $guests[0]->id, ProjectRole::Viewer);
             }
@@ -275,6 +332,18 @@ class DemoCompany
             $this->projects[] = $project;
             $this->projectMembers[$project->id] = $members;
             $this->tasks($project, $members, $plan['tasks'], $words);
+        }
+
+        // Each project belongs to one of the teams.
+        $teams = Team::query()->orderBy('id')->pluck('id')->all();
+
+        if ($teams !== []) {
+            DB::table('project_team')->insert(array_map(fn (Project $project, int $i) => [
+                'project_id' => $project->id,
+                'team_id' => $teams[$i % count($teams)],
+                'created_at' => now(),
+                'updated_at' => now(),
+            ], $this->projects, array_keys($this->projects)));
         }
     }
 
@@ -432,7 +501,7 @@ class DemoCompany
                         'duration_seconds' => $seconds,
                         'source' => $timer ? 'timer' : 'manual',
                         'note' => mt_rand(0, 3) === 0 ? $this->faker->sentence(4) : null,
-                        'billable' => mt_rand(0, 2) === 0,
+                        'billable' => ($this->billable[$task->project_id] ?? false) && mt_rand(0, 5) > 0,
                         'created_at' => $day->copy()->setTime(18, 0),
                         'updated_at' => $day->copy()->setTime(18, 0),
                     ];
@@ -485,10 +554,26 @@ class DemoCompany
      */
     private function files(array $plan, Words $words): void
     {
-        $folders = [$this->roots->company($this->company)];
+        $root = $this->roots->company($this->company);
+        $admin = array_values(array_filter($this->people, fn (User $u) => $this->roles[$u->id] === CompanyRole::Admin))[0] ?? null;
 
-        foreach (array_slice($this->projects, 0, 4) as $project) {
-            $folders[] = $this->roots->project($project);
+        // Contracts are closed to everyone but the Owner and, to edit,
+        // the Admin.
+        $contracts = $this->createFolder->handle($root, $this->owner, $words->folder(0));
+        $this->restrict->handle($contracts, $this->owner, true);
+
+        if ($admin) {
+            $this->share->handle($contracts, $this->owner, ['user_id' => $admin->id, 'level' => 'edit', 'notify' => false]);
+        }
+
+        $folders = [$root, $contracts, $this->createFolder->handle($root, $this->owner, $words->folder(2))];
+
+        foreach (array_slice($this->projects, 0, 4) as $i => $project) {
+            $folders[] = $projectRoot = $this->roots->project($project);
+
+            if ($i === 0) {
+                $folders[] = $this->createFolder->handle($projectRoot, $this->owner, $words->folder(1));
+            }
         }
 
         for ($n = 0; $n < $plan['files']; $n++) {
@@ -538,6 +623,37 @@ class DemoCompany
                     'response' => $userId === $organizer ? 'accepted' : $this->faker->randomElement(['accepted', 'accepted', 'tentative', 'declined', 'pending']),
                     'attended' => $past ? mt_rand(0, 4) > 0 : null,
                 ]);
+            }
+
+            // Its agenda, and what it left people to do.
+            $agenda = array_slice($words->agenda(), $n % 3, mt_rand(2, 3));
+            DB::table('meeting_agenda_items')->insert(array_map(fn (string $title, int $i) => [
+                'company_id' => $this->company->id,
+                'meeting_id' => $meeting->id,
+                'title' => $title,
+                'duration_minutes' => [5, 10, 15][($n + $i) % 3],
+                'position' => $i,
+                'created_at' => $starts->subDays(1),
+                'updated_at' => $starts->subDays(1),
+            ], $agenda, array_keys($agenda)));
+
+            if ($past) {
+                $actions = [];
+
+                for ($a = 0, $count = mt_rand(1, 2); $a < $count; $a++) {
+                    $actions[] = [
+                        'company_id' => $this->company->id,
+                        'meeting_id' => $meeting->id,
+                        'title' => $words->actionItem($n + $a),
+                        'assignee_id' => $members[array_rand($members)],
+                        'due_on' => $starts->addDays(7)->toDateString(),
+                        'created_by' => $organizer,
+                        'created_at' => $meeting->ends_at,
+                        'updated_at' => $meeting->ends_at,
+                    ];
+                }
+
+                DB::table('meeting_action_items')->insert($actions);
             }
         }
     }
@@ -616,9 +732,469 @@ class DemoCompany
             DB::table('conversations')->where('id', $id)->update(['last_message_at' => $at]);
         }
 
+        // Reactions on one message in five, from others in the chat.
+        $people = [];
+        $reactions = [];
+
+        foreach ($chats as [$conversation, $members]) {
+            $people[$conversation->id] = $members;
+        }
+
+        foreach (DB::table('messages')->where('company_id', $this->company->id)->orderBy('id')->get(['id', 'conversation_id', 'user_id', 'created_at']) as $k => $message) {
+            if ($k % 5 !== 2) {
+                continue;
+            }
+
+            $others = array_values(array_diff($people[$message->conversation_id] ?? [], [$message->user_id]));
+
+            foreach ($this->pick($others, mt_rand(1, 3)) as $i => $userId) {
+                $reactions[] = [
+                    'message_id' => $message->id,
+                    'user_id' => $userId,
+                    'emoji' => MessageReaction::EMOJIS[($k + $i) % 5],
+                    'created_at' => $message->created_at,
+                ];
+            }
+        }
+
+        foreach (array_chunk($reactions, 500) as $chunk) {
+            DB::table('message_reactions')->insert($chunk);
+        }
+
         // People have read most of it; the last few messages stay unread.
         $readUpTo = (int) DB::table('messages')->where('company_id', $this->company->id)->orderByDesc('id')->skip(5)->value('id');
         DB::table('conversation_members')->where('company_id', $this->company->id)->update(['last_read_message_id' => $readUpTo]);
+    }
+
+    /**
+     * Two custom roles (T-509), each given to a Member who isn't one of
+     * the sign-in accounts.
+     */
+    private function customRoles(Words $words): void
+    {
+        $permissions = [
+            ['reports.view', 'timesheets.manage', 'clients.manage'],
+            ['projects.create', 'projects.view-all', 'teams.manage', 'meetings.manage'],
+        ];
+        $members = array_values(array_filter(
+            $this->people,
+            fn (User $u) => $this->roles[$u->id] === CompanyRole::Member && ! in_array($u->id, $this->featured, true),
+        ));
+        $owner = $this->membership($this->owner->id);
+
+        foreach ($words->customRoles() as $i => [$name, $description]) {
+            $role = $this->manageRoles->create($this->owner, ['name' => $name, 'description' => $description, 'permissions' => $permissions[$i] ?? []]);
+
+            if (isset($members[$i])) {
+                $this->updateMember->handle($this->membership($members[$i]->id), $owner, ['custom_role_id' => $role->id]);
+            }
+        }
+    }
+
+    /**
+     * A client for every three projects. Half the projects have one, and
+     * their time is billable by default.
+     */
+    private function clients(Words $words): void
+    {
+        $count = max(1, intdiv(count($this->projects), 3));
+        $clients = [];
+
+        for ($n = 0; $n < $count; $n++) {
+            $clients[] = $this->manageClients->create($this->company, [
+                'name' => $words->client($n),
+                'contact_name' => $this->faker->name(),
+                'contact_email' => 'contact@client'.($n + 1).'.example',
+                'notes' => mt_rand(0, 1) === 1 ? $words->sentence($this->faker) : null,
+            ]);
+        }
+
+        foreach ($this->projects as $i => $project) {
+            $client = $i % 2 === 0 ? $clients[intdiv($i, 2) % $count] : null;
+            $project->forceFill(['client_id' => $client?->id, 'billable' => $client !== null])->save();
+            $this->billable[$project->id] = $client !== null;
+        }
+    }
+
+    /**
+     * Two-week sprints on two projects in three (T-501): four behind, for
+     * the velocity, one running for six days, with its burndown, and one
+     * planned. The latest finished tasks are spread over the sprints
+     * behind.
+     */
+    private function sprints(Words $words): void
+    {
+        $today = now()->startOfDay();
+        $running = $today->subDays(6);
+
+        foreach ($this->projects as $i => $project) {
+            if ($i % 3 === 2 || $project->archived_at !== null) {
+                continue;
+            }
+
+            $done = TaskStatus::query()->where('project_id', $project->id)->get()->first(fn (TaskStatus $s) => $s->category === StatusCategory::Done);
+            $tasks = DB::table('tasks')->where('project_id', $project->id)->whereNull('parent_id')->orderBy('number')->get(['id', 'story_points', 'completed_at', 'created_at']);
+
+            // A team that runs sprints estimates its work.
+            foreach ($tasks as $task) {
+                if ($task->story_points === null) {
+                    $task->story_points = [1, 2, 3, 5, 8][mt_rand(0, 4)];
+                    DB::table('tasks')->where('id', $task->id)->update(['story_points' => $task->story_points]);
+                }
+            }
+
+            $closed = $tasks->whereNotNull('completed_at')->sortBy('completed_at')->values();
+            $open = $tasks->whereNull('completed_at')->values();
+            $slice = max(1, intdiv($closed->count(), 4));
+            $recent = $closed->slice(max(0, $closed->count() - 4 * $slice))->values();
+            $number = 0;
+
+            for ($k = 4; $k >= 1; $k--) {
+                $start = $running->subWeeks(2 * $k);
+                $chunk = $recent->slice((4 - $k) * $slice, $slice);
+                $finished = [];
+
+                foreach ($chunk as $task) {
+                    $day = $start->addDays(mt_rand(1, 12));
+                    $created = CarbonImmutable::parse($task->created_at);
+                    DB::table('tasks')->where('id', $task->id)->update([
+                        'completed_at' => $day->setTime(mt_rand(10, 17), 0),
+                        'created_at' => $created->gt($day) ? $day->subDays(mt_rand(3, 10)) : $created,
+                    ]);
+                    $finished[$day->toDateString()][] = (int) $task->story_points;
+                }
+
+                $points = (int) $chunk->sum('story_points');
+                $carry = $points > 0 && mt_rand(0, 3) > 0 ? [2, 3, 5][mt_rand(0, 2)] : 0;
+                $totals = [
+                    'committed_points' => $points + $carry,
+                    'committed_tasks' => $chunk->count() + ($carry > 0 ? 1 : 0),
+                    'completed_points' => $points,
+                    'completed_tasks' => $chunk->count(),
+                ];
+                $sprint = $this->sprint($project, ++$number, $words, SprintStatus::Completed, $start, $totals);
+                $this->inSprint($chunk->pluck('id')->all(), $sprint);
+                $this->burn($sprint, $start, $start->addDays(13), $totals['committed_points'], $totals['committed_tasks'], $finished);
+            }
+
+            // The running sprint: the work in hand, a third of it done.
+            $size = min($open->count(), $slice + 2);
+            $current = $open->take($size);
+            $sprint = $this->sprint($project, ++$number, $words, SprintStatus::Active, $running, [
+                'committed_points' => (int) $current->sum('story_points'),
+                'committed_tasks' => $current->count(),
+            ]);
+            $this->inSprint($current->pluck('id')->all(), $sprint);
+            $finished = [];
+
+            foreach ($done ? $current->take(intdiv($size, 3)) : [] as $task) {
+                $day = $running->addDays(mt_rand(0, 5));
+                DB::table('tasks')->where('id', $task->id)->update(['completed_at' => $day->setTime(mt_rand(10, 17), 0), 'status_id' => $done?->id]);
+                $finished[$day->toDateString()][] = (int) $task->story_points;
+            }
+
+            $this->burn($sprint, $running, $today->subDay(), (int) $current->sum('story_points'), $current->count(), $finished);
+
+            // And the next one, planned.
+            $next = $this->sprint($project, ++$number, $words, SprintStatus::Planned, $running->addWeeks(2));
+            $this->inSprint($open->slice($size, max(2, $slice))->pluck('id')->all(), $next);
+
+            $this->progress->handle($project->id);
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $totals
+     */
+    private function sprint(Project $project, int $number, Words $words, SprintStatus $status, CarbonInterface $start, array $totals = []): int
+    {
+        return (int) DB::table('sprints')->insertGetId([
+            'company_id' => $this->company->id,
+            'project_id' => $project->id,
+            'name' => $words->sprintName($number),
+            'goal' => $words->sprintGoal($number + $project->id),
+            'starts_on' => $start->toDateString(),
+            'ends_on' => $start->addDays(13)->toDateString(),
+            'status' => $status->value,
+            'started_at' => $status === SprintStatus::Planned ? null : $start->setTime(9, 30),
+            'completed_at' => $status === SprintStatus::Completed ? $start->addDays(13)->setTime(16, 0) : null,
+            'created_by' => $this->projectMembers[$project->id][0],
+            'created_at' => $start->subDays(2),
+            'updated_at' => $start->subDays(2),
+            ...$totals,
+        ]);
+    }
+
+    /**
+     * Puts top-level tasks and their subtasks in a sprint.
+     *
+     * @param  array<int, mixed>  $ids
+     */
+    private function inSprint(array $ids, int $sprint): void
+    {
+        if ($ids !== []) {
+            DB::table('tasks')->where(fn ($q) => $q->whereIn('id', $ids)->orWhereIn('parent_id', $ids))->update(['sprint_id' => $sprint]);
+        }
+    }
+
+    /**
+     * A sprint's daily readings for its burndown, from what was finished
+     * each day.
+     *
+     * @param  array<string, array<int, int>>  $finished  day => points of each task finished that day
+     */
+    private function burn(int $sprint, CarbonInterface $from, CarbonInterface $to, int $points, int $tasks, array $finished): void
+    {
+        $rows = [];
+        $pointsLeft = $points;
+        $tasksLeft = $tasks;
+
+        for ($day = $from; $day->lte($to); $day = $day->addDay()) {
+            foreach ($finished[$day->toDateString()] ?? [] as $done) {
+                $pointsLeft -= $done;
+                $tasksLeft--;
+            }
+
+            $rows[] = [
+                'company_id' => $this->company->id,
+                'sprint_id' => $sprint,
+                'day' => $day->toDateString(),
+                'total_points' => $points,
+                'remaining_points' => max(0, $pointsLeft),
+                'total_tasks' => $tasks,
+                'remaining_tasks' => max(0, $tasksLeft),
+                'created_at' => $day->setTime(23, 0),
+                'updated_at' => $day->setTime(23, 0),
+            ];
+        }
+
+        if ($rows !== []) {
+            DB::table('sprint_snapshots')->insert($rows);
+        }
+    }
+
+    /**
+     * Three milestones on each running project: one behind, two ahead,
+     * each with the tasks due before it.
+     */
+    private function milestones(Words $words): void
+    {
+        foreach ($this->projects as $project) {
+            if ($project->archived_at !== null) {
+                continue;
+            }
+
+            $lead = $this->personById($this->projectMembers[$project->id][0]);
+            $previous = null;
+
+            foreach ([-20, 14, 45] as $n => $days) {
+                $due = now()->startOfDay()->addDays($days + mt_rand(-3, 3))->toDateString();
+                $milestone = $this->manageMilestones->create($project, $lead, [
+                    'name' => $words->milestone($n),
+                    'description' => $n === 0 ? null : $words->sentence($this->faker),
+                    'due_on' => $due,
+                ]);
+                $ids = DB::table('tasks')
+                    ->where('project_id', $project->id)
+                    ->whereNull('parent_id')
+                    ->whereNotNull('due_on')
+                    ->when($previous, fn ($q) => $q->where('due_on', '>', $previous))
+                    ->where('due_on', '<=', $due)
+                    ->orderBy('due_on')
+                    ->limit(8)
+                    ->pluck('id')
+                    ->all();
+
+                if ($ids !== []) {
+                    DB::table('tasks')->where(fn ($q) => $q->whereIn('id', $ids)->orWhereIn('parent_id', $ids))->update(['milestone_id' => $milestone->id]);
+                }
+
+                $previous = $due;
+            }
+        }
+    }
+
+    /**
+     * Comments on a quarter of the tasks. Some mention someone, who finds
+     * it in their notifications; a few are internal, on projects a Guest
+     * can see. Then the notifications of tasks given out lately.
+     */
+    private function comments(Words $words): void
+    {
+        $names = [];
+
+        foreach ($this->people as $user) {
+            $names[$user->id] = $user->name;
+        }
+
+        $guests = array_keys(array_filter($this->roles, fn (CompanyRole $role) => $role === CompanyRole::Guest));
+        $withGuests = DB::table('project_user')->whereIn('user_id', $guests)->pluck('project_id')->map(fn ($id) => (int) $id)->all();
+        $rows = [];
+        $mentions = [];
+
+        foreach ($this->projects as $project) {
+            $members = $this->projectMembers[$project->id];
+            $tasks = DB::table('tasks')->where('project_id', $project->id)->whereNull('parent_id')->orderBy('number')->get(['id', 'number', 'title', 'created_at']);
+
+            foreach ($tasks as $n => $task) {
+                if ($n % 4 !== 1) {
+                    continue;
+                }
+
+                $at = CarbonImmutable::parse($task->created_at);
+
+                for ($k = 0, $count = mt_rand(1, 3); $k < $count; $k++) {
+                    $at = $at->addHours(mt_rand(2, 72));
+
+                    if ($at->isFuture()) {
+                        break;
+                    }
+
+                    $author = $members[array_rand($members)];
+                    $others = array_values(array_diff($members, [$author]));
+                    $mention = $others !== [] && mt_rand(0, 3) === 0 ? $others[array_rand($others)] : null;
+                    $body = ($mention ? '@'.$names[$mention].' ' : '').$words->comment($this->faker);
+                    $rows[] = [
+                        'company_id' => $this->company->id,
+                        'project_id' => $project->id,
+                        'task_id' => $task->id,
+                        'user_id' => $author,
+                        'body' => $body,
+                        'internal' => in_array($project->id, $withGuests, true) && mt_rand(0, 4) === 0,
+                        'created_at' => $at,
+                        'updated_at' => $at,
+                    ];
+                    $mentions[] = $mention ? [
+                        'user_id' => $mention,
+                        'data' => [
+                            'company_id' => $this->company->id,
+                            'task_id' => $task->id,
+                            'project_key' => $project->key,
+                            'number' => $task->number,
+                            'title' => $task->title,
+                            'by' => $names[$author],
+                            'excerpt' => Str::limit($body, 140),
+                        ],
+                        'at' => $at,
+                    ] : null;
+                }
+            }
+        }
+
+        foreach (array_chunk($rows, 500) as $chunk) {
+            DB::table('comments')->insert($chunk);
+        }
+
+        $ids = DB::table('comments')->where('company_id', $this->company->id)->orderBy('id')->pluck('id')->all();
+        $tagged = [];
+        $bell = [];
+
+        foreach ($mentions as $k => $mention) {
+            if ($mention === null || ! isset($ids[$k])) {
+                continue;
+            }
+
+            $tagged[] = ['comment_id' => $ids[$k], 'user_id' => $mention['user_id']];
+            $bell[] = $this->notification('comment.mentioned', $mention['user_id'], ['comment_id' => $ids[$k], ...$mention['data']], $mention['at']);
+        }
+
+        foreach (array_chunk($tagged, 500) as $chunk) {
+            DB::table('comment_mentions')->insert($chunk);
+        }
+
+        // Tasks given out in the last two weeks.
+        $assigned = DB::table('tasks')
+            ->join('task_user', 'task_user.task_id', '=', 'tasks.id')
+            ->join('projects', 'projects.id', '=', 'tasks.project_id')
+            ->where('tasks.company_id', $this->company->id)
+            ->whereNull('tasks.completed_at')
+            ->where('tasks.created_at', '>=', now()->subDays(14))
+            ->whereColumn('task_user.user_id', '!=', 'tasks.created_by')
+            ->get(['tasks.id', 'tasks.number', 'tasks.title', 'tasks.created_by', 'tasks.created_at', 'task_user.user_id', 'projects.key']);
+
+        foreach ($assigned as $task) {
+            $bell[] = $this->notification('task.assigned', (int) $task->user_id, [
+                'company_id' => $this->company->id,
+                'task_id' => $task->id,
+                'project_key' => $task->key,
+                'number' => $task->number,
+                'title' => $task->title,
+                'by' => $names[(int) $task->created_by] ?? null,
+            ], CarbonImmutable::parse($task->created_at));
+        }
+
+        foreach (array_chunk($bell, 500) as $chunk) {
+            DB::table('notifications')->insert($chunk);
+        }
+    }
+
+    /**
+     * A row for the notifications table, as the app stores them. Older
+     * ones are read; none waits for the email digest.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function notification(string $type, int $userId, array $data, CarbonInterface $at): array
+    {
+        return [
+            'id' => (string) Str::uuid(),
+            'type' => $type,
+            'notifiable_type' => (new User)->getMorphClass(),
+            'notifiable_id' => $userId,
+            'data' => json_encode($data, JSON_UNESCAPED_UNICODE),
+            'read_at' => $at->lt(now()->subDays(3)) ? $at->addHours(3) : null,
+            'emailed_at' => $at,
+            'created_at' => $at,
+            'updated_at' => $at,
+        ];
+    }
+
+    /**
+     * The audit log's history of people joining, and two invitations
+     * still waiting for an answer.
+     */
+    private function history(): void
+    {
+        foreach ($this->people as $user) {
+            if ($user->id === $this->owner->id) {
+                continue;
+            }
+
+            $membership = $this->membership($user->id);
+            $log = AuditLog::record($user, 'member.joined', $membership, ['member' => $user->name, 'user_id' => $user->id]);
+            DB::table('audit_logs')->where('id', $log->id)->update(['created_at' => $membership->joined_at]);
+        }
+
+        foreach ([1, 2] as $n) {
+            DB::table('invitations')->insert([
+                'company_id' => $this->company->id,
+                'email' => "invite{$n}@company{$this->index}.test",
+                'name' => $this->faker->name(),
+                'role' => CompanyRole::Member->value,
+                'token_hash' => hash('sha256', Str::random(40)),
+                'invited_by' => $this->owner->id,
+                'expires_at' => now()->addDays(4 + $n),
+                'created_at' => now()->subDays(3 - $n),
+                'updated_at' => now()->subDays(3 - $n),
+            ]);
+        }
+    }
+
+    private function membership(int $userId): Membership
+    {
+        return Membership::query()->where('company_id', $this->company->id)->where('user_id', $userId)->firstOrFail();
+    }
+
+    private function personById(int $id): User
+    {
+        foreach ($this->people as $user) {
+            if ($user->id === $id) {
+                return $user;
+            }
+        }
+
+        return $this->owner;
     }
 
     /**
