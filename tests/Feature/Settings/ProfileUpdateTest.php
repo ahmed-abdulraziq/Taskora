@@ -118,8 +118,14 @@ class ProfileUpdateTest extends TestCase
             ->assertSessionHasNoErrors()
             ->assertRedirect(route('home'));
 
-        // The account is erased, not removed, so what it did in companies stays (H16).
+        // It waits 14 days (T-603), then is erased, not removed, so what it
+        // did in companies stays (H16).
         $this->assertGuest();
+        $this->assertTrue($user->fresh()->isLeaving());
+
+        $this->travel(15)->days();
+        $this->artisan('taskora:purge-deleted')->assertSuccessful();
+
         $this->assertNotNull($user->fresh()->anonymized_at);
         $this->assertSame('deleted-'.$user->id.'@deleted.invalid', $user->fresh()->email);
     }

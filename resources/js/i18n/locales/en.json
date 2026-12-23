@@ -212,9 +212,9 @@
     "deleteAccount": {
         "title": "Delete account",
         "description": "Delete your account and your personal data",
-        "caution": "Please proceed with caution, this cannot be undone.",
+        "caution": "Your account closes right away and is deleted after 14 days. Sign in before then to keep it.",
         "confirmTitle": "Are you sure you want to delete your account?",
-        "confirmBody": "Your name, email, sign-in methods and devices are erased. What you did in companies stays, under “Deleted user”, and companies where you’re the only person are deleted with their files. Enter your password to confirm."
+        "confirmBody": "You’re signed out everywhere now. After 14 days your name, email, sign-in methods and devices are erased. What you did in companies stays, under “Deleted user”, and companies where you’re the only person are deleted with their files. Enter your password to confirm."
     },
     "passkeys": {
         "title": "Passkeys",
@@ -296,7 +296,9 @@
         "domainAuto": "You can join as a Member.",
         "domainRequest": "Ask, and an Admin will let you in.",
         "domainRequested": "Request sent. You’ll get an email when it’s approved.",
-        "askToJoin": "Ask to join"
+        "askToJoin": "Ask to join",
+        "deletedNotice": "You can still restore companies you deleted recently ({{n}}).",
+        "deletedLink": "Show them"
     },
     "company": {
         "settingsTitle": "Company settings",
@@ -333,11 +335,11 @@
         "delete": {
             "title": "Delete company",
             "description": "Delete this company and everything in it, for everyone.",
-            "caution": "This can’t be undone. Every project, task, time entry, meeting, message and file goes, and nobody can open the company again.",
+            "caution": "The company closes for everyone right away. Its Owners can restore it for 14 days; after that every project, task, time entry, meeting, message and file is erased for good.",
             "confirmTitle": "Delete {{name}}?",
             "confirmBody": "Export the data first if you might need it. To confirm, type the company’s name.",
             "typeName": "Type “{{name}}”",
-            "confirm": "Delete for good"
+            "confirm": "Delete company"
         },
         "workHours": "Working hours",
         "workHoursHint": "The Timeline’s day view spans these hours and shades the break.",
@@ -468,7 +470,10 @@
                 "two_factor_enabled": "Two-factor turned on",
                 "two_factor_disabled": "Two-factor turned off",
                 "token_created": "Device signed in",
-                "token_revoked": "Device signed out"
+                "token_revoked": "Device signed out",
+                "deletion_requested": "Asked to delete the account",
+                "deletion_canceled": "Kept the account",
+                "data_exported": "Requested a copy of the data"
             }
         }
     },
@@ -1932,5 +1937,25 @@
         "ctaTitle": "Bring your team’s work together",
         "ctaText": "Create your company, invite your colleagues and start your first project today.",
         "footer": "© {{year}} Taskora"
+    },
+    "exportData": {
+        "title": "Download your data",
+        "description": "Get a copy of what Taskora holds about you: your profile, the companies you’re in, and the time, tasks, comments, meetings and messages you added there. We email you a link when it’s ready.",
+        "button": "Request my data"
+    },
+    "accountLeaving": {
+        "title": "Your account is being deleted",
+        "description": "Keep it, or let it go.",
+        "body": "You asked to delete your account. It will be erased for good on {{date}}. If you keep it, everything stays as it was.",
+        "keep": "Keep my account",
+        "signOut": "Sign out and let it go"
+    },
+    "deletedCompanies": {
+        "title": "Deleted companies",
+        "description": "Companies you deleted in the last 14 days. Restore one to bring it back with everything in it.",
+        "empty": "There’s nothing to restore.",
+        "dates": "Deleted {{deleted}}. Erased for good on {{purge}}.",
+        "restore": "Restore",
+        "back": "Back to Taskora"
     }
 }

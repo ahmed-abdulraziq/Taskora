@@ -68,7 +68,14 @@ return [
 
     'delete' => [
         'name_mismatch' => 'Type the company’s name exactly as it is.',
-        'done' => ':company and everything in it were deleted.',
+        'done' => ':company is closed. It’s erased for good in :days days; until then you can restore it here.',
+        'restored' => ':company is back, with everything in it.',
+        'mail' => [
+            'subject' => ':company will be deleted on :date',
+            'body' => ':by deleted :company. It’s closed for everyone now, and on :date it’s erased for good with every project, task, time entry, meeting, message and file in it.',
+            'restore' => 'Restore the company',
+            'after' => 'Until then, any Owner of :company can restore it from this link.',
+        ],
     ],
 
     'export' => [

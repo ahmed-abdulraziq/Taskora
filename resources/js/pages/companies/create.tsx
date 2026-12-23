@@ -1,5 +1,5 @@
 import { Form, Head, Link, router } from '@inertiajs/react';
-import { Building2 } from 'lucide-react';
+import { Building2, RotateCcw } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import CompanyController from '@/actions/App/Http/Controllers/Companies/CompanyController';
@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { dashboard } from '@/routes';
-import { join as joinCompany } from '@/routes/companies';
+import { deleted, join as joinCompany } from '@/routes/companies';
 import { acceptPending } from '@/routes/invitations';
 import type { CompanyRole } from '@/types';
 
@@ -34,6 +34,7 @@ type Props = {
     domainCompanies: DomainCompany[];
     timezones: string[];
     hasCompanies: boolean;
+    deletedCompanies: number;
 };
 
 function defaultTimezone(timezones: string[]): string {
@@ -47,6 +48,7 @@ export default function CreateCompany({
     domainCompanies,
     timezones,
     hasCompanies,
+    deletedCompanies,
 }: Props) {
     const { t } = useTranslation();
     const [slug, setSlug] = useState('');
@@ -76,6 +78,22 @@ export default function CreateCompany({
             <Head title={t('onboarding.headTitle')} />
 
             <div className="flex flex-col gap-8">
+                {deletedCompanies > 0 && (
+                    <div className="flex items-center gap-3 rounded-xl border border-dashed p-3 text-sm">
+                        <RotateCcw className="size-4 shrink-0 text-muted-foreground" />
+                        <span className="flex-1">
+                            {t('onboarding.deletedNotice', {
+                                n: deletedCompanies,
+                            })}
+                        </span>
+                        <Button size="sm" variant="outline" asChild>
+                            <Link href={deleted()}>
+                                {t('onboarding.deletedLink')}
+                            </Link>
+                        </Button>
+                    </div>
+                )}
+
                 {invitations.length > 0 && (
                     <section className="grid gap-3">
                         <h2 className="text-sm font-medium">

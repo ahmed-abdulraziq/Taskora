@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Settings\AccountDataController;
 use App\Http\Controllers\Settings\ConnectedAccountsController;
 use App\Http\Controllers\Settings\DevicesController;
 use App\Http\Controllers\Settings\NotificationSettingsController;
@@ -15,8 +16,18 @@ Route::middleware(['auth'])->group(function () {
     Route::patch('settings/profile', [ProfileController::class, 'update'])->name('profile.update');
 });
 
+// An account its person asked to delete (T-603): signing in lands here.
+Route::middleware(['auth'])->group(function () {
+    Route::get('account/leaving', [AccountDataController::class, 'leaving'])->name('account.leaving');
+    Route::post('account/keep', [AccountDataController::class, 'keep'])->middleware('throttle:10,1')->name('account.keep');
+});
+
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::delete('settings/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+
+    // Everything Taskora holds about the person, as a ZIP (T-603).
+    Route::post('settings/export', [AccountDataController::class, 'export'])->middleware('throttle:3,60')->name('profile.export');
+    Route::get('settings/export/{export}', [AccountDataController::class, 'download'])->middleware('signed')->name('profile.export.download');
 
     Route::get('settings/security', [SecurityController::class, 'edit'])
         ->middleware(RequirePasswordIfSet::class)

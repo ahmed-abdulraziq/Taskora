@@ -30,7 +30,7 @@ class CompanyController extends Controller
     /**
      * The page to register a company, or accept a pending invitation.
      */
-    public function create(Request $request, UsageLimits $limits, JoinByDomain $join): Response
+    public function create(Request $request, UsageLimits $limits, JoinByDomain $join, DeleteCompany $delete): Response
     {
         $user = $request->user();
 
@@ -50,6 +50,8 @@ class CompanyController extends Controller
             'invitations' => $invitations,
             'timezones' => \DateTimeZone::listIdentifiers(),
             'hasCompanies' => $user->companies()->exists(),
+            // Deleted companies the user can still bring back (T-603).
+            'deletedCompanies' => $delete->restorable($user)->count(),
             // Companies that let the user's email domain in (T-119).
             'domainCompanies' => $join->companiesFor($user)
                 ->reject(fn (Company $company) => $company->activeMembershipFor($user) !== null)
@@ -90,8 +92,9 @@ class CompanyController extends Controller
     }
 
     /**
-     * Deletes the company for good (H16): the Owner types its name, and
-     * their password when they have one.
+     * Deletes the company (H16): the Owner types its name, and their
+     * password when they have one. It closes now and is erased after the
+     * grace period (T-603).
      */
     public function destroy(Request $request, Company $company, DeleteCompany $delete): RedirectResponse
     {
@@ -104,9 +107,9 @@ class CompanyController extends Controller
 
         $delete->handle($company, $request->user());
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('companies.delete.done', ['company' => $company->name])]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('companies.delete.done', ['company' => $company->name, 'days' => DeleteCompany::graceDays()])]);
 
-        return redirect()->route('dashboard');
+        return redirect()->route('companies.deleted');
     }
 
     /**

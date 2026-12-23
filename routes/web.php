@@ -15,6 +15,7 @@ use App\Http\Controllers\Companies\CompanyController;
 use App\Http\Controllers\Companies\CompanySecurityController;
 use App\Http\Controllers\Companies\CustomRoleController;
 use App\Http\Controllers\Companies\DashboardController;
+use App\Http\Controllers\Companies\DeletedCompanyController;
 use App\Http\Controllers\Companies\DepartmentController;
 use App\Http\Controllers\Companies\DomainJoinController;
 use App\Http\Controllers\Companies\GitHubIntegrationController;
@@ -78,6 +79,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', [DashboardController::class, 'redirect'])->name('dashboard');
 
     Route::get('onboarding', [CompanyController::class, 'create'])->name('onboarding');
+
+    // Companies an Owner deleted and can bring back for 14 days (T-603).
+    Route::get('companies/deleted', [DeletedCompanyController::class, 'index'])->name('companies.deleted');
+    Route::post('companies/deleted/{deletedCompany}/restore', [DeletedCompanyController::class, 'restore'])
+        ->whereNumber('deletedCompany')
+        ->middleware('throttle:10,1')
+        ->name('companies.restore');
     Route::post('companies', [CompanyController::class, 'store'])
         ->middleware('throttle:companies')
         ->name('companies.store');

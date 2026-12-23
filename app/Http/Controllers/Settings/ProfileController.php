@@ -45,20 +45,20 @@ class ProfileController extends Controller
     }
 
     /**
-     * Delete the user's profile.
-     */
-    /**
-     * Deletes the account (H16). It's refused, with the reason under the
-     * password, while the user alone owns a company others are in.
+     * Deletes the account (H16) after a 14-day grace period (T-603). It's
+     * refused, with the reason under the password, while the user alone
+     * owns a company others are in.
      */
     public function destroy(ProfileDeleteRequest $request, DeleteAccount $delete): RedirectResponse
     {
-        $delete->handle($request->user());
+        $deletesAt = $delete->schedule($request->user());
 
         Auth::logout();
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('identity.leaving.scheduled', ['days' => (int) now()->diffInDays($deletesAt, true)])]);
 
         return redirect('/');
     }

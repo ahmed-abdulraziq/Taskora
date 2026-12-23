@@ -15,6 +15,8 @@ return [
         'company' => [
             'ownership_transferred' => 'Handed over the company',
             'exported' => 'Exported the company’s data',
+            'deleted' => 'Deleted the company',
+            'restored' => 'Restored the company',
             'domain_verified' => 'Verified the company’s domain',
             'sign_in_rules' => 'Changed joining and sign-in rules',
         ],

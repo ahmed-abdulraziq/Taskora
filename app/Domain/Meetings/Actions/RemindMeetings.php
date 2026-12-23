@@ -25,6 +25,8 @@ class RemindMeetings
 
         Meeting::withoutGlobalScopes()
             ->with('company')
+            // Not for a company that was deleted and waits to be erased.
+            ->whereHas('company')
             ->where('status', MeetingStatus::Scheduled)
             ->whereNull('reminded_at')
             ->where('starts_at', '>', now())

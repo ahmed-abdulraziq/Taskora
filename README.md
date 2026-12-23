@@ -594,6 +594,28 @@ unread.
   `php artisan taskora:restore`. The `backup` workflow restores a backup
   on MySQL every week to prove it works.
 
+## Deleting and exporting
+
+- **Deleting a company.** An Owner types its name (and their password).
+  It closes for everyone at once, and every Owner gets an email with the
+  date it goes. For 14 days any Owner can bring it back from
+  `/companies/deleted` (onboarding links there too). Then the scheduler's
+  `taskora:purge-deleted` (hourly) erases it: rows, files on every disk,
+  exports and logo.
+- **Deleting an account.** It signs the person out everywhere, revokes the
+  app's tokens, closes the companies where they're the only person, and
+  stops all email to them. Signing in within 14 days shows a page to keep
+  it, which brings those companies back. After that the account is erased
+  as before: they leave every company and what they did there stays under
+  "Deleted user". While they alone own a company others work in, deleting
+  is refused until they hand it over.
+- **Personal export.** Settings > Profile > Download your data emails a
+  link (48 hours, signed in only) to a ZIP with their profile, sign-in
+  methods, companies and roles, time entries, timesheets, tasks, comments,
+  meetings, chat messages, uploads and account history, each as JSON and
+  CSV.
+- `TASKORA_DELETION_GRACE_DAYS` changes the 14 days.
+
 ## Sign in with Google and Microsoft
 
 Each button appears only when its keys are in `.env`, so nothing breaks

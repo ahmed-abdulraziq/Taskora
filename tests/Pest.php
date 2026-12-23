@@ -165,3 +165,27 @@ function levelOf(User $user, Folder|File $item): ?string
 
     return inCompany($item->company, fn () => app(FileAccess::class)->levelFor($user, $item)?->value);
 }
+
+/**
+ * The entries of a ZIP, by name.
+ *
+ * @return array<string, string>
+ */
+function zipEntries(string $bytes): array
+{
+    $path = tempnam(sys_get_temp_dir(), 'zip');
+    file_put_contents($path, $bytes);
+    $zip = new ZipArchive;
+    expect($zip->open($path))->toBeTrue();
+    $entries = [];
+
+    for ($i = 0; $i < $zip->numFiles; $i++) {
+        $name = (string) $zip->getNameIndex($i);
+        $entries[$name] = (string) $zip->getFromIndex($i);
+    }
+
+    $zip->close();
+    unlink($path);
+
+    return $entries;
+}
