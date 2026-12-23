@@ -12,6 +12,9 @@ use Illuminate\Support\Facades\DB;
  */
 class PeopleDefaults
 {
+    /** Article 117: 30 days in full, 60 at three quarters and 30 unpaid. */
+    public const SAUDI_SICK = [['days' => 30, 'percent' => '100'], ['days' => 60, 'percent' => '75'], ['days' => 30, 'percent' => '0']];
+
     public static function add(int $companyId, string $country, string $locale): void
     {
         $now = now();
@@ -32,7 +35,8 @@ class PeopleDefaults
             $type('casual', ['yearly_days' => 7, 'parent_id' => $annual]);
         }
 
-        $type('sick', []);
+        // Its steps count every day, so days off inside it count too.
+        $type('sick', strtoupper($country) === 'SA' ? ['pay_steps' => json_encode(self::SAUDI_SICK), 'counts_weekends' => true] : []);
         $type('unpaid', ['paid' => false]);
 
         $name = __('erp.people_role.name', locale: $locale);

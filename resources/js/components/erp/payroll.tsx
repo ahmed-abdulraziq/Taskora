@@ -191,6 +191,22 @@ export function PayslipDetails({
                 return days(facts.absent_days);
             case 'unpaid_leave':
                 return days(facts.unpaid_days);
+            case 'sick_leave':
+                return facts.reduced_days
+                    .map((part) =>
+                        t('erp.payslips.daysAt', {
+                            days: days(part.days),
+                            percent: trimNumber(part.percent),
+                        }),
+                    )
+                    .join(t('erp.comma'));
+            case 'overtime':
+                return t('erp.payslips.hours', {
+                    n: Object.values(slip.overtime).reduce(
+                        (sum, hours) => sum + Number(hours),
+                        0,
+                    ),
+                });
             case 'insurance':
                 return facts.insurance && facts.insurance_wage
                     ? t('erp.payslips.rateOf', {

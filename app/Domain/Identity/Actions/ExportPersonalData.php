@@ -178,6 +178,12 @@ class ExportPersonalData
                 ->orderBy('erp_payrolls.month')->orderBy('x.id')
                 ->select(['companies.name as company', 'erp_payrolls.month', 'x.gross', 'x.deductions', 'x.net', 'erp_payrolls.currency', 'erp_payrolls.paid_on']),
 
+            'settlements' => DB::table('erp_settlements as x')
+                ->join('companies', 'companies.id', '=', 'x.company_id')
+                ->where('x.user_id', $user->id)->where('x.status', '!=', 'draft')
+                ->orderBy('x.left_on')->orderBy('x.id')
+                ->select(['companies.name as company', 'x.service_from', 'x.left_on', 'x.wage', 'x.award', 'x.leave_days', 'x.leave_pay', 'x.advances', 'x.total', 'x.currency', 'x.paid_on']),
+
             'tasks' => DB::table('tasks')
                 ->join('companies', 'companies.id', '=', 'tasks.company_id')
                 ->join('projects', 'projects.id', '=', 'tasks.project_id')

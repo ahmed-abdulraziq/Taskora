@@ -61,6 +61,78 @@ class PayrollMath
     }
 
     /**
+     * Extra hours at the whole wage's hour, and each kind's percent more of
+     * the basic or the whole one.
+     *
+     * @param  array<string, string>  $hours  by OvertimeKind
+     * @param  array<string, mixed>  $rules  the overtime part of PayRules
+     * @return numeric-string
+     */
+    public static function overtime(Contract $contract, array $hours, array $rules, int $basis): string
+    {
+        $gross = Money::of($contract->gross());
+        $extra = Money::of($rules['base'] === 'basic' ? $contract->basic : $contract->gross());
+        $worth = BigDecimal::zero();
+
+        foreach ($hours as $kind => $count) {
+            $worth = $worth->plus($gross->plus($extra->multipliedBy(Money::of($rules[$kind] ?? 0))->dividedBy(100, 8, RoundingMode::HalfUp))->multipliedBy(Money::of($count)));
+        }
+
+        return Money::round($worth->dividedBy(Money::of($rules['hours'])->multipliedBy($basis), 8, RoundingMode::HalfUp));
+    }
+
+    /**
+     * The part of each half day of leave that isn't paid, as its steps say.
+     * They start over a year after the first day of the round.
+     *
+     * @param  array<string, int>  $halves  Y-m-d => half days, in order
+     * @param  list<array{days: int, percent: string}>  $steps
+     * @return array<string, list<array{percent: string, halves: int}>> by day
+     */
+    public static function leaveSteps(array $halves, array $steps): array
+    {
+        $found = [];
+        $next = null;
+        $used = 0;
+
+        foreach ($halves as $day => $count) {
+            if ($next === null || $day >= $next) {
+                $next = CarbonImmutable::parse($day, 'UTC')->addYearNoOverflow()->toDateString();
+                $used = 0;
+            }
+
+            for ($i = 0; $i < $count; $i++, $used++) {
+                $percent = self::stepAt($steps, $used);
+                $last = count($found[$day] ?? []) - 1;
+
+                if ($last >= 0 && $found[$day][$last]['percent'] === $percent) {
+                    $found[$day][$last]['halves']++;
+                } else {
+                    $found[$day][] = ['percent' => $percent, 'halves' => 1];
+                }
+            }
+        }
+
+        return $found;
+    }
+
+    /**
+     * @param  list<array{days: int, percent: string}>  $steps
+     */
+    private static function stepAt(array $steps, int $used): string
+    {
+        foreach ($steps as $step) {
+            $used -= $step['days'] * 2;
+
+            if ($used < 0) {
+                return $step['percent'];
+            }
+        }
+
+        return '0';
+    }
+
+    /**
      * The wage insurance is worked out on, inside the rate's limits.
      *
      * @param  array<string, mixed>  $rate

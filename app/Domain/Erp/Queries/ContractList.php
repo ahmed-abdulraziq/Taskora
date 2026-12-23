@@ -6,9 +6,11 @@ use App\Domain\Companies\Enums\MemberStatus;
 use App\Domain\Companies\Models\Membership;
 use App\Domain\Companies\Support\CurrentCompany;
 use App\Domain\Erp\Actions\ManageContract;
+use App\Domain\Erp\Actions\ManageSettlement;
 use App\Domain\Erp\Actions\RemindContracts;
 use App\Domain\Erp\Models\Contract;
 use App\Domain\Erp\Models\EmployeeFile;
+use App\Domain\Erp\Models\Settlement;
 use App\Domain\Erp\Support\PayrollAccess;
 use App\Domain\Erp\Support\People;
 use App\Domain\TimeTracking\Support\CompanyCalendar;
@@ -29,6 +31,7 @@ class ContractList
         private PeoplePresenter $person,
         private CompanyCalendar $calendar,
         private ManageContract $manage,
+        private ManageSettlement $settlements,
     ) {}
 
     /**
@@ -67,10 +70,18 @@ class ContractList
         $who = collect($this->people($contracts->groupBy('user_id')))->first(fn (array $who) => $who['person']['id'] === $userId) ?? abort(404);
         $file = EmployeeFile::query()->where('user_id', $userId)->first();
         $approved = $this->manage->approvedTo($userId);
+        $settled = Settlement::query()->whereIn('contract_id', $contracts->modelKeys())->get(['id', 'company_id', 'contract_id', 'status', 'total'])->keyBy('contract_id');
+        $last = $contracts->first();
 
         return [
             ...$who,
-            'contracts' => $contracts->map(fn (Contract $c) => [...$this->present->contract($c), 'used' => $approved !== null && $c->starts_on->lessThanOrEqualTo($approved)])->all(),
+            'contracts' => $contracts->map(fn (Contract $c) => [
+                ...$this->present->contract($c),
+                'used' => $approved !== null && $c->starts_on->lessThanOrEqualTo($approved),
+                'settlement' => ($one = $settled->get($c->id)) ? ['id' => $one->id, 'status' => $one->status->value, 'total' => $one->total] : null,
+            ])->all(),
+            // They left on the last one, and nothing was settled yet.
+            'settle' => $last?->ends_on && ! $settled->has($last->id) ? ['contract_id' => $last->id, ...$this->settlements->suggest($last)] : null,
             'file' => $this->present->employeeFile($file),
             'alerts' => $this->alerts($contracts, $this->currentOf($contracts->sortBy('starts_on')), $file, $who['active']),
             // A new contract can only begin after it.

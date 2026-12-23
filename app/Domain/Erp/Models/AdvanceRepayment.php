@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $company_id
  * @property int $advance_id
  * @property int|null $payslip_id the payslip it came off
+ * @property int|null $settlement_id the settlement it came off
  * @property numeric-string $amount
  * @property CarbonImmutable $repaid_on
  * @property RepaymentMethod $method
@@ -26,7 +27,7 @@ class AdvanceRepayment extends Model
 
     protected $table = 'erp_advance_repayments';
 
-    protected $fillable = ['company_id', 'advance_id', 'payslip_id', 'amount', 'repaid_on', 'method', 'note', 'created_by'];
+    protected $fillable = ['company_id', 'advance_id', 'payslip_id', 'settlement_id', 'amount', 'repaid_on', 'method', 'note', 'created_by'];
 
     protected function casts(): array
     {
@@ -34,6 +35,7 @@ class AdvanceRepayment extends Model
             'company_id' => 'integer',
             'advance_id' => 'integer',
             'payslip_id' => 'integer',
+            'settlement_id' => 'integer',
             'amount' => 'decimal:2',
             'repaid_on' => 'immutable_date:Y-m-d',
             'method' => RepaymentMethod::class,

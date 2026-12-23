@@ -18,6 +18,7 @@ use App\Domain\Erp\Support\Erp;
 use App\Domain\Erp\Support\PayrollAccess;
 use App\Domain\Erp\Support\PayrollExport;
 use App\Domain\Erp\Support\PayslipPdf;
+use App\Domain\Erp\Support\WagesFile;
 use App\Domain\TimeTracking\Support\CompanyCalendar;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Erp\PayrollRules;
@@ -65,12 +66,13 @@ class PayrollController extends Controller
         return to_route('erp.payroll.show', [$company, $payroll]);
     }
 
-    public function show(Request $request, Company $company, Payroll $payroll): Response
+    public function show(Request $request, Company $company, Payroll $payroll, WagesFile $wages): Response
     {
         $this->access->authorize();
 
         return Inertia::render('erp/payroll/show', [
             ...$this->list->month($payroll, $request->user()),
+            'wages' => $wages->check($payroll),
             'settings' => $this->present->settings($this->erp->settings($company)),
         ]);
     }
@@ -153,12 +155,52 @@ class PayrollController extends Controller
         return $this->done('saved');
     }
 
+    public function setOvertime(Request $request, Company $company, Payslip $payslip): RedirectResponse
+    {
+        $this->access->authorizeChange($request->user(), $payslip->user_id);
+        $this->manage->setOvertime($company, $payslip, $request->user(), $request->validate(PayrollRules::overtime()));
+
+        return $this->done('saved');
+    }
+
+    /** The month as the file Saudi banks take. */
+    public function wages(Request $request, Company $company, Payroll $payroll, WagesFile $file): StreamedResponse
+    {
+        $this->access->authorize();
+        $day = $request->validate(PayrollRules::valueDate())['day'];
+        $check = $file->check($payroll);
+        abort_unless($check !== null && $check['ready'] && $check['people'] > 0, 404);
+        $content = $file->content($payroll, $day);
+        AuditLog::record($request->user(), 'erp.payroll_exported', $payroll, ['month' => $payroll->month->format('Y-m')]);
+
+        return response()->streamDownload(function () use ($content) {
+            echo $content;
+        }, 'wages-'.$payroll->month->format('Y-m').'.txt', ['Content-Type' => 'text/plain; charset=UTF-8']);
+    }
+
+    public function updateRules(Request $request, Company $company): RedirectResponse
+    {
+        $this->access->authorize();
+        $this->rates->rules($company, $request->user(), $request->validate(PayrollRules::rules()));
+
+        return $this->done('rate_saved');
+    }
+
+    public function updateWagesFile(Request $request, Company $company): RedirectResponse
+    {
+        $this->access->authorize();
+        $this->rates->wagesFile($company, $request->user(), $request->validate(PayrollRules::wagesFile()));
+
+        return $this->done('saved');
+    }
+
     /** Everyone's own: their contracts, and payslips once approved. */
     public function mine(Request $request, ContractList $contracts): Response
     {
         return Inertia::render('erp/payslips', [
             'contracts' => $contracts->mine($request->user()),
             'payslips' => $this->list->mine($request->user()),
+            'settlements' => $this->list->mySettlements($request->user()),
         ]);
     }
 
@@ -180,6 +222,7 @@ class PayrollController extends Controller
 
         return Inertia::render('erp/payroll/settings', [
             ...$this->list->rules($this->erp->settings($company)),
+            'banks' => array_values(array_unique(WagesFile::BANKS)),
             'today' => $calendar->today()->toDateString(),
         ]);
     }

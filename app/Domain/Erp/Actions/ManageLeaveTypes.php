@@ -91,6 +91,9 @@ class ManageLeaveTypes
         $type->fill([
             'name' => trim((string) $data['name']),
             'paid' => $data['paid'] ?? true,
+            'pay_steps' => ($data['paid'] ?? true) && ! empty($data['pay_steps'])
+                ? array_map(fn (array $step) => ['days' => (int) $step['days'], 'percent' => (string) $step['percent']], array_values($data['pay_steps']))
+                : null,
             'yearly_days' => $data['yearly_days'] ?? null,
             'counts_weekends' => $data['counts_weekends'] ?? false,
             'parent_id' => $parentId,
