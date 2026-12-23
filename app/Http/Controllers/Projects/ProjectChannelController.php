@@ -30,7 +30,7 @@ class ProjectChannelController extends Controller
             'events.*' => ['string', Rule::in(ProjectChannel::EVENTS)],
         ]);
 
-        $channels->save($project, $request->user(), ['webhook_url' => $data['webhook_url'] ?? null, 'events' => array_values($data['events'] ?? [])]);
+        $channels->save($project, $request->user(), ['webhook_url' => $data['webhook_url'] ?? null, 'events' => $data['events'] ?? []]);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('projects.channel.saved')]);
 

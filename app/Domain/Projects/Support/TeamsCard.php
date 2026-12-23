@@ -28,7 +28,7 @@ class TeamsCard
 
         $facts = array_values(array_filter([
             ['title' => $t('project'), 'value' => $project->name],
-            $task->status ? ['title' => $t('status'), 'value' => $task->status->name] : null,
+            ['title' => $t('status'), 'value' => $task->status->name],
             $assignees !== '' ? ['title' => $t('assignees'), 'value' => $locale === 'ar' ? $assignees : str_replace('، ', ', ', $assignees)] : null,
             $task->due_on ? ['title' => $t('due'), 'value' => $this->day($task->due_on, $locale)] : null,
         ]));
