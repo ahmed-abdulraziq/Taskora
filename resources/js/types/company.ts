@@ -20,7 +20,8 @@ export type CompanyPermission =
     | 'files.manage'
     | 'meetings.manage'
     | 'chat.manage'
-    | 'audit.view';
+    | 'audit.view'
+    | 'clients.manage';
 
 export type CurrentCompany = {
     id: number;

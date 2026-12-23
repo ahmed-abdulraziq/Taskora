@@ -36,7 +36,7 @@ class TimeTrackerPage
             ->unique();
 
         $tasks = Task::query()
-            ->with('project:id,company_id,key,name,color,archived_at')
+            ->with('project:id,company_id,key,name,color,archived_at,billable')
             ->whereHas('project', fn ($q) => $q->whereNull('archived_at'))
             ->where(fn ($q) => $q
                 ->where(fn ($q) => $q->assignedTo($user)->whereNull('completed_at'))
@@ -66,6 +66,8 @@ class TimeTrackerPage
             'estimate_minutes' => $task->estimate_minutes,
             'is_done' => $task->completed_at !== null,
             'project' => $task->project->only(['id', 'key', 'name', 'color']),
+            // New time on it is billable by default when its project is.
+            'billable' => (bool) $task->project->billable,
             ...($withLogged ? ['logged_seconds' => $this->loggedSeconds($task->id)] : []),
         ];
     }

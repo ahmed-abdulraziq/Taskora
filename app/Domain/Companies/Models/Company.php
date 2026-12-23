@@ -4,6 +4,7 @@ namespace App\Domain\Companies\Models;
 
 use App\Domain\Chat\Models\Conversation;
 use App\Domain\Chat\Models\Message;
+use App\Domain\Clients\Models\Client;
 use App\Domain\Collaboration\Models\Comment;
 use App\Domain\Companies\Enums\CompanyRole;
 use App\Domain\Companies\Enums\MemberStatus;
@@ -149,6 +150,14 @@ class Company extends Model
     public function teams(): HasMany
     {
         return $this->hasMany(Team::class);
+    }
+
+    /**
+     * @return HasMany<Client, $this>
+     */
+    public function clients(): HasMany
+    {
+        return $this->hasMany(Client::class);
     }
 
     /**

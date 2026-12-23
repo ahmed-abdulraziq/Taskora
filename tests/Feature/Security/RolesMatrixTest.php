@@ -20,9 +20,9 @@ it('keeps the permission table as agreed', function () {
             'company.update', 'members.view', 'members.invite', 'members.manage', 'departments.manage',
             'projects.create', 'projects.view-all', 'projects.manage-all', 'projects.delete', 'teams.manage',
             'reports.view', 'usage.view', 'timesheets.manage', 'files.manage', 'meetings.manage', 'chat.manage',
-            'audit.view',
+            'audit.view', 'clients.manage',
         ])->sort()->values()->all(),
-        'manager' => collect(['members.view', 'members.invite', 'projects.create', 'teams.manage', 'reports.view'])->sort()->values()->all(),
+        'manager' => collect(['members.view', 'members.invite', 'projects.create', 'teams.manage', 'reports.view', 'clients.manage'])->sort()->values()->all(),
         'member' => ['members.view'],
         'guest' => [],
     ]);
@@ -43,6 +43,7 @@ dataset('pages', [
     'departments' => ['departments.index', ['owner', 'admin', 'manager', 'member']],
     'file administration' => ['files.admin.index', ['owner', 'admin']],
     'audit log' => ['audit.index', ['owner', 'admin']],
+    'clients' => ['clients.index', ['owner', 'admin', 'manager']],
 ]);
 
 it('opens each page only for the roles allowed', function (string $route, array $allowed) {

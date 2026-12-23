@@ -40,4 +40,6 @@ enum CompanyPermission: string
     case ManageChat = 'chat.manage';
     // The audit log: role changes, removed members, deleted projects, shares (H10).
     case ViewAuditLog = 'audit.view';
+    // The company's clients (T-508): add, rename, archive.
+    case ManageClients = 'clients.manage';
 }

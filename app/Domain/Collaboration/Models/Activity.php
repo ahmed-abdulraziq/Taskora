@@ -33,7 +33,7 @@ class Activity extends Model
 
     public const UPDATED_AT = null;
 
-    protected $fillable = ['company_id', 'project_id', 'task_id', 'user_id', 'event', 'properties'];
+    protected $fillable = ['company_id', 'project_id', 'task_id', 'user_id', 'event', 'properties', 'internal'];
 
     protected function casts(): array
     {
@@ -43,6 +43,7 @@ class Activity extends Model
             'task_id' => 'integer',
             'user_id' => 'integer',
             'properties' => 'array',
+            'internal' => 'boolean',
             'created_at' => 'datetime',
         ];
     }

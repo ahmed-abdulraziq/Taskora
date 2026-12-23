@@ -7,6 +7,7 @@ return [
     'departments_scope' => 'الأقسام: :names',
     'generated' => 'أُعدّ في :date بواسطة :name',
     'no_department' => 'بدون قسم',
+    'no_client' => 'بدون عميل',
     'none' => 'لا يوجد ما يُعرض في هذه الفترة.',
     'manager_note' => 'الساعات تشمل الأشخاص في أقسامك فقط.',
 
@@ -22,6 +23,7 @@ return [
         'projects' => 'المشاريع',
         'members' => 'الأشخاص',
         'departments' => 'الأقسام',
+        'clients' => 'العملاء',
     ],
 
     'columns' => [
@@ -42,6 +44,8 @@ return [
         'job_title' => 'المسمى الوظيفي',
         'department' => 'القسم',
         'people' => 'الأشخاص',
+        'client' => 'العميل',
+        'non_billable' => 'الساعات غير المدفوعة',
     ],
 
     'statuses' => [

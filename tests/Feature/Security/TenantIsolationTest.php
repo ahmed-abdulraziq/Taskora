@@ -5,6 +5,7 @@ use App\Domain\Chat\Enums\RoomVisibility;
 use App\Domain\Chat\Models\Conversation;
 use App\Domain\Chat\Models\Message;
 use App\Domain\Chat\Support\ChatRooms;
+use App\Domain\Clients\Models\Client;
 use App\Domain\Collaboration\Models\Comment;
 use App\Domain\Companies\Enums\CompanyRole;
 use App\Domain\Companies\Models\Company;
@@ -155,6 +156,7 @@ function isolationFixture(Company $company, User $owner, string $key): array
             'starts_on' => '2027-01-04',
             'ends_on' => '2027-01-15',
         ]);
+        $client = Client::query()->create(['company_id' => $company->id, 'name' => 'Client '.$key]);
         $notification = DatabaseNotification::query()->create([
             'id' => (string) Str::uuid(),
             'type' => 'task.assigned',
@@ -198,6 +200,7 @@ function isolationFixture(Company $company, User $owner, string $key): array
             'conversation' => $conversation->id,
             'message' => $message->id,
             'comment' => $comment->id,
+            'client' => $client->id,
             'milestone' => $milestone->id,
             'sprint' => $sprint->id,
             'notification' => (string) $notification->getKey(),

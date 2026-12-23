@@ -1,5 +1,5 @@
 import { router } from '@inertiajs/react';
-import { Download, MessageSquare, Pencil, Trash2 } from 'lucide-react';
+import { Download, Lock, MessageSquare, Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { CommentPayload } from '@/components/collaboration/comment-editor';
@@ -7,6 +7,7 @@ import { CommentEditor } from '@/components/collaboration/comment-editor';
 import { ItemIcon } from '@/components/files/file-icon';
 import { PersonAvatar } from '@/components/projects/bits';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { useLocale } from '@/hooks/use-locale';
 import { formatMessageTime, splitMentions } from '@/lib/chat';
 import { formatBytes } from '@/lib/files';
@@ -24,6 +25,8 @@ type Props = {
     postUrl: string | null;
     /** Whether new comments can carry files (the reader edits the task). */
     allowFiles: boolean;
+    /** Whether the reader may keep a comment from Guests (not a Guest). */
+    allowInternal?: boolean;
     /** Shown instead of the editor when comments are closed. */
     closedNotice?: string | null;
 };
@@ -37,10 +40,12 @@ export function CommentThread({
     people,
     postUrl,
     allowFiles,
+    allowInternal = false,
     closedNotice,
 }: Props) {
     const { t } = useTranslation();
     const [error, setError] = useState<string | null>(null);
+    const [internal, setInternal] = useState(false);
 
     const post = (payload: CommentPayload, done: (ok: boolean) => void) => {
         if (!postUrl) {
@@ -54,6 +59,7 @@ export function CommentThread({
                 body: payload.body,
                 mention_ids: payload.mention_ids,
                 files: payload.files,
+                internal: allowInternal && internal,
             },
             {
                 ...OPTIONS,
@@ -87,12 +93,24 @@ export function CommentThread({
             )}
 
             {postUrl ? (
-                <CommentEditor
-                    people={people}
-                    allowFiles={allowFiles}
-                    submitLabel={t('collaboration.comments.post')}
-                    onSubmit={post}
-                />
+                <div className="grid gap-2">
+                    <CommentEditor
+                        people={people}
+                        allowFiles={allowFiles}
+                        submitLabel={t('collaboration.comments.post')}
+                        onSubmit={post}
+                    />
+                    {allowInternal && (
+                        <label className="flex items-center gap-2 text-xs text-muted-foreground">
+                            <Checkbox
+                                checked={internal}
+                                onCheckedChange={(v) => setInternal(v === true)}
+                            />
+                            <Lock className="size-3.5" />
+                            {t('collaboration.comments.internalToggle')}
+                        </label>
+                    )}
+                </div>
             ) : (
                 closedNotice && (
                     <p className="text-sm text-muted-foreground">
@@ -161,6 +179,15 @@ function CommentRow({
                     {comment.edited && (
                         <span className="text-xs text-muted-foreground">
                             ({t('collaboration.comments.edited')})
+                        </span>
+                    )}
+                    {comment.internal && (
+                        <span
+                            className="inline-flex items-center gap-1 rounded bg-amber-500/10 px-1.5 py-0.5 text-xs text-amber-800 dark:text-amber-300"
+                            title={t('collaboration.comments.internalHint')}
+                        >
+                            <Lock className="size-3" />
+                            {t('collaboration.comments.internal')}
                         </span>
                     )}
                     <span className="ms-auto flex gap-0.5">

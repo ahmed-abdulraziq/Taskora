@@ -42,6 +42,8 @@ class CreateProject
                 'status' => $data['status'] ?? ProjectStatus::Active->value,
                 'starts_on' => $data['starts_on'] ?? null,
                 'due_on' => $data['due_on'] ?? null,
+                'client_id' => UpdateProject::client($company->id, $data['client_id'] ?? null),
+                'billable' => (bool) ($data['billable'] ?? false),
                 'position' => (int) Project::withoutGlobalScopes()->where('company_id', $company->id)->max('position') + 1,
                 'created_by' => $creator->id,
             ]);

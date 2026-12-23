@@ -79,6 +79,8 @@ export type TimeEntry = {
 export type TaskOption = TaskRef & {
     estimate_minutes: number | null;
     is_done: boolean;
+    /** New time on it is billable by default (its project is). */
+    billable?: boolean;
     logged_seconds?: number;
 };
 

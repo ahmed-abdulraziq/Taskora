@@ -103,7 +103,7 @@ class ProjectController extends Controller
             'drawer' => fn () => $drawer->forRequest($request),
             'files' => fn () => $view === 'files' ? app(ProjectFiles::class)->for($project, $user) : null,
             'discussion' => fn () => $view === 'activity' ? app(CommentThread::class)->forProject($project, $user) : null,
-            'activity' => fn () => $view === 'activity' ? app(ActivityFeed::class)->forProject($project, $before) : null,
+            'activity' => fn () => $view === 'activity' ? app(ActivityFeed::class)->forProject($project, $before, ! $this->access->isGuest($user, $company->id)) : null,
             // The Timeline tab (T-302) and the project's milestones (T-304).
             'timeline' => fn () => $view === 'timeline'
                 ? app(TimelineData::class)->for($user, $company, $project, (string) $request->query('mode', 'week'), $request->string('date')->toString() ?: null)
@@ -170,6 +170,8 @@ class ProjectController extends Controller
             'manage' => Gate::allows('update', $project),
             'delete' => Gate::allows('delete', $project),
             'comment' => Gate::allows('comment', $project),
+            // Comments kept from Guests (T-508); Guests can't post them.
+            'postInternal' => ! $this->access->isGuest($request->user(), $project->company_id),
         ];
     }
 }

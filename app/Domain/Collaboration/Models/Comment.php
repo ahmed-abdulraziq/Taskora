@@ -21,6 +21,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
  * @property int|null $task_id
  * @property int|null $user_id
  * @property string $body
+ * @property bool $internal hidden from Guests (T-508)
  * @property CarbonImmutable|null $edited_at
  * @property CarbonImmutable|null $created_at
  * @property-read Project $project
@@ -31,7 +32,7 @@ class Comment extends Model
 {
     use BelongsToCompany;
 
-    protected $fillable = ['company_id', 'project_id', 'task_id', 'user_id', 'body', 'edited_at'];
+    protected $fillable = ['company_id', 'project_id', 'task_id', 'user_id', 'body', 'internal', 'edited_at'];
 
     protected function casts(): array
     {
@@ -40,6 +41,7 @@ class Comment extends Model
             'project_id' => 'integer',
             'task_id' => 'integer',
             'user_id' => 'integer',
+            'internal' => 'boolean',
             'edited_at' => 'datetime',
         ];
     }

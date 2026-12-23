@@ -6,6 +6,7 @@ use App\Http\Controllers\Auth\SocialAuthController;
 use App\Http\Controllers\Calendar\CalendarController;
 use App\Http\Controllers\Chat\ChatController;
 use App\Http\Controllers\Chat\MessageController;
+use App\Http\Controllers\Clients\ClientController;
 use App\Http\Controllers\Collaboration\CommentController;
 use App\Http\Controllers\Collaboration\NotificationController;
 use App\Http\Controllers\Companies\AuditLogController;
@@ -164,6 +165,13 @@ Route::prefix('{company}')
         Route::post('teams', [TeamController::class, 'store'])->name('teams.store');
         Route::patch('teams/{team}', [TeamController::class, 'update'])->name('teams.update');
         Route::delete('teams/{team}', [TeamController::class, 'destroy'])->name('teams.destroy');
+
+        // Clients (T-508).
+        Route::get('clients', [ClientController::class, 'index'])->name('clients.index');
+        Route::post('clients', [ClientController::class, 'store'])->name('clients.store');
+        Route::patch('clients/{client}', [ClientController::class, 'update'])->name('clients.update');
+        Route::post('clients/{client}/archive', [ClientController::class, 'archive'])->name('clients.archive');
+        Route::delete('clients/{client}', [ClientController::class, 'destroy'])->name('clients.destroy');
 
         // Projects: /acme/projects/VTX (list) and /acme/projects/VTX/board.
         Route::get('projects', [ProjectController::class, 'index'])->name('projects.index');

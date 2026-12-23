@@ -121,6 +121,15 @@ class ProjectAccess
         return $query;
     }
 
+    /**
+     * Guests (a client or a contractor) never see internal comments or
+     * anyone's hours (T-508).
+     */
+    public function isGuest(User $user, int $companyId): bool
+    {
+        return $this->membership($user, $companyId)?->role === CompanyRole::Guest;
+    }
+
     private function membership(User $user, int $companyId): ?Membership
     {
         $membership = $this->current->membership();

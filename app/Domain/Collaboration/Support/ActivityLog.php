@@ -49,7 +49,7 @@ class ActivityLog
     /**
      * @param  array<string, mixed>  $properties
      */
-    public function task(Task $task, string $event, array $properties = [], ?int $userId = null): Activity
+    public function task(Task $task, string $event, array $properties = [], ?int $userId = null, bool $internal = false): Activity
     {
         $activity = Activity::query()->create([
             'company_id' => $task->company_id,
@@ -59,6 +59,7 @@ class ActivityLog
             'user_id' => $userId ?? Auth::id(),
             'event' => $event,
             'properties' => ['number' => $task->number, 'title' => $task->title, ...$properties],
+            'internal' => $internal,
         ]);
 
         $this->live->project($task->company_id, $task->project_id, 'activity', $event === self::TASK_DELETED ? null : $task->id);
@@ -69,7 +70,7 @@ class ActivityLog
     /**
      * @param  array<string, mixed>  $properties
      */
-    public function project(Project $project, string $event, array $properties = []): Activity
+    public function project(Project $project, string $event, array $properties = [], bool $internal = false): Activity
     {
         $activity = Activity::query()->create([
             'company_id' => $project->company_id,
@@ -78,6 +79,7 @@ class ActivityLog
             'user_id' => Auth::id(),
             'event' => $event,
             'properties' => $properties,
+            'internal' => $internal,
         ]);
 
         $this->live->project($project->company_id, $project->id, 'activity');

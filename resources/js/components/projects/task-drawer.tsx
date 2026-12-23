@@ -650,34 +650,37 @@ function DrawerBody({
                     )}
                 </section>
 
-                <section className="grid gap-3 rounded-xl border p-4">
-                    <h3 className="flex items-center gap-2 text-sm font-semibold">
-                        <Timer className="size-4" />
-                        {t('time.title')}
-                    </h3>
-                    <EstimateBar
-                        estimateMinutes={task.estimate_minutes}
-                        loggedSeconds={data.time.logged_seconds}
-                    />
-                    {data.time.can_log && (
-                        <div className="flex flex-wrap gap-2">
-                            <TimerButton taskId={task.id} />
-                            <Button
-                                variant="outline"
-                                onClick={() => setLogging(true)}
-                            >
-                                <Plus className="size-4" />
-                                {t('time.addManual')}
-                            </Button>
-                        </div>
-                    )}
-                    <LogTimeDialog
-                        open={logging}
-                        onOpenChange={setLogging}
-                        taskId={task.id}
-                        day={localToday()}
-                    />
-                </section>
+                {data.time && (
+                    <section className="grid gap-3 rounded-xl border p-4">
+                        <h3 className="flex items-center gap-2 text-sm font-semibold">
+                            <Timer className="size-4" />
+                            {t('time.title')}
+                        </h3>
+                        <EstimateBar
+                            estimateMinutes={task.estimate_minutes}
+                            loggedSeconds={data.time.logged_seconds}
+                        />
+                        {data.time.can_log && (
+                            <div className="flex flex-wrap gap-2">
+                                <TimerButton taskId={task.id} />
+                                <Button
+                                    variant="outline"
+                                    onClick={() => setLogging(true)}
+                                >
+                                    <Plus className="size-4" />
+                                    {t('time.addManual')}
+                                </Button>
+                            </div>
+                        )}
+                        <LogTimeDialog
+                            open={logging}
+                            onOpenChange={setLogging}
+                            taskId={task.id}
+                            day={localToday()}
+                            defaultBillable={data.time.billable}
+                        />
+                    </section>
+                )}
 
                 <TaskAttachments
                     taskId={task.id}
@@ -821,6 +824,7 @@ function TaskConversation({
                             : null
                     }
                     allowFiles={data.canEdit}
+                    allowInternal={data.canPostInternal}
                     closedNotice={t('collaboration.comments.closed')}
                 />
             ) : (

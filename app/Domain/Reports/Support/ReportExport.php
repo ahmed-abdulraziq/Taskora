@@ -79,6 +79,14 @@ class ReportExport
                     $r['utilization'], $r['completed'], $r['open'], $r['overdue'],
                 ], $rows),
             ],
+            // One line per project, under its client, ready to invoice.
+            'clients' => [
+                [$c('client'), $c('key'), $c('project'), $c('hours'), $c('billable'), $c('non_billable')],
+                ...array_merge(...array_map(fn (array $r) => array_map(fn (array $p) => [
+                    $this->clientName($r), $p['key'], $p['name'],
+                    $this->hours($p['seconds']), $this->hours($p['billable_seconds']), $this->hours($p['seconds'] - $p['billable_seconds']),
+                ], $r['projects']), $rows)),
+            ],
             default => [
                 [$c('key'), $c('project'), $c('status'), $c('progress'), $c('tasks'), $c('open'), $c('overdue'), $c('completed'), $c('hours'), $c('billable'), $c('due')],
                 ...array_map(fn (array $r) => [
@@ -91,8 +99,8 @@ class ReportExport
     }
 
     /**
-     * The whole report as a PDF: the totals, then projects, people and
-     * departments.
+     * The whole report as a PDF: the totals, then projects, people,
+     * departments and clients.
      *
      * @param  array<string, mixed>  $report
      */
@@ -151,6 +159,14 @@ class ReportExport
     public function departmentName(array $row): string
     {
         return $row['department']['name'] ?? (string) __('reports.no_department');
+    }
+
+    /**
+     * @param  array<string, mixed>  $row
+     */
+    public function clientName(array $row): string
+    {
+        return $row['client']['name'] ?? (string) __('reports.no_client');
     }
 
     /**

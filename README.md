@@ -388,6 +388,28 @@ Each project has a **Backlog** tab (`/acme/projects/WEB/backlog`).
   the queue worker and emailed as a link, good for two days, that only
   the person who asked can open.
 
+## Clients and billable time
+
+**Clients** (`/acme/clients`) is for Owners, Admins and Managers.
+
+- **Clients.** Each has a name (unique in the company), a contact person,
+  an email and notes. Archive a client you no longer work for: its
+  projects keep it, but it can't be picked for another. Deleting one
+  keeps its projects, with no client.
+- **Projects.** In a project's settings, **Client and billing** picks its
+  client and whether it is **billable by default**: new time on a
+  billable project is marked billable, and anyone logging time can still
+  change it on each entry.
+- **Hours per client.** The **Clients** tab of Reports adds up each
+  client's hours, billable and non-billable, in the period, with each of
+  its projects (archived ones too), then work on projects with no client.
+  Its CSV has one line per project, ready to invoice.
+- **The client's own people** can join a project as Guests. They see the
+  project's tasks and the comments meant for them, but not people's
+  logged time, nor **internal** comments: tick _Internal_ under a comment
+  to keep it among the company's staff. Guests aren't mentioned in an
+  internal comment, and the activity it makes is hidden from them too.
+
 ## Calendar, timeline and milestones
 
 Pages: `/acme/calendar` (month and week), the **Timeline** tab of each

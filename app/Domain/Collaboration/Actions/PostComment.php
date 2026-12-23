@@ -23,6 +23,9 @@ use Illuminate\Validation\ValidationException;
  * Posts, edits and deletes comments on a task or a project (T-401). The
  * people mentioned must see the project; each one hears about it once.
  * Files go into the task's (or the project's) folder like any attachment.
+ *
+ * An internal comment (T-508) is kept from Guests: they don't see it, its
+ * line in the activity, or a mention in it. Guests can't post one.
  */
 class PostComment
 {
@@ -38,9 +41,10 @@ class PostComment
      * @param  array<int>  $mentionIds
      * @param  array<int, UploadedFile>  $files
      */
-    public function handle(User $author, Project $project, ?Task $task, string $body, array $mentionIds = [], array $files = []): Comment
+    public function handle(User $author, Project $project, ?Task $task, string $body, array $mentionIds = [], array $files = [], bool $internal = false): Comment
     {
         $body = trim($body);
+        $internal = $internal && ! $this->access->isGuest($author, $project->company_id);
 
         if ($body === '' && $files === []) {
             throw ValidationException::withMessages(['body' => __('collaboration.errors.empty')]);
@@ -58,15 +62,16 @@ class PostComment
             }
         }
 
-        $mentioned = $this->mentionable($project, $mentionIds, $author);
+        $mentioned = $this->mentionable($project, $mentionIds, $author, $internal);
 
-        $comment = DB::transaction(function () use ($author, $project, $task, $body, $stored, $mentioned) {
+        $comment = DB::transaction(function () use ($author, $project, $task, $body, $stored, $mentioned, $internal) {
             $comment = Comment::query()->create([
                 'company_id' => $project->company_id,
                 'project_id' => $project->id,
                 'task_id' => $task?->id,
                 'user_id' => $author->id,
                 'body' => $body,
+                'internal' => $internal,
             ]);
 
             $comment->files()->attach($stored);
@@ -77,8 +82,8 @@ class PostComment
 
         $properties = ['comment_id' => $comment->id, 'excerpt' => Str::limit($body, 140)];
         $task
-            ? $this->log->task($task, ActivityLog::COMMENTED, $properties, $author->id)
-            : $this->log->project($project, ActivityLog::COMMENTED, $properties);
+            ? $this->log->task($task, ActivityLog::COMMENTED, $properties, $author->id, $internal)
+            : $this->log->project($project, ActivityLog::COMMENTED, $properties, $internal);
 
         $this->notify($comment, $project, $task, $mentioned, $author);
         $this->live->project($project->company_id, $project->id, 'comment', $task?->id);
@@ -98,7 +103,7 @@ class PostComment
         }
 
         $project = $comment->project;
-        $mentioned = $this->mentionable($project, $mentionIds, $author);
+        $mentioned = $this->mentionable($project, $mentionIds, $author, $comment->internal);
         $before = $comment->mentions()->pluck('users.id')->all();
 
         $comment->forceFill(['body' => $body, 'edited_at' => $body !== $comment->body ? now() : $comment->edited_at])->save();
@@ -119,12 +124,12 @@ class PostComment
 
     /**
      * Active company members who can see the project, other than the
-     * author.
+     * author; not Guests, in an internal comment.
      *
      * @param  array<int>  $ids
      * @return Collection<int, User>
      */
-    private function mentionable(Project $project, array $ids, User $author): Collection
+    private function mentionable(Project $project, array $ids, User $author, bool $internal = false): Collection
     {
         $ids = array_values(array_diff(array_unique(array_map('intval', $ids)), [$author->id]));
 
@@ -136,7 +141,8 @@ class PostComment
             ->whereKey($ids)
             ->whereHas('memberships', fn ($q) => $q->where('company_id', $project->company_id)->where('status', MemberStatus::Active))
             ->get()
-            ->filter(fn (User $user) => $this->access->canView($user, $project))
+            ->filter(fn (User $user) => $this->access->canView($user, $project)
+                && ! ($internal && $this->access->isGuest($user, $project->company_id)))
             ->values();
     }
 

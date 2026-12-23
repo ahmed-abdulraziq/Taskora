@@ -52,6 +52,7 @@ class TaskDrawer
 
         $project = $task->project;
         $project->load(['statuses', 'labels', 'members', 'milestones']);
+        $guest = $this->access->isGuest($user, $project->company_id);
 
         $subtasks = $task->subtasks()->withListData()->get();
         $blockers = $task->blockers()->with('project', 'status')->get();
@@ -96,14 +97,17 @@ class TaskDrawer
             'attachments' => $this->attachments->for($task, $user),
             // The conversation and the history of the task (T-401, T-402).
             'comments' => $this->comments->forTask($task, $user),
-            'activity' => $this->activity->forTask($task, $project->key),
+            'activity' => $this->activity->forTask($task, $project->key, withInternal: ! $guest),
             'canComment' => Gate::forUser($user)->allows('comment', $project),
             // Estimate against time logged, and whether this user can track
             // time on the task (T-202).
-            'time' => [
+            // Guests don't see anyone's hours (T-508).
+            'time' => $guest ? null : [
                 'logged_seconds' => $this->timePage->loggedSeconds($task->id),
                 'can_log' => Gate::forUser($user)->allows('logTime', $task),
+                'billable' => $project->billable,
             ],
+            'canPostInternal' => ! $guest,
         ];
     }
 }

@@ -17,7 +17,7 @@ class LogTime
     public function __construct(private TimesheetLock $lock) {}
 
     /**
-     * @param  array<string, mixed>  $data  spent_on (Y-m-d), minutes, note, billable
+     * @param  array<string, mixed>  $data  spent_on (Y-m-d), minutes, note, billable (left out: the project's)
      */
     public function handle(User $user, Task $task, array $data): TimeEntry
     {
@@ -31,7 +31,7 @@ class LogTime
             'duration_seconds' => (int) $data['minutes'] * 60,
             'source' => TimeEntrySource::Manual,
             'note' => $data['note'] ?? null,
-            'billable' => (bool) ($data['billable'] ?? false),
+            'billable' => isset($data['billable']) ? (bool) $data['billable'] : (bool) $task->project->billable,
         ]);
     }
 }

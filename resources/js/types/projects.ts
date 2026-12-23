@@ -60,6 +60,9 @@ export type Project = {
     icon: string;
     color: ColorName;
     status: ProjectStatus;
+    client_id: number | null;
+    client?: { id: number; name: string } | null;
+    billable: boolean;
     starts_on: string | null;
     due_on: string | null;
     progress: number;
@@ -134,7 +137,13 @@ export type TaskDrawerData =
           };
           candidates: { id: number; ref: string; title: string }[];
           canEdit: boolean;
-          time: { logged_seconds: number; can_log: boolean };
+          /** Null for Guests, who don't see anyone's hours (T-508). */
+          time: {
+              logged_seconds: number;
+              can_log: boolean;
+              billable: boolean;
+          } | null;
+          canPostInternal: boolean;
           attachments: FileItem[];
           comments: CommentItem[];
           activity: ActivityItem[];
