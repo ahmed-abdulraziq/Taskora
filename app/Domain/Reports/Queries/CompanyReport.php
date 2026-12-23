@@ -248,7 +248,7 @@ class CompanyReport
     private function departments(ReportScope $scope, array $members, array $period): array
     {
         $departments = Department::query()->whereIn('id', $scope->departmentIds)->orderBy('name')->get(['id', 'name']);
-        $byDepartment = collect($members)->groupBy(fn (array $row) => $row['department']['id'] ?? 0);
+        $byDepartment = collect($members)->groupBy(fn (array $row): int => (int) ($row['department']['id'] ?? 0));
         $tasks = $this->departmentTasks($scope, $period);
 
         $rows = $departments->map(fn (Department $d) => $this->departmentRow(

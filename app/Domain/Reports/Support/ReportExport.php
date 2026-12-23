@@ -166,6 +166,6 @@ class ReportExport
      */
     public function date(string $day): string
     {
-        return CarbonImmutable::parse($day)->locale(app()->getLocale())->translatedFormat('j F Y');
+        return CarbonImmutable::parse($day)->settings(['locale' => app()->getLocale()])->translatedFormat('j F Y');
     }
 }
