@@ -55,6 +55,13 @@ const USAGE_LABELS = {
     storage_mb: 'company.usageStorage',
 } as const;
 
+// How the latest changes show their time.
+const INTL_LOCALES: Record<string, string> = { ar: 'ar-EG', en: 'en-GB' };
+const WHEN: Intl.DateTimeFormatOptions = {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+};
+
 const PROVIDER_NAMES: Record<string, string> = {
     google: 'Google',
     microsoft: 'Microsoft',
@@ -303,13 +310,9 @@ export default function AdminPanel({
                                     {entry.at && (
                                         <span className="ms-auto text-xs text-muted-foreground">
                                             {new Date(entry.at).toLocaleString(
-                                                i18n.language === 'ar'
-                                                    ? 'ar-EG'
-                                                    : 'en-GB',
-                                                {
-                                                    dateStyle: 'medium',
-                                                    timeStyle: 'short',
-                                                },
+                                                INTL_LOCALES[i18n.language] ??
+                                                    INTL_LOCALES.en,
+                                                WHEN,
                                             )}
                                         </span>
                                     )}
