@@ -377,10 +377,11 @@ Also from `/acme/integrations`, with the company's own Google account:
    a project for the company (or pick one).
 2. **APIs & Services > Library**: turn on the Google Meet REST API, the
    Google Calendar API and the People API.
-3. **OAuth consent screen**: user type Internal, with the scopes
+3. **Google Auth Platform**: **Audience** Internal, and under **Data
+   Access** the scopes
    `meetings.space.created`, `meetings.space.readonly`,
    `calendar.events.readonly` and `directory.readonly`.
-4. **Credentials > Create credentials > OAuth client ID**, type Web
+4. **Google Auth Platform > Clients > Create client**, type Web
    application, with the redirect URI shown on the Integrations page
    (`APP_URL/integrations/google_meet/callback`).
 5. Paste the client ID and secret in Taskora, **Test connection**, then

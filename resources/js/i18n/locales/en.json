@@ -1615,13 +1615,39 @@
             "intro": "Meetings put on Teams are made in your company's Microsoft 365, by one organizer account, and who attended is read from Teams afterwards.",
             "organizerHint": "The Microsoft 365 account meetings are made in, such as a shared meetings mailbox. Only this account can be signed in.",
             "help": {
-                "register": "In the Azure portal, open Microsoft Entra ID → App registrations → New registration, for accounts in your organization only.",
-                "redirect": "Under Authentication, add a Web redirect URI with this address:",
-                "permissions": "Under API permissions, add these Microsoft Graph delegated permissions, then grant admin consent:",
-                "optional": "Optional: the application permission Calendars.Read lets an admin link existing meetings while the organizer account needs connecting again.",
-                "secret": "Under Certificates & secrets, make a new client secret. Copy its value and its expiry date into the form above.",
-                "ids": "From the app's Overview, copy the Directory (tenant) ID and the Application (client) ID.",
-                "organizer": "Save, check the connection test passes, then connect the organizer account."
+                "register": {
+                    "title": "Register an application",
+                    "open": "Open the Microsoft Entra admin center with your company's account, then Entra ID → App registrations → New registration.",
+                    "name": "Under Name, enter one you'll recognize, such as Taskora Meetings.",
+                    "accounts": "Under Supported account types, choose Single tenant only (Accounts in this organizational directory only on the older screen).",
+                    "redirect": "Under Redirect URI, choose Web and paste this address exactly. Microsoft only accepts https, except for localhost.",
+                    "submit": "Select Register."
+                },
+                "ids": {
+                    "title": "Copy the IDs from Overview",
+                    "client": "Copy the Application (client) ID into its field above.",
+                    "tenant": "Copy the Directory (tenant) ID into its field. Don't swap the two.",
+                    "object": "Leave the Object ID: it isn't needed."
+                },
+                "secret": {
+                    "title": "Make a client secret",
+                    "create": "Open Certificates & secrets → Client secrets → New client secret, choose how long it lasts, then select Add.",
+                    "value": "Copy the Value right away: it won't be shown in full again. Don't copy the Secret ID.",
+                    "expires": "Copy the Expires date too, so Taskora can remind you before then."
+                },
+                "permissions": {
+                    "title": "Add the API permissions",
+                    "add": "Open API permissions → Add a permission → Microsoft Graph → Delegated permissions.",
+                    "choose": "Choose these permissions, then select Add permissions:",
+                    "grant": "Select Grant admin consent with an admin account, and check the Status says Granted.",
+                    "optional": "Optional: the application permission Calendars.Read lets an admin link existing meetings while the organizer account needs connecting again."
+                },
+                "organizer": {
+                    "title": "Save and connect in Taskora",
+                    "account": "Under Organizer account, enter a Microsoft 365 work account that uses Teams, from the same tenant. Personal Outlook or Gmail accounts don't work.",
+                    "test": "Save, and check the connection test passes.",
+                    "connect": "Select Connect organizer account and sign in with that same account."
+                }
             }
         },
         "google_meet": {
@@ -1631,8 +1657,8 @@
             "help": {
                 "project": "In the Google Cloud console, create a project for your company, or pick one it already has.",
                 "apis": "Under APIs & Services → Library, turn on these APIs:",
-                "consent": "Under OAuth consent screen, choose Internal as the user type, and add these scopes:",
-                "redirect": "Under Credentials → Create credentials → OAuth client ID, choose Web application and add this authorized redirect URI:",
+                "consent": "In Google Auth Platform, choose Internal under Audience, then add these scopes under Data Access:",
+                "redirect": "Under Google Auth Platform → Clients → Create client, choose Web application and add this under Authorized redirect URIs:",
                 "ids": "Copy the client ID and the client secret into the form above.",
                 "organizer": "Save, check the connection test passes, then connect the organizer account."
             }
@@ -1646,8 +1672,14 @@
         },
         "fields": {
             "tenantId": "Directory (tenant) ID",
-            "clientId": "Application (client) ID",
-            "clientSecret": "Client secret",
+            "clientId": {
+                "teams": "Application (client) ID",
+                "google_meet": "Client ID"
+            },
+            "clientSecret": {
+                "teams": "Client secret (Value)",
+                "google_meet": "Client secret"
+            },
             "secretSaved": "Saved. Leave empty to keep it.",
             "secretExpires": "Secret expires on",
             "organizerEmail": "Organizer account",
@@ -1673,7 +1705,7 @@
         },
         "reasons": {
             "teams": {
-                "credentials": "Microsoft didn't accept the tenant ID, client ID or client secret. Check them, or make a new secret if it expired.",
+                "credentials": "Microsoft didn't accept the Directory (tenant) ID, Application (client) ID or client secret. Check them, and that you copied the secret's Value rather than its Secret ID, or make a new secret if it expired.",
                 "organizer": "The organizer account's sign-in stopped working. An Owner or Admin has to connect it again.",
                 "permission": "The Teams app is missing a permission, or admin consent wasn't granted.",
                 "throttled": "Microsoft is busy with too many requests. Try again in a few minutes.",
@@ -1720,8 +1752,8 @@
             "help": {
                 "title": "How to connect your GitHub",
                 "app": "In GitHub, open your organization's Settings → Developer settings → GitHub Apps → New GitHub App. To link a single repository, you can instead add a webhook in its Settings → Webhooks.",
-                "url": "Webhook URL: paste the address below. If you add a webhook rather than an app, also set its Content type:",
-                "secret": "Webhook secret: paste the secret Taskora showed you.",
+                "url": "Webhook URL: paste the address below. If you add a webhook rather than an app, the field is called Payload URL, and also set its Content type:",
+                "secret": "Webhook secret (Secret on a webhook): paste the secret Taskora showed you.",
                 "permissions": "Give it these repository permissions, read-only, and subscribe to these events:",
                 "install": "Create the app, then install it on the repositories you want linked.",
                 "use": "Name the task in a pull request's title or description, a commit message or a branch name:"

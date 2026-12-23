@@ -1615,13 +1615,39 @@
             "intro": "تُنشأ الاجتماعات المحددة على Teams في Microsoft 365 الخاص بشركتك، بحساب منظِّم واحد، ويُقرأ الحضور من Teams بعد انتهائها.",
             "organizerHint": "حساب Microsoft 365 الذي تُنشأ به الاجتماعات، مثل صندوق بريد مشترك للاجتماعات. لا يُقبل تسجيل الدخول إلا بهذا الحساب.",
             "help": {
-                "register": "في بوابة Azure افتح Microsoft Entra ID ← App registrations ← New registration، لحسابات مؤسستك فقط.",
-                "redirect": "في Authentication أضف عنوان إعادة توجيه من نوع Web بهذا العنوان:",
-                "permissions": "في API permissions أضف أذونات Microsoft Graph المفوَّضة التالية، ثم امنح موافقة المسؤول:",
-                "optional": "اختياري: إذن التطبيق Calendars.Read يتيح للمسؤول ربط اجتماعات موجودة أثناء حاجة حساب المنظِّم إلى الربط من جديد.",
-                "secret": "في Certificates & secrets أنشئ سرًّا جديدًا، وانسخ قيمته وتاريخ انتهائه إلى النموذج أعلاه.",
-                "ids": "من صفحة Overview للتطبيق انسخ معرّف الدليل (المستأجر) ومعرّف التطبيق (العميل).",
-                "organizer": "احفظ، وتأكد من نجاح اختبار الاتصال، ثم اربط حساب المنظِّم."
+                "register": {
+                    "title": "تسجيل التطبيق (Register an application)",
+                    "open": "افتح Microsoft Entra admin center بحساب شركتك، ثم Entra ID > App registrations > New registration.",
+                    "name": "في خانة Name اكتب اسمًا تعرفه، مثل Taskora Meetings.",
+                    "accounts": "في Supported account types اختر Single tenant only (أو Accounts in this organizational directory only في الشاشة القديمة).",
+                    "redirect": "في Redirect URI اختر Web، والصق العنوان التالي كما هو. لا تقبل Microsoft إلا https، ما عدا localhost.",
+                    "submit": "اضغط Register."
+                },
+                "ids": {
+                    "title": "نسخ الـ IDs من صفحة Overview",
+                    "client": "انسخ Application (client) ID إلى خانته في النموذج أعلاه.",
+                    "tenant": "انسخ Directory (tenant) ID إلى خانته، ولا تبدّل بينهما.",
+                    "object": "لا تنسخ Object ID، فهو غير مطلوب."
+                },
+                "secret": {
+                    "title": "إنشاء Client secret",
+                    "create": "افتح Certificates & secrets > Client secrets > New client secret، واختر المدة، ثم اضغط Add.",
+                    "value": "انسخ خانة Value فورًا، فلن تظهر كاملة مرة أخرى. لا تنسخ Secret ID.",
+                    "expires": "انسخ تاريخ Expires أيضًا، ليذكّرك Taskora قبل انتهائه."
+                },
+                "permissions": {
+                    "title": "إضافة الأذونات (API permissions)",
+                    "add": "افتح API permissions > Add a permission > Microsoft Graph > Delegated permissions.",
+                    "choose": "اختر الأذونات التالية، ثم اضغط Add permissions:",
+                    "grant": "اضغط Grant admin consent بحساب Admin، وتأكد أن الـ Status أصبح Granted.",
+                    "optional": "اختياري: إذن Calendars.Read من نوع Application permissions يتيح للمسؤول ربط اجتماعات موجودة أثناء حاجة الـ Organizer account إلى الربط من جديد."
+                },
+                "organizer": {
+                    "title": "الحفظ والربط في Taskora",
+                    "account": "في Organizer account اكتب حساب عمل على Microsoft 365 يستخدم Teams، من نفس الـ tenant. لا تصلح حسابات Outlook أو Gmail الشخصية.",
+                    "test": "احفظ، وتأكد من نجاح اختبار الاتصال.",
+                    "connect": "اضغط «ربط الـ Organizer account» وسجّل الدخول بنفس الحساب."
+                }
             }
         },
         "google_meet": {
@@ -1630,11 +1656,11 @@
             "organizerHint": "حساب Google الذي تُنشأ به الاجتماعات، مثل حساب مشترك للاجتماعات. لا يُقبل تسجيل الدخول إلا بهذا الحساب.",
             "help": {
                 "project": "في Google Cloud console أنشئ مشروعًا لشركتك، أو اختر مشروعًا موجودًا.",
-                "apis": "في APIs & Services ← Library فعّل هذه الواجهات:",
-                "consent": "في OAuth consent screen اختر Internal نوعًا للمستخدمين، وأضف النطاقات التالية:",
-                "redirect": "في Credentials ← Create credentials ← OAuth client ID اختر Web application، وأضف عنوان إعادة التوجيه المصرَّح به التالي:",
-                "ids": "انسخ معرّف التطبيق (Client ID) والسر (Client secret) إلى النموذج أعلاه.",
-                "organizer": "احفظ، وتأكد من نجاح اختبار الاتصال، ثم اربط حساب المنظِّم."
+                "apis": "في APIs & Services > Library فعّل هذه الواجهات:",
+                "consent": "في Google Auth Platform اختر Internal من صفحة Audience، ثم أضف الـ scopes التالية من صفحة Data Access:",
+                "redirect": "في Google Auth Platform > Clients اضغط Create client واختر Web application، ثم أضف العنوان التالي في Authorized redirect URIs:",
+                "ids": "انسخ الـ Client ID والـ Client secret إلى النموذج أعلاه.",
+                "organizer": "احفظ، وتأكد من نجاح اختبار الاتصال، ثم اربط الـ Organizer account."
             }
         },
         "states": {
@@ -1645,12 +1671,18 @@
             "credentials_wrong": "البيانات غير مقبولة"
         },
         "fields": {
-            "tenantId": "معرّف الدليل (المستأجر)",
-            "clientId": "معرّف التطبيق (العميل)",
-            "clientSecret": "سر التطبيق",
+            "tenantId": "Directory (tenant) ID",
+            "clientId": {
+                "teams": "Application (client) ID",
+                "google_meet": "Client ID"
+            },
+            "clientSecret": {
+                "teams": "Client secret (Value)",
+                "google_meet": "Client secret"
+            },
             "secretSaved": "محفوظ. اتركه فارغًا للإبقاء عليه.",
-            "secretExpires": "تاريخ انتهاء السر",
-            "organizerEmail": "حساب المنظِّم",
+            "secretExpires": "Expires (تاريخ انتهاء الـ Client secret)",
+            "organizerEmail": "Organizer account",
             "enabled": "إنشاء الاجتماعات في {{service}}",
             "enabledHint": "عند التشغيل يظهر {{service}} كخيار عند تحديد اجتماع. الإيقاف لا يمس الاجتماعات التي أُنشئت."
         },
@@ -1659,31 +1691,31 @@
         "reset": "إعادة الضبط",
         "resetConfirm": "إزالة بيانات {{service}} وتسجيل دخول المنظِّم؟ الاجتماعات التي أُنشئت تحتفظ بروابطها.",
         "testedAt": "اختُبر في {{date}}",
-        "secretExpiring": "ينتهي سر التطبيق في {{date}}. أنشئ سرًّا جديدًا في Azure واحفظه هنا قبل ذلك.",
+        "secretExpiring": "ينتهي الـ Client secret في {{date}}. أنشئ Client secret جديدًا في Azure واحفظه هنا قبل ذلك.",
         "organizer": {
-            "title": "حساب المنظِّم",
-            "none": "لم يُربط بعد. سجّل الدخول مرة واحدة بحساب المنظِّم.",
-            "testFirst": "احفظ بيانات تنجح في الاختبار، ثم سجّل الدخول بحساب المنظِّم.",
+            "title": "Organizer account",
+            "none": "لم يُربط بعد. سجّل الدخول مرة واحدة بالـ Organizer account.",
+            "testFirst": "احفظ بيانات تنجح في الاختبار، ثم سجّل الدخول بالـ Organizer account.",
             "connected": "مربوط باسم {{name}} ({{email}}) منذ {{date}}.",
             "needsReconnect": "توقّف تسجيل دخول {{email}}. تستخدم الاجتماعات الجديدة رابطًا يُلصق إلى أن يُربط من جديد.",
-            "connect": "ربط حساب المنظِّم",
+            "connect": "ربط الـ Organizer account",
             "reconnect": "الربط من جديد",
             "disconnect": "فصل",
-            "disconnectConfirm": "فصل حساب المنظِّم؟ لن يمكن إنشاء اجتماعات في {{service}} حتى يُربط من جديد."
+            "disconnectConfirm": "فصل الـ Organizer account؟ لن يمكن إنشاء اجتماعات في {{service}} حتى يُربط من جديد."
         },
         "reasons": {
             "teams": {
-                "credentials": "لم تقبل Microsoft معرّف المستأجر أو معرّف التطبيق أو السر. راجعها، أو أنشئ سرًّا جديدًا إن انتهى.",
-                "organizer": "توقّف تسجيل دخول حساب المنظِّم. يجب أن يربطه المالك أو المسؤول من جديد.",
-                "permission": "ينقص تطبيقَ Teams إذنٌ، أو لم تُمنح موافقة المسؤول.",
+                "credentials": "لم تقبل Microsoft الـ Directory (tenant) ID أو الـ Application (client) ID أو الـ Client secret. راجعها، وتأكد أنك نسخت خانة Value وليس Secret ID، أو أنشئ Client secret جديدًا إن انتهى.",
+                "organizer": "توقّف تسجيل دخول الـ Organizer account. يجب أن يربطه المالك أو المسؤول من جديد.",
+                "permission": "ينقص تطبيقَ Teams إذنٌ، أو لم يُمنح Admin consent.",
                 "throttled": "Microsoft مشغولة بطلبات كثيرة. حاول بعد دقائق.",
                 "unavailable": "تعذّر الوصول إلى Microsoft. حاول بعد دقائق.",
                 "not_found": "لم يعثر Teams على هذا الاجتماع.",
                 "rejected": "رفضت Microsoft الطلب."
             },
             "google_meet": {
-                "credentials": "لم تقبل Google معرّف التطبيق أو السر. راجعهما في Google Cloud console.",
-                "organizer": "توقّف تسجيل دخول حساب المنظِّم. يجب أن يربطه المالك أو المسؤول من جديد.",
+                "credentials": "لم تقبل Google الـ Client ID أو الـ Client secret. راجعهما في Google Cloud console.",
+                "organizer": "توقّف تسجيل دخول الـ Organizer account. يجب أن يربطه المالك أو المسؤول من جديد.",
                 "permission": "رفضت Google الطلب: إما أن إحدى الواجهات (API) غير مفعّلة في مشروع Google Cloud، أو أُلغي تحديد أحد الأذونات عند تسجيل الدخول.",
                 "throttled": "Google مشغولة بطلبات كثيرة. حاول بعد دقائق.",
                 "unavailable": "تعذّر الوصول إلى Google. حاول بعد دقائق.",
@@ -1705,24 +1737,24 @@
                 "not_set_up": "غير مُعد"
             },
             "turnOn": "تفعيل GitHub",
-            "webhookUrl": "عنوان الـ Webhook",
-            "secret": "سر الـ Webhook",
-            "secretOnce": "انسخ السر الآن والصقه في GitHub، فلن يظهر مرة أخرى.",
-            "secretHidden": "مخفي. إذا فقدته، أنشئ سرًّا جديدًا والصقه في GitHub.",
+            "webhookUrl": "Webhook URL",
+            "secret": "Webhook secret",
+            "secretOnce": "انسخ الـ Webhook secret الآن والصقه في GitHub، فلن يظهر مرة أخرى.",
+            "secretHidden": "مخفي. إذا فقدته، أنشئ Webhook secret جديدًا والصقه في GitHub.",
             "lastDelivery": "آخر ما وصل: {{event}} من {{repository}}، {{when}}.",
             "noDelivery": "لم يصل شيء من GitHub بعد.",
-            "newSecret": "إنشاء سر جديد",
-            "rotateConfirm": "إنشاء سر جديد؟ سيُرفض ما يرسله GitHub حتى تلصق السر الجديد هناك.",
+            "newSecret": "إنشاء Webhook secret جديد",
+            "rotateConfirm": "إنشاء Webhook secret جديد؟ سيُرفض ما يرسله GitHub حتى تلصقه هناك.",
             "pause": "إيقاف مؤقت",
             "resume": "إعادة التشغيل",
             "remove": "إزالة",
             "removeConfirm": "إزالة GitHub؟ تبقى طلبات الدمج والـ commits المرتبطة بالمهام، ويُرفض ما يرسله GitHub.",
             "help": {
                 "title": "كيف تربط حساب GitHub الخاص بك",
-                "app": "في GitHub، افتح إعدادات مؤسستك ثم Developer settings ثم GitHub Apps ثم New GitHub App. ولربط مستودع واحد فقط، يمكنك بدلًا من ذلك إضافة webhook من إعدادات المستودع (Settings ثم Webhooks).",
-                "url": "في خانة Webhook URL الصق العنوان التالي. وإذا أضفت webhook بدلًا من تطبيق، فاختر نوع المحتوى التالي أيضًا:",
-                "secret": "في خانة Webhook secret الصق السر الذي عرضه Taskora.",
-                "permissions": "امنحه صلاحيات المستودع التالية للقراءة فقط، واشترك في هذه الأحداث:",
+                "app": "في GitHub، افتح مؤسستك ثم Settings > Developer settings > GitHub Apps > New GitHub App. ولربط مستودع واحد فقط، يمكنك بدلًا من ذلك إضافة webhook إلى المستودع من Settings > Webhooks.",
+                "url": "في خانة Webhook URL الصق العنوان التالي. وإذا أضفت webhook بدلًا من تطبيق، فاسم الخانة Payload URL، واختر الـ Content type التالي أيضًا:",
+                "secret": "في خانة Webhook secret (أو Secret في الـ webhook) الصق الـ Webhook secret الذي عرضه Taskora.",
+                "permissions": "في Repository permissions اختر الصلاحيات التالية للقراءة فقط، وفي Subscribe to events اختر هذه الأحداث:",
                 "install": "أنشئ التطبيق، ثم ثبّته على المستودعات التي تريد ربطها.",
                 "use": "اذكر رقم المهمة في عنوان طلب الدمج أو وصفه، أو في رسالة الـ commit، أو في اسم الفرع:"
             }

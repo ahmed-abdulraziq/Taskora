@@ -70,19 +70,47 @@ const GOOGLE_APIS = [
     'People API',
 ];
 
+type Shown = 'redirect' | 'permissions' | 'apis' | 'portal';
+
+type Step = { key: string; show?: Shown };
+
+const ENTRA_HOST = 'entra.microsoft.com';
+
 // The setup steps, in order; some show the redirect address or the
-// permissions under them.
-const STEPS: Record<
-    OnlineProvider,
-    { key: string; show?: 'redirect' | 'permissions' | 'apis' }[]
-> = {
+// permissions under them. A step with parts has a title, then each part.
+const STEPS: Record<OnlineProvider, (Step & { parts?: Step[] })[]> = {
     teams: [
-        { key: 'register' },
-        { key: 'redirect', show: 'redirect' },
-        { key: 'permissions', show: 'permissions' },
-        { key: 'secret' },
-        { key: 'ids' },
-        { key: 'organizer' },
+        {
+            key: 'register',
+            parts: [
+                { key: 'open', show: 'portal' },
+                { key: 'name' },
+                { key: 'accounts' },
+                { key: 'redirect', show: 'redirect' },
+                { key: 'submit' },
+            ],
+        },
+        {
+            key: 'ids',
+            parts: [{ key: 'client' }, { key: 'tenant' }, { key: 'object' }],
+        },
+        {
+            key: 'secret',
+            parts: [{ key: 'create' }, { key: 'value' }, { key: 'expires' }],
+        },
+        {
+            key: 'permissions',
+            parts: [
+                { key: 'add' },
+                { key: 'choose', show: 'permissions' },
+                { key: 'grant' },
+                { key: 'optional' },
+            ],
+        },
+        {
+            key: 'organizer',
+            parts: [{ key: 'account' }, { key: 'test' }, { key: 'connect' }],
+        },
     ],
     google_meet: [
         { key: 'project' },
@@ -270,7 +298,7 @@ function ServiceCard({
                     )}
                     <div className="grid gap-2">
                         <Label htmlFor={id('client_id')}>
-                            {t('integrations.fields.clientId')}
+                            {t(`integrations.fields.clientId.${provider}`)}
                         </Label>
                         <Input
                             id={id('client_id')}
@@ -286,7 +314,7 @@ function ServiceCard({
                     </div>
                     <div className="grid gap-2">
                         <Label htmlFor={id('client_secret')}>
-                            {t('integrations.fields.clientSecret')}
+                            {t(`integrations.fields.clientSecret.${provider}`)}
                         </Label>
                         <PasswordInput
                             id={id('client_secret')}
@@ -512,14 +540,7 @@ function SetupHelp({
     name: string;
 }) {
     const { t } = useTranslation();
-    const [copied, setCopied] = useState(false);
-
-    const copy = () => {
-        void navigator.clipboard?.writeText(service.redirect_uri).then(() => {
-            setCopied(true);
-            window.setTimeout(() => setCopied(false), 2000);
-        });
-    };
+    const help = `integrations.${provider}.help`;
 
     return (
         <details className="group rounded-xl border p-4 text-sm">
@@ -529,56 +550,124 @@ function SetupHelp({
             <ol className="mt-3 list-decimal space-y-3 ps-5 text-muted-foreground">
                 {STEPS[provider].map((step) => (
                     <li key={step.key} className="space-y-2">
-                        <span className="block">
-                            {t(`integrations.${provider}.help.${step.key}`)}
-                        </span>
-                        {step.show === 'redirect' && (
-                            <span className="flex items-center gap-2">
-                                <code
-                                    dir="ltr"
-                                    className="min-w-0 flex-1 truncate rounded-md bg-muted px-2 py-1 text-xs text-foreground"
-                                >
-                                    {service.redirect_uri}
-                                </code>
-                                <Button
-                                    type="button"
-                                    size="sm"
-                                    variant="outline"
-                                    onClick={copy}
-                                >
-                                    <Copy />
-                                    {copied
-                                        ? t('integrations.help.copied')
-                                        : t('integrations.help.copy')}
-                                </Button>
-                            </span>
-                        )}
-                        {(step.show === 'permissions' ||
-                            step.show === 'apis') && (
-                            <span className="flex flex-wrap gap-1.5" dir="ltr">
-                                {(step.show === 'apis'
-                                    ? GOOGLE_APIS
-                                    : service.permissions
-                                ).map((permission) => (
-                                    <code
-                                        key={permission}
-                                        className="rounded-md bg-muted px-1.5 py-0.5 text-xs text-foreground"
-                                    >
-                                        {permission}
-                                    </code>
-                                ))}
-                            </span>
-                        )}
-                        {step.show === 'permissions' &&
-                            provider === 'teams' && (
-                                <span className="block">
-                                    {t('integrations.teams.help.optional')}
+                        {step.parts ? (
+                            <>
+                                <span className="block font-medium text-foreground">
+                                    {t(`${help}.${step.key}.title`)}
                                 </span>
-                            )}
+                                <ul className="list-disc space-y-2 ps-5">
+                                    {step.parts.map((part) => (
+                                        <li
+                                            key={part.key}
+                                            className="space-y-2"
+                                        >
+                                            <span className="block">
+                                                {t(
+                                                    `${help}.${step.key}.${part.key}`,
+                                                )}
+                                            </span>
+                                            {part.show && (
+                                                <StepDetail
+                                                    show={part.show}
+                                                    service={service}
+                                                />
+                                            )}
+                                        </li>
+                                    ))}
+                                </ul>
+                            </>
+                        ) : (
+                            <>
+                                <span className="block">
+                                    {t(`${help}.${step.key}`)}
+                                </span>
+                                {step.show && (
+                                    <StepDetail
+                                        show={step.show}
+                                        service={service}
+                                    />
+                                )}
+                            </>
+                        )}
                     </li>
                 ))}
             </ol>
         </details>
+    );
+}
+
+/**
+ * What a setup step needs at hand: the redirect address to copy, the
+ * permissions or APIs to pick, or the way to Microsoft's console.
+ */
+function StepDetail({
+    show,
+    service,
+}: {
+    show: Shown;
+    service: IntegrationService;
+}) {
+    const { t } = useTranslation();
+    const [copied, setCopied] = useState(false);
+
+    const copy = () => {
+        void navigator.clipboard?.writeText(service.redirect_uri).then(() => {
+            setCopied(true);
+            window.setTimeout(() => setCopied(false), 2000);
+        });
+    };
+
+    if (show === 'portal') {
+        return (
+            <a
+                href={`https://${ENTRA_HOST}`}
+                target="_blank"
+                rel="noreferrer"
+                dir="ltr"
+                className="inline-block text-primary underline underline-offset-4"
+            >
+                {ENTRA_HOST}
+            </a>
+        );
+    }
+
+    if (show === 'redirect') {
+        return (
+            <span className="flex items-center gap-2">
+                <code
+                    dir="ltr"
+                    className="min-w-0 flex-1 truncate rounded-md bg-muted px-2 py-1 text-xs text-foreground"
+                >
+                    {service.redirect_uri}
+                </code>
+                <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={copy}
+                >
+                    <Copy />
+                    {copied
+                        ? t('integrations.help.copied')
+                        : t('integrations.help.copy')}
+                </Button>
+            </span>
+        );
+    }
+
+    return (
+        <span className="flex flex-wrap gap-1.5" dir="ltr">
+            {(show === 'apis' ? GOOGLE_APIS : service.permissions).map(
+                (name) => (
+                    <code
+                        key={name}
+                        className="rounded-md bg-muted px-1.5 py-0.5 text-xs text-foreground"
+                    >
+                        {name}
+                    </code>
+                ),
+            )}
+        </span>
     );
 }
 

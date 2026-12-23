@@ -160,6 +160,15 @@ it('saves the details encrypted, tests them, and records what changed but not th
     $this->actingAs($this->member)->put(route('integrations.update', [$this->company, 'teams']), ['enabled' => false])->assertForbidden();
 });
 
+it('names the fields in Arabic messages as Microsoft\'s own console does', function () {
+    app()->setLocale('ar');
+    $this->owner->forceFill(['locale' => 'ar'])->save();
+
+    $this->actingAs($this->owner)
+        ->put(route('integrations.update', [$this->company, 'teams']), ['tenant_id' => 'not valid!', 'enabled' => false])
+        ->assertSessionHasErrors(['tenant_id' => 'صيغة Directory (tenant) ID غير صالحة.']);
+});
+
 it('signs in the organizer account once, only for the admin who started it, and only the named account', function () {
     connectTeams($this->company, ['organizer_status' => null, 'organizer_refresh_token' => null, 'organizer_account_id' => null]);
     $this->fake->organizerEmail = 'someone.else@example.test';
