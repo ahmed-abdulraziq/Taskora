@@ -1,16 +1,23 @@
 import {
+    BadgePercent,
+    BookOpen,
     Briefcase,
     Building2,
     CalendarDays,
     ChartColumn,
     ClipboardCheck,
+    Clock,
+    FileCheck,
+    FileText,
     FolderOpen,
     Gauge,
+    Landmark,
     LayoutGrid,
     ListChecks,
     MessagesSquare,
     Network,
     PlugZap,
+    Receipt,
     ScrollText,
     Settings,
     ShieldCheck,
@@ -32,6 +39,14 @@ import {
 } from '@/routes/company';
 import { edit as companySecurity } from '@/routes/company/security';
 import { index as departments } from '@/routes/departments';
+import { index as erpHome, settings as erpSettings } from '@/routes/erp';
+import { index as erpClients } from '@/routes/erp/clients';
+import { index as erpExpenses } from '@/routes/erp/expenses';
+import { index as erpItems } from '@/routes/erp/items';
+import { index as erpProfit } from '@/routes/erp/profit';
+import { index as erpQuotes } from '@/routes/erp/quotes';
+import { index as erpRates } from '@/routes/erp/rates';
+import { index as erpStatements } from '@/routes/erp/statements';
 import { index as files } from '@/routes/files';
 import { index as integrations } from '@/routes/integrations';
 import { index as meetings } from '@/routes/meetings';
@@ -158,7 +173,87 @@ export function companyNavItems(company: CurrentCompany | null): NavItem[] {
         },
     ];
 
+    // Where a company turns the ERP on; once it's on it has its own menu.
+    if (!company.erp) {
+        items.push({
+            title: 'nav.sectionErp',
+            href: erpSettings(),
+            icon: Landmark,
+            permission: 'company.update',
+        });
+    }
+
     return items
         .filter((item) => company.permissions.includes(item.permission))
         .map(({ permission: _permission, ...item }) => item);
+}
+
+/**
+ * The ERP's own menu, each page shown only to whoever may open it.
+ * Everyone but Guests adds expenses.
+ */
+export function erpNavItems(company: CurrentCompany | null): NavItem[] {
+    if (!company?.erp) {
+        return [];
+    }
+
+    const can = (permission: CompanyPermission) =>
+        company.permissions.includes(permission);
+    const sales = can('erp.sales');
+    const items: (NavItem & { show: boolean })[] = [
+        {
+            title: 'nav.erpDashboard',
+            href: erpHome(),
+            icon: LayoutGrid,
+            exact: true,
+            show: sales,
+        },
+        {
+            title: 'nav.erpQuotes',
+            href: erpQuotes(),
+            icon: FileText,
+            show: sales,
+        },
+        {
+            title: 'nav.erpStatements',
+            href: erpStatements(),
+            icon: FileCheck,
+            show: sales,
+        },
+        {
+            title: 'nav.erpExpenses',
+            href: erpExpenses(),
+            icon: Receipt,
+            show: true,
+        },
+        {
+            title: 'nav.erpProfit',
+            href: erpProfit(),
+            icon: BadgePercent,
+            show: company.erp.profit,
+        },
+        {
+            title: 'nav.erpClients',
+            href: erpClients(),
+            icon: Briefcase,
+            show: sales,
+        },
+        {
+            title: 'nav.erpItems',
+            href: erpItems(),
+            icon: BookOpen,
+            show: sales,
+        },
+        { title: 'nav.erpRates', href: erpRates(), icon: Clock, show: sales },
+        {
+            title: 'nav.erpSettings',
+            href: erpSettings(),
+            icon: Settings,
+            show: can('company.update') || can('erp.finance'),
+        },
+    ];
+
+    return items
+        .filter((item) => item.show)
+        .map(({ show: _show, ...item }) => item);
 }

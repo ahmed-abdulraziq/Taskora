@@ -21,7 +21,10 @@ export type CompanyPermission =
     | 'meetings.manage'
     | 'chat.manage'
     | 'audit.view'
-    | 'clients.manage';
+    | 'clients.manage'
+    | 'erp.sales'
+    | 'erp.expenses'
+    | 'erp.finance';
 
 export type CurrentCompany = {
     id: number;
@@ -30,6 +33,8 @@ export type CurrentCompany = {
     logo_url: string | null;
     role: CompanyRole;
     permissions: CompanyPermission[];
+    /** The ERP section: null while it's off, and for Guests. */
+    erp: { profit: boolean } | null;
 };
 
 export type CompanySummary = {

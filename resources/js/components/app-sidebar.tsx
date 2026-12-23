@@ -1,5 +1,6 @@
 import { Link, usePage } from '@inertiajs/react';
 import AppLogo from '@/components/app-logo';
+import { SectionSwitch } from '@/components/erp/section-switch';
 import { NavMain } from '@/components/nav-main';
 import { NavProjects } from '@/components/nav-projects';
 import { NavUser } from '@/components/nav-user';
@@ -16,11 +17,16 @@ import {
 import { WorkspaceSwitcher } from '@/components/workspace-switcher';
 import { useLocale } from '@/hooks/use-locale';
 import { useCompany } from '@/hooks/use-company';
-import { companyNavItems, mainNavItems } from '@/lib/navigation';
+import { useCurrentUrl } from '@/hooks/use-current-url';
+import { companyNavItems, erpNavItems, mainNavItems } from '@/lib/navigation';
 import { dashboard } from '@/routes';
+import { index as erpHome } from '@/routes/erp';
 
 /** Translation key of the company administration menu's title. */
 const COMPANY_MENU = 'nav.company';
+
+/** And of the ERP's menu. */
+const ERP_MENU = 'nav.sectionErp';
 
 export function AppSidebar() {
     const { direction } = useLocale();
@@ -28,6 +34,10 @@ export function AppSidebar() {
     const { approvals, chatUnread } = usePage().props;
     const items = mainNavItems(company, approvals, chatUnread);
     const adminItems = companyNavItems(company);
+    const erpItems = erpNavItems(company);
+    const { isCurrentOrParentUrl } = useCurrentUrl();
+    // The ERP has a menu of its own.
+    const inErp = !!company?.erp && isCurrentOrParentUrl(erpHome());
 
     return (
         // The sidebar sits on the reading-start side: right in Arabic,
@@ -48,15 +58,22 @@ export function AppSidebar() {
                     </SidebarMenuItem>
                 </SidebarMenu>
                 <WorkspaceSwitcher />
-                <SearchDialog items={[...items, ...adminItems]} />
+                {company?.erp && <SectionSwitch inErp={inErp} />}
+                <SearchDialog items={[...items, ...adminItems, ...erpItems]} />
             </SidebarHeader>
 
             <SidebarContent>
-                <NavMain items={items} />
-                {adminItems.length > 0 && (
-                    <NavMain items={adminItems} label={COMPANY_MENU} />
+                {inErp ? (
+                    <NavMain items={erpItems} label={ERP_MENU} />
+                ) : (
+                    <>
+                        <NavMain items={items} />
+                        {adminItems.length > 0 && (
+                            <NavMain items={adminItems} label={COMPANY_MENU} />
+                        )}
+                        {company && <NavProjects />}
+                    </>
                 )}
-                {company && <NavProjects />}
             </SidebarContent>
 
             <SidebarFooter>
