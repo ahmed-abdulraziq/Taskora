@@ -13,7 +13,9 @@ use App\Domain\Erp\Models\DocumentLine;
 use App\Domain\Erp\Models\ErpDocument;
 use App\Domain\Erp\Models\Expense;
 use App\Domain\Erp\Models\Payroll;
+use App\Domain\Erp\Models\Purchase;
 use App\Domain\Erp\Models\Settlement;
+use App\Domain\Erp\Models\StockMovement;
 use App\Domain\Projects\Models\Project;
 use App\Domain\Tasks\Models\Task;
 use App\Domain\TimeTracking\Models\Timesheet;
@@ -39,7 +41,8 @@ class FinancialRecords
             || DocumentLine::withoutGlobalScopes()->where('project_id', $id)
                 ->whereHas('document', fn ($q) => $q->withoutGlobalScopes()->where('status', '!=', DocumentStatus::Draft->value))->exists()
             || BilledEntry::withoutGlobalScopes()->whereHas('timeEntry', fn ($q) => $q->withoutGlobalScopes()->where('project_id', $id))->exists()
-            || Expense::withoutGlobalScopes()->where('project_id', $id)->whereIn('status', ExpenseStatus::counted())->exists();
+            || Expense::withoutGlobalScopes()->where('project_id', $id)->whereIn('status', ExpenseStatus::counted())->exists()
+            || StockMovement::withoutGlobalScopes()->where('project_id', $id)->exists();
 
         if ($kept) {
             throw ValidationException::withMessages(['project' => __('erp.errors.project_has_records')]);
@@ -86,7 +89,9 @@ class FinancialRecords
     {
         $has = ErpDocument::withoutGlobalScopes()->where('company_id', $company->id)->where('status', '!=', DocumentStatus::Draft->value)->exists()
             || Payroll::withoutGlobalScopes()->where('company_id', $company->id)->where('status', '!=', PayrollStatus::Draft->value)->exists()
-            || Settlement::withoutGlobalScopes()->where('company_id', $company->id)->where('status', '!=', PayrollStatus::Draft->value)->exists();
+            || Settlement::withoutGlobalScopes()->where('company_id', $company->id)->where('status', '!=', PayrollStatus::Draft->value)->exists()
+            || Purchase::withoutGlobalScopes()->where('company_id', $company->id)->whereNotNull('sequence')->exists()
+            || StockMovement::withoutGlobalScopes()->where('company_id', $company->id)->exists();
 
         if (! $has) {
             return;

@@ -25,6 +25,8 @@ use Illuminate\Validation\ValidationException;
  * - erp.people: everyone's leave, attendance and advances (see People).
  * - erp.payroll: contracts and salaries (see PayrollAccess). Owners only,
  *   unless a custom role gives it.
+ * - erp.stock: suppliers, purchases and stock, once the company turns
+ *   them on.
  * - erp.finance: profit and what people's hours cost. Owners only, unless
  *   a custom role gives it.
  * - Everyone but Guests adds their own expenses; managers approve those of
@@ -77,6 +79,7 @@ class Erp
             'payment_days' => 30,
             'quote_valid_days' => 30,
             'leads_see_profit' => false,
+            'uses_stock' => false,
             'late_grace_minutes' => 15,
             'payroll_day_basis' => '30',
             'payroll_deducts_absence' => true,
@@ -109,6 +112,14 @@ class Erp
     public function expenses(): bool
     {
         return $this->can(CompanyPermission::ErpExpenses);
+    }
+
+    /**
+     * Runs suppliers, purchases and stock, when the company uses them.
+     */
+    public function stock(): bool
+    {
+        return $this->settings()->uses_stock && $this->can(CompanyPermission::ErpStock);
     }
 
     public function finance(): bool

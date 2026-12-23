@@ -16,6 +16,9 @@ class ProfitSum
 
     public BigDecimal $expenses;
 
+    /** What was sold or used from stock, at what it cost. */
+    public BigDecimal $goods;
+
     public BigDecimal $unbilled;
 
     public int $seconds = 0;
@@ -25,6 +28,6 @@ class ProfitSum
 
     public function __construct(public readonly ?int $projectId, public readonly ?int $clientId)
     {
-        $this->revenue = $this->labor = $this->expenses = $this->unbilled = BigDecimal::zero();
+        $this->revenue = $this->labor = $this->expenses = $this->goods = $this->unbilled = BigDecimal::zero();
     }
 }

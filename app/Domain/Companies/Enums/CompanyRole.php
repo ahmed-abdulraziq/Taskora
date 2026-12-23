@@ -27,7 +27,7 @@ enum CompanyRole: string
                 P::UpdateCompany, P::ViewMembers, P::InviteMembers, P::ManageMembers,
                 P::ManageDepartments, P::CreateProjects, P::ViewAllProjects, P::ManageAllProjects,
                 P::DeleteProjects, P::ManageTeams, P::ViewReports, P::ViewUsage, P::ManageTimesheets, P::ManageFiles, P::ManageMeetings, P::ManageChat,
-                P::ViewAuditLog, P::ManageClients, P::ErpSales, P::ErpExpenses, P::ErpPeople,
+                P::ViewAuditLog, P::ManageClients, P::ErpSales, P::ErpExpenses, P::ErpPeople, P::ErpStock,
                 // Not P::ErpFinance or P::ErpPayroll: what people cost and are
                 // paid stays with the Owner, who can give it through a custom role.
             ],

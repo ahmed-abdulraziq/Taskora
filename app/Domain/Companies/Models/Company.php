@@ -21,7 +21,9 @@ use App\Domain\Erp\Models\LeaveType;
 use App\Domain\Erp\Models\Payroll;
 use App\Domain\Erp\Models\PayrollRate;
 use App\Domain\Erp\Models\Payslip;
+use App\Domain\Erp\Models\Purchase;
 use App\Domain\Erp\Models\Settlement;
+use App\Domain\Erp\Models\Supplier;
 use App\Domain\Files\Models\AccessGrant;
 use App\Domain\Files\Models\AccessRequest;
 use App\Domain\Files\Models\File;
@@ -320,6 +322,26 @@ class Company extends Model
     public function settlements(): HasMany
     {
         return $this->hasMany(Settlement::class);
+    }
+
+    /**
+     * Named for the {supplier} route parameter (ERP).
+     *
+     * @return HasMany<Supplier, $this>
+     */
+    public function suppliers(): HasMany
+    {
+        return $this->hasMany(Supplier::class);
+    }
+
+    /**
+     * Named for the {purchase} route parameter (ERP).
+     *
+     * @return HasMany<Purchase, $this>
+     */
+    public function purchases(): HasMany
+    {
+        return $this->hasMany(Purchase::class);
     }
 
     /**

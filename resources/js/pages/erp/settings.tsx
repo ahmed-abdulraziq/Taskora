@@ -102,6 +102,7 @@ function Form({ settings, currencies, currencyLocked, can }: Props) {
         terms: settings.terms ?? '',
         legal: settings.legal,
         leads_see_profit: settings.leads_see_profit,
+        uses_stock: settings.uses_stock,
         locked_until: settings.locked_until ?? '',
     });
 
@@ -243,6 +244,16 @@ function Form({ settings, currencies, currencyLocked, can }: Props) {
                             />
                         </Field>
                     </div>
+                </Panel>
+
+                <Panel title={t('erp.settings.products')}>
+                    <Tick
+                        id="uses-stock"
+                        label={t('erp.settings.usesStock')}
+                        hint={t('erp.settings.usesStockHelp')}
+                        checked={form.data.uses_stock}
+                        onChange={(on) => form.setData('uses_stock', on)}
+                    />
                 </Panel>
 
                 {can.finance && (

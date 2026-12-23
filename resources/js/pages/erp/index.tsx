@@ -1,5 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
-import { Check, Circle, Clock, FileText } from 'lucide-react';
+import { Boxes, Check, Circle, Clock, FileText } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { BilledChart } from '@/components/erp/billed-chart';
 import {
@@ -9,6 +9,7 @@ import {
     ErpPage,
     Money,
     Panel,
+    Pill,
     StatePill,
     useErpFormat,
 } from '@/components/erp/bits';
@@ -20,12 +21,15 @@ import { create, show } from '@/routes/erp/documents';
 import { index as expenses } from '@/routes/erp/expenses';
 import { index as items } from '@/routes/erp/items';
 import { index as profit } from '@/routes/erp/profit';
+import { index as purchases } from '@/routes/erp/purchases';
 import { index as quotes } from '@/routes/erp/quotes';
 import { index as rates } from '@/routes/erp/rates';
 import { builder, index as statements } from '@/routes/erp/statements';
+import { index as stockIndex } from '@/routes/erp/stock';
+import { index as suppliers } from '@/routes/erp/suppliers';
 import type { Amount, ErpDocumentRow, ProfitReport } from '@/types';
 
-const MONTH_LINES = ['revenue', 'labor', 'expenses'] as const;
+const MONTH_LINES = ['revenue', 'labor', 'expenses', 'goods'] as const;
 
 type Overview = {
     currency: string;
@@ -38,6 +42,12 @@ type Overview = {
     expenses_waiting: Amount;
     expenses_waiting_count: number;
     month: ProfitReport['totals'] | null;
+    stock: {
+        low: number;
+        value: Amount;
+        owed: Amount;
+        coming: number;
+    } | null;
     months: { month: string; billed: Amount; collected: Amount }[];
     recent: ErpDocumentRow[];
     setup: {
@@ -53,7 +63,7 @@ export default function ErpHome({ overview }: { overview: Overview }) {
     const { t } = useTranslation();
     const { date } = useErpFormat();
     const { company } = useCompany();
-    const { currency, month, setup } = overview;
+    const { currency, month, setup, stock } = overview;
     const canSettings = company?.permissions.some(
         (p) => p === 'company.update' || p === 'erp.finance',
     );
@@ -176,6 +186,41 @@ export default function ErpHome({ overview }: { overview: Overview }) {
                     ))}
                 </div>
 
+                {stock && (
+                    <p className="flex flex-wrap items-center gap-x-5 gap-y-1 rounded-2xl border bg-card px-4 py-3 text-sm">
+                        <Link
+                            href={stockIndex()}
+                            className="flex items-center gap-2 font-medium hover:underline"
+                        >
+                            <Boxes className="size-4 text-primary" />
+                            {t('erp.stock.value')}{' '}
+                            <Money amount={stock.value} currency={currency} />
+                        </Link>
+                        {stock.low > 0 && (
+                            <Link href={stockIndex()}>
+                                <Pill tone="warn">
+                                    {t('erp.stock.lowCount', { n: stock.low })}
+                                </Pill>
+                            </Link>
+                        )}
+                        <Link
+                            href={suppliers()}
+                            className="text-muted-foreground hover:underline"
+                        >
+                            {t('erp.suppliers.owed')}{' '}
+                            <Money amount={stock.owed} currency={currency} />
+                        </Link>
+                        {stock.coming > 0 && (
+                            <Link
+                                href={purchases()}
+                                className="text-muted-foreground hover:underline"
+                            >
+                                {t('erp.purchases.coming', { n: stock.coming })}
+                            </Link>
+                        )}
+                    </p>
+                )}
+
                 <div
                     className={cn(
                         'grid grid-cols-1 gap-4',
@@ -201,7 +246,11 @@ export default function ErpHome({ overview }: { overview: Overview }) {
                             }
                         >
                             <dl className="grid gap-3 text-sm">
-                                {MONTH_LINES.map((key) => (
+                                {MONTH_LINES.filter(
+                                    (key) =>
+                                        key !== 'goods' ||
+                                        Number(month.goods) !== 0,
+                                ).map((key) => (
                                     <div
                                         key={key}
                                         className="flex justify-between gap-3"

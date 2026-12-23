@@ -11,6 +11,8 @@ use App\Domain\Erp\Models\Contract;
 use App\Domain\Erp\Models\ErpDocument;
 use App\Domain\Erp\Models\ErpSettings;
 use App\Domain\Erp\Models\Expense;
+use App\Domain\Erp\Models\Purchase;
+use App\Domain\Erp\Models\StockMovement;
 use App\Domain\Erp\Support\Erp;
 use App\Domain\Erp\Support\LegalDetails;
 use App\Domain\Erp\Support\PayrollDefaults;
@@ -110,7 +112,9 @@ class ManageErp
         return ErpDocument::query()->where('company_id', $company->id)->exists()
             || Expense::query()->where('company_id', $company->id)->exists()
             || Advance::query()->where('company_id', $company->id)->exists()
-            || Contract::query()->where('company_id', $company->id)->exists();
+            || Contract::query()->where('company_id', $company->id)->exists()
+            || Purchase::query()->where('company_id', $company->id)->exists()
+            || StockMovement::query()->where('company_id', $company->id)->exists();
     }
 
     /**
@@ -132,6 +136,7 @@ class ManageErp
                 CompanyPermission::ErpSales->value,
                 CompanyPermission::ErpExpenses->value,
                 CompanyPermission::ErpFinance->value,
+                CompanyPermission::ErpStock->value,
             ],
         ]);
         $role->company_id = $company->id;

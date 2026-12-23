@@ -12,9 +12,12 @@ import {
     Pill,
 } from '@/components/erp/bits';
 import { confirmDelete, FormDialog, KEEP } from '@/components/erp/dialogs';
+import InputError from '@/components/input-error';
 import { NativeSelect } from '@/components/native-select';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { trimNumber } from '@/lib/erp';
 import { index as erpHome } from '@/routes/erp';
@@ -86,6 +89,14 @@ export default function Items({ items, settings }: Props) {
                                           },
                                       ]
                                     : []),
+                                ...(settings.uses_stock
+                                    ? [
+                                          {
+                                              label: t('erp.stock.onHand'),
+                                              numeric: true,
+                                          },
+                                      ]
+                                    : []),
                                 { label: '' },
                             ]}
                         >
@@ -135,6 +146,15 @@ export default function Items({ items, settings }: Props) {
                                     {settings.tax_registered && (
                                         <Cell numeric>
                                             <bdi>{`${trimNumber(item.tax_rate ?? settings.tax_rate)}%`}</bdi>
+                                        </Cell>
+                                    )}
+                                    {settings.uses_stock && (
+                                        <Cell numeric>
+                                            <bdi>
+                                                {item.tracks_stock
+                                                    ? trimNumber(item.on_hand)
+                                                    : '—'}
+                                            </bdi>
                                         </Cell>
                                     )}
                                     <Cell>
@@ -242,6 +262,8 @@ function ItemDialog({
         price: '',
         tax_rate: '',
         description: '',
+        tracks_stock: false,
+        low_at: '',
     });
 
     // Fill the form each time the dialog opens.
@@ -256,6 +278,9 @@ function ItemDialog({
                 price: item?.price ?? '',
                 tax_rate: item?.tax_rate ? trimNumber(item.tax_rate) : '',
                 description: item?.description ?? '',
+                // A new product's quantity is kept unless they say not to.
+                tracks_stock: item ? item.tracks_stock : settings.uses_stock,
+                low_at: item?.low_at ? trimNumber(item.low_at) : '',
             });
         }
         // Only when it opens, or for another item.
@@ -372,6 +397,43 @@ function ItemDialog({
                     />
                 </Field>
             </div>
+            {settings.uses_stock && form.data.kind === 'product' && (
+                <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="grid content-start gap-1.5">
+                        <Label className="flex items-center gap-2">
+                            <Checkbox
+                                checked={form.data.tracks_stock}
+                                onCheckedChange={(on) =>
+                                    form.setData('tracks_stock', on === true)
+                                }
+                            />
+                            {t('erp.items.tracksStock')}
+                        </Label>
+                        <p className="text-xs text-muted-foreground">
+                            {t('erp.items.tracksStockHelp')}
+                        </p>
+                        <InputError message={form.errors.tracks_stock} />
+                    </div>
+                    {form.data.tracks_stock && (
+                        <Field
+                            id="item-low"
+                            label={t('erp.items.lowAt')}
+                            hint={t('erp.items.lowAtHelp')}
+                            error={form.errors.low_at}
+                        >
+                            <Input
+                                id="item-low"
+                                inputMode="decimal"
+                                dir="ltr"
+                                value={form.data.low_at}
+                                onChange={(e) =>
+                                    form.setData('low_at', e.target.value)
+                                }
+                            />
+                        </Field>
+                    )}
+                </div>
+            )}
             <Field
                 id="item-description"
                 label={t('erp.items.details')}

@@ -38,6 +38,7 @@ class ErpRules
             'terms' => ['sometimes', 'nullable', 'string', 'max:5000'],
             ...self::legal(),
             'leads_see_profit' => ['sometimes', 'boolean'],
+            'uses_stock' => ['sometimes', 'boolean'],
             'locked_until' => ['sometimes', 'nullable', ...self::DAY, 'before_or_equal:today'],
         ];
     }
@@ -86,6 +87,8 @@ class ErpRules
             'price' => ['required', ...self::MONEY],
             'tax_rate' => ['nullable', ...self::PERCENT],
             'description' => ['nullable', 'string', 'max:1000'],
+            'tracks_stock' => ['sometimes', 'boolean'],
+            'low_at' => ['nullable', 'numeric', 'decimal:0,4', 'min:0', 'max:9999999'],
         ];
     }
 

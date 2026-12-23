@@ -29,6 +29,7 @@ class ErpOverview
         private ProfitReport $profit,
         private ErpPresenter $present,
         private CompanyCalendar $calendar,
+        private StockLists $stock,
     ) {}
 
     /**
@@ -61,6 +62,7 @@ class ErpOverview
             'expenses_waiting' => Money::sum((clone $waiting)->pluck('amount')),
             'expenses_waiting_count' => $waiting->count(),
             'month' => $month,
+            'stock' => $this->erp->stock() ? $this->stock->summary() : null,
             'months' => $this->months(),
             'recent' => ErpDocument::query()->with(['client:id,company_id,name', 'project:id,company_id,key,name'])->latest('updated_at')->latest('id')->limit(8)->get()
                 ->map(fn (ErpDocument $d) => $this->present->document($d))->all(),
