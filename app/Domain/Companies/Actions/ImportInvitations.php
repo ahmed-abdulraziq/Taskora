@@ -111,7 +111,7 @@ class ImportInvitations
         $seen = [];
         $out = [];
 
-        foreach (array_values($rows) as $i => $row) {
+        foreach ($rows as $i => $row) {
             $email = mb_strtolower(trim(is_string($row['email'] ?? null) ? $row['email'] : ''));
             $name = mb_substr(trim(is_string($row['name'] ?? null) ? $row['name'] : ''), 0, 120);
             $departmentName = trim(is_string($row['department'] ?? null) ? $row['department'] : '');
