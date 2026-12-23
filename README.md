@@ -772,6 +772,14 @@ Three checks keep both languages whole:
 
 ## API v1
 
+**Reference:** `/docs/api` lists every endpoint with its fields, answers
+and a "Send API Request" panel (the raw OpenAPI file is at
+`/docs/api.json`). It is built from the code by
+[Scramble](https://scramble.dedoc.co), so it stays in step with the
+routes; `php artisan optimize` builds it ahead (`scramble:cache`), and a
+test fails if an endpoint is missing from it. It is open to everyone;
+`TASKORA_API_DOCS=false` keeps it to local machines.
+
 | Method | Path                      | Auth                | Purpose                                                                                                 |
 | ------ | ------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------- |
 | GET    | `/api/v1/ping`            | none                | Health check                                                                                            |

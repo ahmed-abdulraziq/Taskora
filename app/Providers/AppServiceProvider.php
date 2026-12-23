@@ -35,14 +35,22 @@ use App\Domain\Tasks\Events\TaskChanged;
 use App\Domain\Tasks\Listeners\UpdateProjectProgress;
 use App\Domain\Tasks\Models\Task;
 use App\Domain\Tasks\Policies\TaskPolicy;
+use App\Domain\Tasks\Support\Workload;
 use App\Domain\TimeTracking\Events\TimeEntryChanged;
 use App\Domain\TimeTracking\Models\TimeEntry;
 use App\Domain\TimeTracking\Models\Timesheet;
 use App\Domain\TimeTracking\Policies\TimeEntryPolicy;
 use App\Domain\TimeTracking\Policies\TimesheetPolicy;
+use App\Http\Middleware\SetCurrentCompany;
 use App\Models\User;
 use App\Support\Health\Health;
 use Carbon\CarbonImmutable;
+use Dedoc\Scramble\Scramble;
+use Dedoc\Scramble\Support\Generator\Operation;
+use Dedoc\Scramble\Support\Generator\Parameter;
+use Dedoc\Scramble\Support\Generator\Schema;
+use Dedoc\Scramble\Support\Generator\Types\StringType;
+use Dedoc\Scramble\Support\RouteInfo;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
@@ -77,6 +85,8 @@ class AppServiceProvider extends ServiceProvider
         // File and chat access are worked out once per request; changes
         // call flush().
         $this->app->scoped(FileAccess::class);
+        // Today's date in the company's time zone, for every task in a list.
+        $this->app->scoped(Workload::class);
         $this->app->scoped(ChatAccess::class);
         // Live updates are gathered per request or job and sent once.
         $this->app->scoped(LiveUpdates::class);
@@ -97,6 +107,30 @@ class AppServiceProvider extends ServiceProvider
         $this->configureCompanies();
         $this->configureRateLimiting();
         $this->configureSocialite();
+        $this->configureApiDocs();
+    }
+
+    /**
+     * The API reference at /docs/api (T-106). `php artisan optimize` builds
+     * it ahead, so visits don't analyse the code each time.
+     */
+    protected function configureApiDocs(): void
+    {
+        Gate::define('viewApiDocs', fn (?User $user = null) => (bool) config('taskora.security.api_docs'));
+
+        $this->optimizes(optimize: 'scramble:cache', clear: 'scramble:clear', key: 'api-docs');
+
+        // Endpoints inside a company name it in the X-Company header.
+        Scramble::configure()->withOperationTransformers(function (Operation $operation, RouteInfo $route): void {
+            if (in_array(SetCurrentCompany::class, $route->route->gatherMiddleware(), true)) {
+                $operation->addParameters([
+                    Parameter::make('X-Company', 'header')
+                        ->required(true)
+                        ->setSchema(Schema::fromType(new StringType))
+                        ->description('The company’s slug, as `GET /v1/companies` lists it.'),
+                ]);
+            }
+        });
     }
 
     protected function configureCompanies(): void
@@ -184,6 +218,8 @@ class AppServiceProvider extends ServiceProvider
             ->by('companies:'.($request->user()?->id ?: $request->ip())));
 
         RateLimiter::for('uploads', fn (Request $request) => Limit::perMinute(60)->by('uploads:'.($request->user()?->id ?: $request->ip())));
+
+        RateLimiter::for('api-docs', fn (Request $request) => Limit::perMinute((int) config('taskora.rate_limits.api_docs_per_minute'))->by('api-docs:'.$request->ip()));
 
         RateLimiter::for('shared-links', fn (Request $request) => Limit::perMinute(60)->by('shared:'.$request->ip()));
 
