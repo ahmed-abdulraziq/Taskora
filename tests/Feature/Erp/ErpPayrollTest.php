@@ -135,8 +135,10 @@ it('works out an Egyptian month with tax', function () {
 it('takes absence and unpaid leave off by the day', function () {
     [$owner, $company] = payrollCompany('SA', ['attendance_from' => '2027-03-29']);
     [$person] = memberOf($company, CompanyRole::Member);
+    // Nobody is absent before they join.
+    Membership::query()->where('user_id', $person->id)->update(['joined_at' => '2027-01-01']);
     inCompany($company, function () use ($company, $owner, $person) {
-        app(ManageLeave::class)->record($company, $owner, $person->id, [
+        app(ManageLeave::class)->record($company, $person->id, $owner, [
             'leave_type_id' => LeaveType::query()->where('paid', false)->firstOrFail()->id, 'starts_on' => '2027-03-29', 'ends_on' => '2027-03-29', 'part' => 'full', 'reason' => null,
         ]);
     });
@@ -271,7 +273,7 @@ it('keeps salaries to whoever runs payroll', function () {
     }
 
     // Given the permission, HR runs everyone's but their own.
-    $role = CustomRole::query()->create(['company_id' => $company->id, 'name' => 'Payroll', 'base_role' => 'member', 'permissions' => ['erp.payroll']]);
+    $role = inCompany($company, fn () => CustomRole::query()->create(['name' => 'Payroll', 'permissions' => ['erp.payroll']]));
     Membership::query()->where('company_id', $company->id)->where('user_id', $hr->id)->firstOrFail()->forceFill(['custom_role_id' => $role->id])->save();
     $this->actingAs($hr->fresh())->get(route('erp.payroll.show', [$company, $payroll]))->assertInertia(fn (AssertableInertia $page) => $page
         ->has('payslips', 2)->where('payslips', fn ($slips) => collect($slips)->pluck('can.change', 'user.id')->all() === [$hr->id => false, $person->id => true] || collect($slips)->pluck('can.change', 'user.id')->all() === [$person->id => true, $hr->id => false]));
@@ -302,8 +304,8 @@ it('checks bank details, keeps them encrypted and exports them', function () {
     $this->actingAs($person)->get(route('erp.contracts.file', [$company, $contract]))->assertOk();
     $this->actingAs($other)->get(route('erp.contracts.file', [$company, $contract]))->assertForbidden();
 
-    $data = json_encode(app(ExportPersonalData::class)->datasets($person));
-    expect($data)->toContain('6000.00');
+    $sets = (new ReflectionMethod(ExportPersonalData::class, 'datasets'))->invoke(app(ExportPersonalData::class), $person);
+    expect((string) $sets['contracts']->get()->toJson())->toContain('6000');
 });
 
 it('forgets the accountant’s review when a rate changes', function () {

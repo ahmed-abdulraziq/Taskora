@@ -1,5 +1,6 @@
 import {
     BadgePercent,
+    Banknote,
     BookOpen,
     Briefcase,
     Building2,
@@ -8,6 +9,7 @@ import {
     ClipboardCheck,
     Clock,
     FileCheck,
+    FileSignature,
     FileText,
     Fingerprint,
     FolderOpen,
@@ -29,6 +31,7 @@ import {
     UserCog,
     Users,
     Video,
+    Wallet,
 } from 'lucide-react';
 import { dashboard } from '@/routes';
 import { index as approvals } from '@/routes/approvals';
@@ -51,9 +54,12 @@ import {
 import { index as erpAdvances } from '@/routes/erp/advances';
 import { index as erpAttendance } from '@/routes/erp/attendance';
 import { index as erpClients } from '@/routes/erp/clients';
+import { index as erpContracts } from '@/routes/erp/contracts';
 import { index as erpExpenses } from '@/routes/erp/expenses';
 import { index as erpItems } from '@/routes/erp/items';
 import { index as erpLeave } from '@/routes/erp/leave';
+import { index as erpPayroll } from '@/routes/erp/payroll';
+import { index as erpPayslips } from '@/routes/erp/payslips';
 import { index as erpProfit } from '@/routes/erp/profit';
 import { index as erpQuotes } from '@/routes/erp/quotes';
 import { index as erpRates } from '@/routes/erp/rates';
@@ -201,8 +207,8 @@ export function companyNavItems(company: CurrentCompany | null): NavItem[] {
 
 /**
  * The ERP's own menu, each page shown only to whoever may open it.
- * Everyone but Guests has their own page, leave, attendance, advances
- * and expenses.
+ * Everyone but Guests has their own page, leave, attendance, advances,
+ * salary and expenses.
  */
 export function erpNavItems(company: CurrentCompany | null): NavItem[] {
     if (!company?.erp) {
@@ -212,6 +218,7 @@ export function erpNavItems(company: CurrentCompany | null): NavItem[] {
     const can = (permission: CompanyPermission) =>
         company.permissions.includes(permission);
     const sales = can('erp.sales');
+    const payroll = can('erp.payroll');
     const items: (NavItem & { show: boolean })[] = [
         {
             title: 'nav.erpDashboard',
@@ -238,6 +245,24 @@ export function erpNavItems(company: CurrentCompany | null): NavItem[] {
             href: erpAdvances(),
             icon: HandCoins,
             show: true,
+        },
+        {
+            title: 'nav.erpPayslips',
+            href: erpPayslips(),
+            icon: Wallet,
+            show: true,
+        },
+        {
+            title: 'nav.erpPayroll',
+            href: erpPayroll(),
+            icon: Banknote,
+            show: payroll,
+        },
+        {
+            title: 'nav.erpContracts',
+            href: erpContracts(),
+            icon: FileSignature,
+            show: payroll,
         },
         {
             title: 'nav.erpQuotes',

@@ -135,8 +135,10 @@ class ManagePayroll
     /**
      * Works it out once more first. If anything changed since it was last
      * looked at, that is saved and shown instead of approved.
+     *
+     * @param  bool  $tell  whether to email people that their payslip is there
      */
-    public function approve(Company $company, Payroll $payroll, User $actor): Payroll
+    public function approve(Company $company, Payroll $payroll, User $actor, bool $tell = true): Payroll
     {
         [$payroll, $changed] = DB::transaction(function () use ($company, $payroll, $actor) {
             $payroll = $this->locked($payroll, PayrollStatus::Draft);
@@ -174,7 +176,7 @@ class ManagePayroll
             throw ValidationException::withMessages(['payroll' => __('erp.errors.payroll_changed')]);
         }
 
-        foreach ($payroll->payslips()->with('user')->get() as $slip) {
+        foreach ($tell ? $payroll->payslips()->with('user')->get() : [] as $slip) {
             $slip->user?->notify((new PayslipReady($payroll->month->toDateString(), $company->slug, $company->name))->locale($slip->user->locale ?? $company->locale));
         }
 

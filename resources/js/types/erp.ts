@@ -295,6 +295,8 @@ export type Advance = {
         repaid_on: string;
         method: RepaymentMethod;
         note: string | null;
+        /** Taken off a salary, so it can't be removed on its own. */
+        by_payroll: boolean;
     }[];
     can: {
         review: boolean;
@@ -304,6 +306,171 @@ export type Advance = {
         remove_repayment: boolean;
     };
 };
+
+export type PayrollInsurance =
+    | 'sa_before'
+    | 'sa_new'
+    | 'sa_foreign'
+    | 'eg_insurance';
+
+export type PayrollScheme = PayrollInsurance | 'eg_tax';
+
+export type ContractAlert = {
+    kind:
+        | 'none'
+        | 'finished'
+        | 'inactive'
+        | 'ending'
+        | 'probation'
+        | 'no_iban'
+        | 'id_ending'
+        | 'id_expired';
+    date: string | null;
+};
+
+export type Contract = {
+    id: number;
+    kind: 'open' | 'fixed';
+    job_title: string | null;
+    starts_on: string;
+    ends_on: string | null;
+    probation_ends_on: string | null;
+    currency: string;
+    basic: Amount;
+    housing: Amount;
+    transport: Amount;
+    other: Amount;
+    gross: Amount;
+    insurance: PayrollInsurance | null;
+    insurance_wage: Amount | null;
+    taxed: boolean;
+    note: string | null;
+    end_reason: string | null;
+    ended: boolean;
+    state: 'upcoming' | 'active' | 'finished';
+    file_name: string | null;
+    /** A salary was approved on it, so its amounts are fixed. */
+    used?: boolean;
+};
+
+export type EmployeeFile = {
+    id_number: string | null;
+    id_expires_on: string | null;
+    bank_name: string | null;
+    iban: string | null;
+};
+
+export type PayrollStatus = 'draft' | 'approved' | 'paid';
+
+export type Payroll = {
+    id: number;
+    month: string;
+    status: PayrollStatus;
+    currency: string;
+    people: number;
+    gross: Amount;
+    deductions: Amount;
+    net: Amount;
+    employer: Amount;
+    /** The last day an absence was counted, when absence is. */
+    counted_to: string | null;
+    month_over: boolean;
+    approver: { id: number; name: string } | null;
+    approved_on: string | null;
+    paid_on: string | null;
+    method: PaymentMethod | null;
+    reference: string | null;
+};
+
+export type PayslipLineKind =
+    | 'basic'
+    | 'housing'
+    | 'transport'
+    | 'other'
+    | 'addition'
+    | 'absence'
+    | 'unpaid_leave'
+    | 'insurance'
+    | 'tax'
+    | 'levy'
+    | 'advance'
+    | 'deduction'
+    | 'employer_insurance';
+
+export type PayslipLine = {
+    id: number;
+    kind: PayslipLineKind;
+    side: 'earning' | 'deduction' | 'employer';
+    manual: boolean;
+    label: string | null;
+    amount: Amount;
+};
+
+export type Payslip = {
+    id: number;
+    month: string;
+    status: PayrollStatus;
+    paid_on: string | null;
+    currency: string;
+    user: { id: number; name: string; avatar_url: string | null } | null;
+    person_name: string;
+    job_title: string | null;
+    gross: Amount;
+    deductions: Amount;
+    net: Amount;
+    employer: Amount;
+    advance_amount: Amount | null;
+    facts: {
+        basis: number;
+        days: number;
+        absent_days: number;
+        unpaid_days: number;
+        late_days: number;
+        late_minutes: number;
+        insurance: {
+            scheme: string;
+            employee: string;
+            employer: string;
+        } | null;
+        insurance_wage: Amount | null;
+        yearly_taxable: Amount | null;
+        warnings: ('inactive' | 'no_rate' | 'negative')[];
+    };
+    lines: PayslipLine[];
+    can: { change: boolean };
+};
+
+export type PayrollSettings = {
+    country: 'SA' | 'EG' | null;
+    day_basis: '30' | 'calendar';
+    deducts_absence: boolean;
+    attendance_on: boolean;
+    reviewer: string | null;
+    reviewed_on: string | null;
+};
+
+export type InsuranceRates = {
+    employee: string;
+    employer: string;
+    min: string | null;
+    max: string | null;
+};
+
+export type TaxRates = {
+    exemption: string;
+    levy: string;
+    brackets: { to: string | null; percent: string }[];
+    floors: { over: string; percent: string }[];
+};
+
+export type PayrollRate = {
+    id: number;
+    scheme: PayrollScheme;
+    effective_from: string;
+} & (
+    | { is_tax: false; data: InsuranceRates }
+    | { is_tax: true; data: TaxRates }
+);
 
 export type MyErp = {
     currency: string;
@@ -318,6 +485,8 @@ export type MyErp = {
         next: LeaveRequest[];
     };
     advances: { outstanding: Amount };
+    /** Their last approved one. */
+    payslip: Payslip | null;
     expenses: { waiting: number; to_reimburse: Amount };
     review: { leave: number; advances: number; expenses: number };
 };

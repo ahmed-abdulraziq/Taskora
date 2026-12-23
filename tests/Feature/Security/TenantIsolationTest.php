@@ -20,11 +20,14 @@ use App\Domain\Erp\Models\Advance;
 use App\Domain\Erp\Models\AttendanceEntry;
 use App\Domain\Erp\Models\BillRate;
 use App\Domain\Erp\Models\CatalogItem;
+use App\Domain\Erp\Models\Contract;
 use App\Domain\Erp\Models\CostRate;
 use App\Domain\Erp\Models\ErpDocument;
 use App\Domain\Erp\Models\Expense;
 use App\Domain\Erp\Models\LeaveRequest;
 use App\Domain\Erp\Models\LeaveType;
+use App\Domain\Erp\Models\Payroll;
+use App\Domain\Erp\Models\PayrollRate;
 use App\Domain\Files\Models\AccessGrant;
 use App\Domain\Files\Models\AccessRequest;
 use App\Domain\Files\Models\Folder;
@@ -199,6 +202,12 @@ function isolationFixture(Company $company, User $owner, string $key): array
         $advance = Advance::query()->create(['user_id' => $owner->id, 'currency' => 'SAR', 'amount' => '10', 'installments' => 1, 'first_due_on' => '2027-02-01', 'status' => 'paid']);
         $repayment = $advance->repayments()->create(['company_id' => $company->id, 'amount' => '5', 'repaid_on' => '2027-02-01', 'method' => 'cash']);
 
+        $contract = Contract::query()->create(['user_id' => $owner->id, 'person_name' => $owner->name, 'kind' => 'open', 'starts_on' => '2027-01-01', 'currency' => 'SAR', 'basic' => '1000']);
+        $payroll = Payroll::query()->create(['month' => '2027-01-01', 'status' => 'draft', 'currency' => 'SAR']);
+        $payslip = $payroll->payslips()->create(['company_id' => $company->id, 'user_id' => $owner->id, 'person_name' => $owner->name]);
+        $payslipLine = $payslip->lines()->create(['company_id' => $company->id, 'kind' => 'addition', 'label' => 'Bonus', 'amount' => '10']);
+        $payrollRate = PayrollRate::query()->create(['scheme' => 'sa_foreign', 'effective_from' => '2030-01-01', 'data' => ['employee' => '0', 'employer' => '2']]);
+
         $export = (string) Str::uuid();
         Storage::disk('local')->put('exports/'.$company->id.'/'.$export.'.zip', 'zip');
         $report = Str::uuid().'.pdf';
@@ -252,6 +261,11 @@ function isolationFixture(Company $company, User $owner, string $key): array
             'attendanceEntry' => $attendanceEntry->id,
             'advance' => $advance->id,
             'repayment' => $repayment->id,
+            'contract' => $contract->id,
+            'payroll' => $payroll->id,
+            'payslip' => $payslip->id,
+            'line' => $payslipLine->id,
+            'payrollRate' => $payrollRate->id,
             'notification' => (string) $notification->getKey(),
         ];
     });
