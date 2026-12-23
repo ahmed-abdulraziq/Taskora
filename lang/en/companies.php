@@ -43,6 +43,7 @@ return [
 
     'errors' => [
         'role_not_allowed' => 'You can’t give this role.',
+        'role_beyond_yours' => 'You can’t give this role: it has permissions you don’t have.',
         'already_member' => 'This person is already a member of the company.',
         'cannot_edit_member' => 'You can only change members whose role is below yours.',
         'last_owner' => 'A company needs at least one owner. Transfer ownership first.',
@@ -146,6 +147,7 @@ return [
         'updated' => 'The role “:name” was saved.',
         'deleted' => 'The role “:name” was deleted. :n members went back to the Member role.',
         'errors' => [
+            'beyond_yours' => 'You can only give permissions you have yourself.',
             'taken' => 'There is already a role with this name.',
             'limit' => 'A company can have up to :n roles.',
         ],

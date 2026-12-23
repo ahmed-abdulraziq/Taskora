@@ -4,6 +4,7 @@ namespace App\Domain\Clients\Actions;
 
 use App\Domain\Clients\Models\Client;
 use App\Domain\Companies\Models\Company;
+use App\Domain\Erp\Support\FinancialRecords;
 use App\Domain\Projects\Models\Project;
 use Illuminate\Validation\ValidationException;
 
@@ -14,6 +15,8 @@ use Illuminate\Validation\ValidationException;
  */
 class ManageClient
 {
+    public function __construct(private FinancialRecords $records) {}
+
     /**
      * @param  array<string, mixed>  $data  name, contact_name, contact_email, notes
      */
@@ -47,6 +50,7 @@ class ManageClient
 
     public function delete(Client $client): void
     {
+        $this->records->assertClientDeletable($client);
         Project::withoutGlobalScopes()->where('client_id', $client->id)->update(['client_id' => null]);
         $client->delete();
     }

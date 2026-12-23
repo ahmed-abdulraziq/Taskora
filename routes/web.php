@@ -26,6 +26,14 @@ use App\Http\Controllers\Companies\JoinRequestController;
 use App\Http\Controllers\Companies\MemberController;
 use App\Http\Controllers\Companies\SignInRulesController;
 use App\Http\Controllers\Companies\TeamController;
+use App\Http\Controllers\Erp\CatalogController;
+use App\Http\Controllers\Erp\DocumentController;
+use App\Http\Controllers\Erp\ErpClientController;
+use App\Http\Controllers\Erp\ErpController;
+use App\Http\Controllers\Erp\ExpenseController;
+use App\Http\Controllers\Erp\ProfitController;
+use App\Http\Controllers\Erp\RateController;
+use App\Http\Controllers\Erp\SharedDocumentController;
 use App\Http\Controllers\Files\FileAccessController;
 use App\Http\Controllers\Files\FileAdminController;
 use App\Http\Controllers\Files\FileBlobController;
@@ -52,6 +60,7 @@ use App\Http\Controllers\Time\TimeEntryController;
 use App\Http\Controllers\Time\TimeTrackerController;
 use App\Http\Controllers\Webhooks\GitHubWebhookController;
 use App\Http\Middleware\EnforceSignInRules;
+use App\Http\Middleware\EnsureErpEnabled;
 use App\Http\Middleware\SetCurrentCompany;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\Route;
@@ -141,6 +150,13 @@ Route::middleware('throttle:shared-links')->group(function () {
     Route::get('shared/{token}/files/{file}', [SharedLinkController::class, 'download'])
         ->whereNumber('file')
         ->name('files.shared.download');
+
+    // A quote or a statement of dues, for the company's client (ERP).
+    Route::get('shared/documents/{token}', [SharedDocumentController::class, 'show'])->name('erp.shared.show');
+    Route::get('shared/documents/{token}/pdf', [SharedDocumentController::class, 'pdf'])->name('erp.shared.pdf');
+    Route::post('shared/documents/{token}/answer', [SharedDocumentController::class, 'respond'])
+        ->middleware('throttle:10,1')
+        ->name('erp.shared.respond');
 });
 
 require __DIR__.'/settings.php';
@@ -244,6 +260,62 @@ Route::prefix('{company}')
         Route::patch('clients/{client}', [ClientController::class, 'update'])->name('clients.update');
         Route::post('clients/{client}/archive', [ClientController::class, 'archive'])->name('clients.archive');
         Route::delete('clients/{client}', [ClientController::class, 'destroy'])->name('clients.destroy');
+
+        // The ERP section: its settings page is where it's turned on, and
+        // the rest is there only while it is.
+        Route::get('erp/settings', [ErpController::class, 'settings'])->name('erp.settings');
+        Route::post('erp/enable', [ErpController::class, 'enable'])->name('erp.enable');
+        Route::middleware(EnsureErpEnabled::class)->prefix('erp')->name('erp.')->group(function () {
+            Route::get('/', [ErpController::class, 'show'])->name('index');
+            Route::put('settings', [ErpController::class, 'update'])->name('settings.update');
+            Route::post('disable', [ErpController::class, 'disable'])->name('disable');
+
+            Route::get('items', [CatalogController::class, 'index'])->name('items.index');
+            Route::post('items', [CatalogController::class, 'store'])->name('items.store');
+            Route::patch('items/{catalogItem}', [CatalogController::class, 'update'])->name('items.update');
+            Route::post('items/{catalogItem}/archive', [CatalogController::class, 'archive'])->name('items.archive');
+            Route::delete('items/{catalogItem}', [CatalogController::class, 'destroy'])->name('items.destroy');
+
+            Route::get('rates', [RateController::class, 'index'])->name('rates.index');
+            Route::post('rates', [RateController::class, 'store'])->name('rates.store');
+            Route::delete('rates/{billRate}', [RateController::class, 'destroy'])->name('rates.destroy');
+            Route::post('cost-rates', [RateController::class, 'storeCost'])->name('cost-rates.store');
+            Route::delete('cost-rates/{costRate}', [RateController::class, 'destroyCost'])->name('cost-rates.destroy');
+
+            Route::get('clients', [ErpClientController::class, 'index'])->name('clients.index');
+            Route::put('clients/{client}', [ErpClientController::class, 'update'])->name('clients.update');
+
+            Route::get('quotes', [DocumentController::class, 'quotes'])->name('quotes.index');
+            Route::get('statements', [DocumentController::class, 'statements'])->name('statements.index');
+            Route::get('statements/from-hours', [DocumentController::class, 'builder'])->name('statements.builder');
+            Route::post('statements/from-hours', [DocumentController::class, 'build'])->name('statements.build');
+            Route::get('documents/create', [DocumentController::class, 'create'])->name('documents.create');
+            Route::post('documents', [DocumentController::class, 'store'])->name('documents.store');
+            Route::get('documents/{document}', [DocumentController::class, 'show'])->whereNumber('document')->name('documents.show');
+            Route::get('documents/{document}/edit', [DocumentController::class, 'edit'])->name('documents.edit');
+            Route::put('documents/{document}', [DocumentController::class, 'update'])->name('documents.update');
+            Route::delete('documents/{document}', [DocumentController::class, 'destroy'])->name('documents.destroy');
+            Route::get('documents/{document}/pdf', [DocumentController::class, 'pdf'])->name('documents.pdf');
+            Route::post('documents/{document}/issue', [DocumentController::class, 'issue'])->middleware('throttle:120,60')->name('documents.issue');
+            Route::post('documents/{document}/send', [DocumentController::class, 'send'])->middleware('throttle:60,60')->name('documents.send');
+            Route::post('documents/{document}/void', [DocumentController::class, 'void'])->name('documents.void');
+            Route::post('documents/{document}/copy', [DocumentController::class, 'copy'])->name('documents.copy');
+            Route::post('documents/{document}/payments', [DocumentController::class, 'storePayment'])->name('documents.payments.store');
+            Route::delete('documents/{document}/payments/{payment}', [DocumentController::class, 'destroyPayment'])->name('documents.payments.destroy');
+
+            Route::get('expenses', [ExpenseController::class, 'index'])->name('expenses.index');
+            Route::post('expenses', [ExpenseController::class, 'store'])->name('expenses.store');
+            Route::put('expenses/{expense}', [ExpenseController::class, 'update'])->name('expenses.update');
+            Route::delete('expenses/{expense}', [ExpenseController::class, 'destroy'])->name('expenses.destroy');
+            Route::get('expenses/{expense}/receipt', [ExpenseController::class, 'receipt'])->name('expenses.receipt');
+            Route::post('expenses/{expense}/approve', [ExpenseController::class, 'approve'])->name('expenses.approve');
+            Route::post('expenses/{expense}/reject', [ExpenseController::class, 'reject'])->name('expenses.reject');
+            Route::post('expenses/{expense}/reopen', [ExpenseController::class, 'reopen'])->name('expenses.reopen');
+            Route::post('expenses/{expense}/reimburse', [ExpenseController::class, 'reimburse'])->name('expenses.reimburse');
+
+            Route::get('profit', [ProfitController::class, 'index'])->name('profit.index');
+            Route::get('profit/export', [ProfitController::class, 'export'])->name('profit.export');
+        });
 
         // Projects: /acme/projects/VTX (list) and /acme/projects/VTX/board.
         Route::get('projects', [ProjectController::class, 'index'])->name('projects.index');

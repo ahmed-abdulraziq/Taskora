@@ -5,6 +5,9 @@ use App\Http\Controllers\Api\V1\AuthTokenController;
 use App\Http\Controllers\Api\V1\ChatController;
 use App\Http\Controllers\Api\V1\CompanyController;
 use App\Http\Controllers\Api\V1\DashboardController;
+use App\Http\Controllers\Api\V1\ErpController;
+use App\Http\Controllers\Api\V1\ErpDocumentController;
+use App\Http\Controllers\Api\V1\ErpExpenseController;
 use App\Http\Controllers\Api\V1\FileController;
 use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\MeetingController;
@@ -15,6 +18,7 @@ use App\Http\Controllers\Api\V1\TaskController;
 use App\Http\Controllers\Api\V1\TeamController;
 use App\Http\Controllers\Api\V1\TimeController;
 use App\Http\Middleware\EnforceSignInRules;
+use App\Http\Middleware\EnsureErpEnabled;
 use App\Http\Middleware\SetCurrentCompany;
 use Illuminate\Support\Facades\Route;
 
@@ -195,6 +199,52 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
             Route::post('timesheets/{timesheet}/approve', [ApprovalController::class, 'approve'])->name('timesheets.approve');
             Route::post('timesheets/{timesheet}/reject', [ApprovalController::class, 'reject'])->name('timesheets.reject');
             Route::post('timesheets/{timesheet}/reopen', [ApprovalController::class, 'reopen'])->name('timesheets.reopen');
+
+            // The ERP section, while the company has it on.
+            Route::middleware(EnsureErpEnabled::class)->prefix('erp')->name('erp.')->scopeBindings()->group(function () {
+                Route::get('overview', [ErpController::class, 'overview'])->name('overview');
+                Route::get('settings', [ErpController::class, 'settings'])->name('settings.show');
+                Route::put('settings', [ErpController::class, 'updateSettings'])->name('settings.update');
+                Route::get('items', [ErpController::class, 'items'])->name('items.index');
+                Route::post('items', [ErpController::class, 'storeItem'])->name('items.store');
+                Route::patch('items/{catalogItem}', [ErpController::class, 'updateItem'])->name('items.update');
+                Route::post('items/{catalogItem}/archive', [ErpController::class, 'archiveItem'])->name('items.archive');
+                Route::delete('items/{catalogItem}', [ErpController::class, 'destroyItem'])->name('items.destroy');
+                Route::get('rates', [ErpController::class, 'rates'])->name('rates.index');
+                Route::post('bill-rates', [ErpController::class, 'storeBillRate'])->name('bill-rates.store');
+                Route::delete('bill-rates/{billRate}', [ErpController::class, 'destroyBillRate'])->name('bill-rates.destroy');
+                Route::post('cost-rates', [ErpController::class, 'storeCostRate'])->name('cost-rates.store');
+                Route::delete('cost-rates/{costRate}', [ErpController::class, 'destroyCostRate'])->name('cost-rates.destroy');
+                Route::get('clients', [ErpController::class, 'clients'])->name('clients.index');
+                Route::put('clients/{client}', [ErpController::class, 'updateClient'])->name('clients.update');
+                Route::get('profit', [ErpController::class, 'profit'])->name('profit.show');
+
+                Route::get('documents', [ErpDocumentController::class, 'index'])->name('documents.index');
+                Route::post('documents', [ErpDocumentController::class, 'store'])->name('documents.store');
+                Route::get('unbilled', [ErpDocumentController::class, 'unbilled'])->name('unbilled.show');
+                Route::post('statements/from-hours', [ErpDocumentController::class, 'build'])->name('statements.build');
+                Route::get('documents/{document}', [ErpDocumentController::class, 'show'])->name('documents.show');
+                Route::put('documents/{document}', [ErpDocumentController::class, 'update'])->name('documents.update');
+                Route::delete('documents/{document}', [ErpDocumentController::class, 'destroy'])->name('documents.destroy');
+                Route::get('documents/{document}/pdf', [ErpDocumentController::class, 'pdf'])->name('documents.pdf');
+                Route::post('documents/{document}/issue', [ErpDocumentController::class, 'issue'])->middleware('throttle:120,60')->name('documents.issue');
+                Route::post('documents/{document}/send', [ErpDocumentController::class, 'send'])->middleware('throttle:60,60')->name('documents.send');
+                Route::post('documents/{document}/void', [ErpDocumentController::class, 'void'])->name('documents.void');
+                Route::post('documents/{document}/copy', [ErpDocumentController::class, 'copy'])->name('documents.copy');
+                Route::post('documents/{document}/payments', [ErpDocumentController::class, 'storePayment'])->name('documents.payments.store');
+                Route::delete('documents/{document}/payments/{payment}', [ErpDocumentController::class, 'destroyPayment'])->name('documents.payments.destroy');
+
+                Route::get('expenses', [ErpExpenseController::class, 'index'])->name('expenses.index');
+                Route::post('expenses', [ErpExpenseController::class, 'store'])->name('expenses.store');
+                Route::get('expenses/{expense}', [ErpExpenseController::class, 'show'])->name('expenses.show');
+                Route::put('expenses/{expense}', [ErpExpenseController::class, 'update'])->name('expenses.update');
+                Route::delete('expenses/{expense}', [ErpExpenseController::class, 'destroy'])->name('expenses.destroy');
+                Route::get('expenses/{expense}/receipt', [ErpExpenseController::class, 'receipt'])->name('expenses.receipt');
+                Route::post('expenses/{expense}/approve', [ErpExpenseController::class, 'approve'])->name('expenses.approve');
+                Route::post('expenses/{expense}/reject', [ErpExpenseController::class, 'reject'])->name('expenses.reject');
+                Route::post('expenses/{expense}/reopen', [ErpExpenseController::class, 'reopen'])->name('expenses.reopen');
+                Route::post('expenses/{expense}/reimburse', [ErpExpenseController::class, 'reimburse'])->name('expenses.reimburse');
+            });
         });
     });
 });

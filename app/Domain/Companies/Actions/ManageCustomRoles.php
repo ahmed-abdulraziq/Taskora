@@ -2,9 +2,11 @@
 
 namespace App\Domain\Companies\Actions;
 
+use App\Domain\Companies\Enums\CompanyPermission;
 use App\Domain\Companies\Models\AuditLog;
 use App\Domain\Companies\Models\CustomRole;
 use App\Domain\Companies\Models\Membership;
+use App\Domain\Companies\Support\CurrentCompany;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -17,6 +19,8 @@ class ManageCustomRoles
 {
     public const MAX_ROLES = 30;
 
+    public function __construct(private CurrentCompany $current) {}
+
     /**
      * @param  array{name: string, description?: string|null, permissions: list<string>}  $data
      */
@@ -27,6 +31,7 @@ class ManageCustomRoles
         }
 
         $this->ensureUniqueName($data['name']);
+        $this->ensureMayGive($data['permissions']);
 
         $role = new CustomRole;
         $role->fill($this->fields($data));
@@ -44,6 +49,7 @@ class ManageCustomRoles
     public function update(CustomRole $role, User $actor, array $data): CustomRole
     {
         $this->ensureUniqueName($data['name'], $role->id);
+        $this->ensureMayGive(array_diff($data['permissions'], $role->permissions));
 
         $role->fill($this->fields($data))->save();
 
@@ -78,6 +84,27 @@ class ManageCustomRoles
             // Kept in the table's order, unknown ones dropped.
             'permissions' => array_values(array_intersect($grantable, $data['permissions'])),
         ];
+    }
+
+    /**
+     * Nobody gives a permission they don't have, such as an Admin and the
+     * company's profit.
+     *
+     * @param  array<int, string>  $permissions
+     */
+    private function ensureMayGive(array $permissions): void
+    {
+        $membership = $this->current->membership();
+
+        if (! $membership) {
+            return;
+        }
+
+        $own = array_map(fn (CompanyPermission $p) => $p->value, $membership->permissions());
+
+        if (array_diff(array_intersect($permissions, CustomRole::grantableValues()), $own) !== []) {
+            throw ValidationException::withMessages(['permissions' => __('companies.custom_roles.errors.beyond_yours')]);
+        }
     }
 
     private function ensureUniqueName(string $name, ?int $except = null): void

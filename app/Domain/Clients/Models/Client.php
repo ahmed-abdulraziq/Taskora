@@ -18,6 +18,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $contact_name
  * @property string|null $contact_email
  * @property string|null $notes
+ * @property array<string, string>|null $legal Registered name, tax number and address (ERP)
+ * @property int|null $payment_days Days to pay a statement; null follows the company's (ERP)
  * @property CarbonImmutable|null $archived_at
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
@@ -32,6 +34,8 @@ class Client extends Model
     {
         return [
             'company_id' => 'integer',
+            'legal' => 'array',
+            'payment_days' => 'integer',
             'archived_at' => 'immutable_datetime',
         ];
     }

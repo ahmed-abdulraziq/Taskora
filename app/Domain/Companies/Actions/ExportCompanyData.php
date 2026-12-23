@@ -31,6 +31,8 @@ class ExportCompanyData
         'company_user', 'departments', 'teams', 'invitations', 'projects', 'task_statuses', 'labels', 'milestones', 'sprints', 'tasks', 'sprint_snapshots',
         'time_entries', 'timesheets', 'meeting_series', 'meetings', 'meeting_attendees', 'meeting_agenda_items',
         'meeting_action_items', 'comments', 'activities', 'audit_logs',
+        'clients', 'erp_settings', 'erp_items', 'erp_bill_rates', 'erp_cost_rates', 'erp_documents', 'erp_document_lines',
+        'erp_billed_entries', 'erp_payments', 'erp_expenses',
     ];
 
     /** Link tables: [their key, the company table it points at]. */
@@ -51,7 +53,7 @@ class ExportCompanyData
     /** Columns that hold a person's id, so people.json can name them. */
     private const PEOPLE = [
         'user_id', 'created_by', 'organizer_id', 'assignee_id', 'reviewed_by', 'lead_user_id',
-        'head_user_id', 'invited_by', 'manager_id', 'uploaded_by', 'running_user_id',
+        'head_user_id', 'invited_by', 'manager_id', 'uploaded_by', 'running_user_id', 'issued_by',
     ];
 
     /** @var array<int, true> */
@@ -105,6 +107,7 @@ class ExportCompanyData
             }
 
             $this->addFiles($zip, $work, $company);
+            $this->addReceipts($zip, $work, $company);
 
             $people = DB::table('users')->whereIn('id', array_keys($this->people))->orderBy('id')->get(['id', 'name', 'email']);
             $zip->addFromString('people.json', $this->json($people->all()));
@@ -194,23 +197,10 @@ class ExportCompanyData
             }
 
             $name = $this->unique($folderPath.'/'.$this->segment((string) $file->name), $taken);
-            $copy = $work.'/blob-'.$file->id;
-            $in = Storage::disk((string) $version->disk)->readStream((string) $version->path);
 
-            if (! is_resource($in)) {
+            if (! $this->addBlob($zip, $work.'/blob-'.$file->id, (string) $version->disk, (string) $version->path, 'files/'.$name)) {
                 continue;
             }
-
-            $out = fopen($copy, 'w');
-
-            if ($out === false) {
-                throw new RuntimeException('Could not copy a file for the export.');
-            }
-
-            stream_copy_to_stream($in, $out);
-            fclose($in);
-            fclose($out);
-            $zip->addFile($copy, 'files/'.$name);
 
             if ($file->uploaded_by) {
                 $this->people[(int) $file->uploaded_by] = true;
@@ -227,6 +217,46 @@ class ExportCompanyData
         }
 
         $zip->addFromString('files.json', $this->json($listed));
+    }
+
+    /**
+     * The receipts of the company's expenses, each named by its expense's
+     * id in data/erp_expenses.json.
+     */
+    private function addReceipts(ZipArchive $zip, string $work, Company $company): void
+    {
+        $expenses = DB::table('erp_expenses')->where('company_id', $company->id)->whereNotNull('receipt_path')
+            ->orderBy('id')->select(['id', 'receipt_disk', 'receipt_path', 'receipt_name'])->cursor();
+
+        foreach ($expenses as $expense) {
+            $name = 'receipts/'.$expense->id.'-'.$this->segment((string) $expense->receipt_name);
+            $this->addBlob($zip, $work.'/receipt-'.$expense->id, (string) $expense->receipt_disk, (string) $expense->receipt_path, $name);
+        }
+    }
+
+    /**
+     * Copies one stored file into the ZIP; false when it's gone from disk.
+     */
+    private function addBlob(ZipArchive $zip, string $copy, string $disk, string $path, string $name): bool
+    {
+        $in = Storage::disk($disk)->readStream($path);
+
+        if (! is_resource($in)) {
+            return false;
+        }
+
+        $out = fopen($copy, 'w');
+
+        if ($out === false) {
+            throw new RuntimeException('Could not copy a file for the export.');
+        }
+
+        stream_copy_to_stream($in, $out);
+        fclose($in);
+        fclose($out);
+        $zip->addFile($copy, $name);
+
+        return true;
     }
 
     /**

@@ -38,6 +38,13 @@ class UpdateMember
                 throw ValidationException::withMessages(['role' => __('companies.errors.role_not_allowed')]);
             }
 
+            // Nor may someone hand out a permission they don't have.
+            foreach ($customRole->id === $member->custom_role_id ? [] : $customRole->permissionList() as $permission) {
+                if (! $actor->can($permission)) {
+                    throw ValidationException::withMessages(['role' => __('companies.errors.role_beyond_yours')]);
+                }
+            }
+
             $data['role'] = CompanyRole::Member;
         }
 

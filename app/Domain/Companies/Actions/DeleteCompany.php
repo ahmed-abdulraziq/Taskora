@@ -10,6 +10,7 @@ use App\Domain\Companies\Models\Company;
 use App\Domain\Companies\Models\Membership;
 use App\Domain\Companies\Notifications\CompanyDeletionScheduled;
 use App\Domain\Companies\Support\CurrentCompany;
+use App\Domain\Erp\Support\FinancialRecords;
 use App\Models\User;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Collection;
@@ -23,7 +24,7 @@ use Illuminate\Support\Facades\Log;
  */
 class DeleteCompany
 {
-    public function __construct(private CurrentCompany $current) {}
+    public function __construct(private CurrentCompany $current, private FinancialRecords $records) {}
 
     public static function graceDays(): int
     {
@@ -35,6 +36,12 @@ class DeleteCompany
      */
     public function handle(Company $company, User $by, bool $withAccount = false): CarbonInterface
     {
+        // An account being deleted takes its own company with it, documents
+        // and all; a company deleted on its own is exported first.
+        if (! $withAccount) {
+            $this->records->assertCompanyDeletable($company);
+        }
+
         $purgeAt = now()->addDays(self::graceDays());
 
         $this->current->runAs($company, fn () => AuditLog::record($by, 'company.deleted', null, ['purge_at' => $purgeAt->toIso8601String()]));
