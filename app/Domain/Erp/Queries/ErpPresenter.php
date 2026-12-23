@@ -212,6 +212,7 @@ class ErpPresenter
             'legal' => (object) ($settings->legal ?? []),
             'leads_see_profit' => $settings->leads_see_profit,
             'uses_stock' => $settings->uses_stock,
+            'remind_clients' => $settings->remind_clients,
             'locked_until' => $settings->locked_until?->toDateString(),
         ];
     }

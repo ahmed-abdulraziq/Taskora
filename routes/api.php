@@ -225,6 +225,9 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
                 Route::delete('cost-rates/{costRate}', [ErpController::class, 'destroyCostRate'])->name('cost-rates.destroy');
                 Route::get('clients', [ErpController::class, 'clients'])->name('clients.index');
                 Route::put('clients/{client}', [ErpController::class, 'updateClient'])->name('clients.update');
+                Route::get('clients/{client}/account', [ErpController::class, 'clientAccount'])->name('clients.account');
+                Route::post('clients/{client}/remind', [ErpController::class, 'remindClient'])->middleware('throttle:60,60')->name('clients.remind');
+                Route::get('journal', [ErpController::class, 'journal'])->name('journal');
                 // Purchasing and stock, when the company sells products.
                 Route::middleware(EnsureStockEnabled::class)->group(function () {
                     Route::get('stock', [ErpStockController::class, 'stock'])->name('stock.index');

@@ -3,16 +3,20 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Clients\Models\Client;
+use App\Domain\Companies\Enums\CompanyPermission;
 use App\Domain\Companies\Support\CurrentCompany;
 use App\Domain\Erp\Actions\ManageCatalog;
 use App\Domain\Erp\Actions\ManageErp;
 use App\Domain\Erp\Actions\ManageRates;
+use App\Domain\Erp\Actions\RemindClients;
 use App\Domain\Erp\Actions\UpdateClientDetails;
 use App\Domain\Erp\Models\BillRate;
 use App\Domain\Erp\Models\CatalogItem;
 use App\Domain\Erp\Models\CostRate;
+use App\Domain\Erp\Queries\ClientAccount;
 use App\Domain\Erp\Queries\ErpOverview;
 use App\Domain\Erp\Queries\ErpPresenter;
+use App\Domain\Erp\Queries\Journal;
 use App\Domain\Erp\Queries\ProfitReport;
 use App\Domain\Erp\Queries\RateList;
 use App\Domain\Erp\Support\Erp;
@@ -159,6 +163,46 @@ class ErpController extends Controller
         Gate::authorize('erpSales', $this->current->get());
 
         return response()->json(['data' => $this->present->client($update->handle($client, $request->validate(ErpRules::client())))]);
+    }
+
+    public function clientAccount(Request $request, Client $client, ClientAccount $account, CompanyCalendar $calendar, Erp $erp): JsonResponse
+    {
+        Gate::authorize('erpSales', $this->current->get());
+        $data = $request->validate(ErpRules::period());
+        $from = $data['from'] ?? $calendar->today()->startOfYear()->toDateString();
+        $to = $data['to'] ?? $calendar->today()->toDateString();
+
+        return response()->json(['data' => ['from' => $from, 'to' => $to, 'currency' => $erp->settings()->currency, ...$account->for($client, $from, $to)]]);
+    }
+
+    public function remindClient(Request $request, Client $client, RemindClients $remind): Response
+    {
+        $company = $this->current->get();
+        abort_if($company === null, 404);
+        Gate::authorize('erpSales', $company);
+        $remind->now($company, $client, $request->user());
+
+        return response()->noContent();
+    }
+
+    /**
+     * Double entries for the accountant. An amount above zero is a debit,
+     * below it a credit. Salaries and advances are left out for anyone
+     * without erp.payroll.
+     */
+    public function journal(Request $request, Journal $journal, CompanyCalendar $calendar, Erp $erp): JsonResponse
+    {
+        Gate::authorize('erpFinance', $this->current->get());
+        $data = $request->validate(ErpRules::period());
+        $from = $data['from'] ?? $calendar->today()->startOfMonth()->toDateString();
+        $to = $data['to'] ?? $calendar->today()->toDateString();
+        $people = $erp->can(CompanyPermission::ErpPayroll);
+        $entries = $journal->entries($from, $to, $people);
+
+        return response()->json(['data' => [
+            'from' => $from, 'to' => $to, 'currency' => $erp->settings()->currency, 'with_salaries' => $people,
+            'accounts' => $journal->totals($entries), 'entries' => $entries,
+        ]]);
     }
 
     public function profit(Request $request, Erp $erp, ProfitReport $profit, CompanyCalendar $calendar): JsonResponse

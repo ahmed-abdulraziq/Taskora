@@ -2,6 +2,7 @@ import {
     BadgePercent,
     Banknote,
     BookOpen,
+    BookText,
     Boxes,
     Briefcase,
     Building2,
@@ -59,6 +60,7 @@ import { index as erpAttendance } from '@/routes/erp/attendance';
 import { index as erpClients } from '@/routes/erp/clients';
 import { index as erpContracts } from '@/routes/erp/contracts';
 import { index as erpExpenses } from '@/routes/erp/expenses';
+import { index as erpJournal } from '@/routes/erp/journal';
 import { index as erpItems } from '@/routes/erp/items';
 import { index as erpLeave } from '@/routes/erp/leave';
 import { index as erpPayroll } from '@/routes/erp/payroll';
@@ -293,6 +295,12 @@ export function erpNavItems(company: CurrentCompany | null): NavItem[] {
             href: erpProfit(),
             icon: BadgePercent,
             show: company.erp.profit,
+        },
+        {
+            title: 'nav.erpJournal',
+            href: erpJournal(),
+            icon: BookText,
+            show: can('erp.finance'),
         },
         {
             title: 'nav.erpClients',

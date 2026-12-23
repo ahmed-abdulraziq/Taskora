@@ -40,6 +40,7 @@ export type ErpSettings = {
     legal: LegalDetails;
     leads_see_profit: boolean;
     uses_stock: boolean;
+    remind_clients: boolean;
     locked_until: string | null;
 };
 

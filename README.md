@@ -547,6 +547,16 @@ it and keeps its data. The code is in `app/Domain/Erp`.
   is never on two statements. The rate is the project's, else the
   client's, else the person's, else the general one. Payments are only
   recorded: no money moves.
+- **Client accounts** run what a client was billed and paid over a
+  period, with a PDF to send, and split what they owe by how late it is.
+  A reminder goes by hand, or on its own once ERP settings turn it on: 3,
+  14 and 30 days after the due date, at most one email a week
+  (`erp:remind-clients`, daily).
+- **The journal** gives the accountant the period as double entries, with
+  a CSV and their own account numbers. It's worked out from the records,
+  not stored, so close the period before handing it over. It isn't a full
+  set of books. Salaries and advances are in it only for someone with
+  `erp.payroll`.
 - **Issued is final.** An issued document has a number with no gaps and
   can't be edited or deleted, only cancelled with a reason. Projects,
   tasks, clients and weeks with billed hours can't be deleted or

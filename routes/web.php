@@ -34,6 +34,7 @@ use App\Http\Controllers\Erp\DocumentController;
 use App\Http\Controllers\Erp\ErpClientController;
 use App\Http\Controllers\Erp\ErpController;
 use App\Http\Controllers\Erp\ExpenseController;
+use App\Http\Controllers\Erp\JournalController;
 use App\Http\Controllers\Erp\LeaveController;
 use App\Http\Controllers\Erp\PayrollController;
 use App\Http\Controllers\Erp\ProfitController;
@@ -294,6 +295,12 @@ Route::prefix('{company}')
 
             Route::get('clients', [ErpClientController::class, 'index'])->name('clients.index');
             Route::put('clients/{client}', [ErpClientController::class, 'update'])->name('clients.update');
+            Route::get('clients/{client}', [ErpClientController::class, 'show'])->whereNumber('client')->name('clients.show');
+            Route::get('clients/{client}/pdf', [ErpClientController::class, 'pdf'])->name('clients.pdf');
+            Route::post('clients/{client}/remind', [ErpClientController::class, 'remind'])->middleware('throttle:60,60')->name('clients.remind');
+
+            Route::get('journal', [JournalController::class, 'index'])->name('journal.index');
+            Route::get('journal/export', [JournalController::class, 'export'])->name('journal.export');
 
             Route::get('quotes', [DocumentController::class, 'quotes'])->name('quotes.index');
             Route::get('statements', [DocumentController::class, 'statements'])->name('statements.index');
