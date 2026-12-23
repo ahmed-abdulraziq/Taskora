@@ -24,7 +24,12 @@ export type Company = {
 
 export type AppInfo = {
     name: string;
-    sign_in: { google: boolean; microsoft: boolean };
+    /** browser: the providers on the server's own sign-in page. */
+    sign_in: {
+        google: boolean;
+        microsoft: boolean;
+        browser: ('google' | 'microsoft')[];
+    };
     push: boolean;
     live: { key: string; host: string; port: number; scheme: string } | null;
     links: {

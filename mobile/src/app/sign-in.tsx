@@ -1,4 +1,4 @@
-import { Languages, Server } from 'lucide-react-native';
+import { Globe, Languages, Server } from 'lucide-react-native';
 import { openBrowserAsync } from 'expo-web-browser';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -18,7 +18,7 @@ type Step = 'password' | 'code' | 'recovery';
 export default function SignIn() {
     const { t } = useTranslation();
     const { locale, setLocale } = useLocale();
-    const { server, signIn } = useSession();
+    const { server, signIn, signInWithBrowser } = useSession();
     const { data: info } = useAppInfo();
     const errorText = useErrorText();
     const [step, setStep] = useState<Step>('password');
@@ -27,6 +27,7 @@ export default function SignIn() {
     const [password, setPassword] = useState('');
     const [code, setCode] = useState('');
     const [busy, setBusy] = useState(false);
+    const [browsing, setBrowsing] = useState(false);
     const [error, setError] = useState<unknown>(null);
     const problem = error instanceof ApiError ? error : null;
 
@@ -62,6 +63,30 @@ export default function SignIn() {
             }
         }
     };
+
+    const browse = async () => {
+        setBrowsing(true);
+        setError(null);
+
+        try {
+            await signInWithBrowser();
+        } catch (reason) {
+            setError(reason);
+        }
+
+        setBrowsing(false);
+    };
+
+    // Passkeys work there too, so the button is there with no provider.
+    const providers = info?.sign_in.browser ?? [];
+    const browserLabel =
+        providers.length === 2
+            ? t('mobile.signIn.both')
+            : providers[0] === 'google'
+              ? t('mobile.signIn.google')
+              : providers[0] === 'microsoft'
+                ? t('mobile.signIn.microsoft')
+                : t('mobile.signIn.browser');
 
     const fieldError =
         problem?.field('email') ??
@@ -195,31 +220,42 @@ export default function SignIn() {
                                 />
                             ) : (
                                 info && (
-                                    <View
-                                        style={{
-                                            flexDirection: 'row',
-                                            justifyContent: 'space-between',
-                                        }}
-                                    >
+                                    <>
                                         <Button
-                                            kind="ghost"
-                                            label={t('auth.login.forgot')}
-                                            onPress={() =>
-                                                void openBrowserAsync(
-                                                    info.links.forgot_password,
-                                                )
-                                            }
+                                            kind="outline"
+                                            icon={Globe}
+                                            label={browserLabel}
+                                            busy={browsing}
+                                            disabled={busy}
+                                            onPress={() => void browse()}
                                         />
-                                        <Button
-                                            kind="ghost"
-                                            label={t('common.signUp')}
-                                            onPress={() =>
-                                                void openBrowserAsync(
-                                                    info.links.register,
-                                                )
-                                            }
-                                        />
-                                    </View>
+                                        <View
+                                            style={{
+                                                flexDirection: 'row',
+                                                justifyContent: 'space-between',
+                                            }}
+                                        >
+                                            <Button
+                                                kind="ghost"
+                                                label={t('auth.login.forgot')}
+                                                onPress={() =>
+                                                    void openBrowserAsync(
+                                                        info.links
+                                                            .forgot_password,
+                                                    )
+                                                }
+                                            />
+                                            <Button
+                                                kind="ghost"
+                                                label={t('common.signUp')}
+                                                onPress={() =>
+                                                    void openBrowserAsync(
+                                                        info.links.register,
+                                                    )
+                                                }
+                                            />
+                                        </View>
+                                    </>
                                 )
                             )}
                         </View>

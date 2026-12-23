@@ -11,13 +11,18 @@
         "hint": "Where your company’s Taskora is.",
         "failed": "There’s no Taskora at this address. Check it and your connection."
     },
-    "tabs": { "today": "Today", "tasks": "Tasks" },
+    "tabs": {
+        "today": "Today",
+        "tasks": "Tasks"
+    },
     "photos": {
         "camera": "Take a photo",
         "library": "Choose photos",
         "noCamera": "Taskora can’t use the camera. Allow it from the phone’s settings."
     },
-    "push": { "channel": "Tasks and meetings" },
+    "push": {
+        "channel": "Tasks and meetings"
+    },
     "retry": "Try again",
     "more": "Show more",
     "noDate": "No date",
@@ -39,5 +44,11 @@
     "terms": "Terms of use",
     "confirmLogOut": "Log out of Taskora on this phone?",
     "noCompany": "Create a company or accept an invitation on the web, then come back here.",
-    "openWeb": "Open Taskora on the web"
+    "openWeb": "Open Taskora on the web",
+    "signIn": {
+        "both": "Continue with Google or Microsoft",
+        "google": "Continue with Google",
+        "microsoft": "Continue with Microsoft",
+        "browser": "Log in with the browser"
+    }
 }

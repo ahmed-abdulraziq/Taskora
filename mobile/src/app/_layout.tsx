@@ -196,6 +196,10 @@ function Navigation() {
                         options={{ headerShown: false }}
                     />
                 </Stack.Protected>
+                <Stack.Screen
+                    name="signed-in"
+                    options={{ headerShown: false, animation: 'none' }}
+                />
                 <Stack.Protected guard={status === 'out'}>
                     <Stack.Screen
                         name="sign-in"

@@ -9,6 +9,7 @@ import {
 import { Platform } from 'react-native';
 import { api, ApiError, connection } from '@/api/client';
 import type { AppInfo, Company, User } from '@/api/types';
+import { askBrowser } from './browser-sign-in';
 import { useLocale } from './locale';
 import { forgetPush } from './push';
 import { persister, queryClient } from './query';
@@ -33,6 +34,8 @@ type SessionState = {
     company: Company | null;
     setServer: (server: string) => Promise<AppInfo>;
     signIn: (credentials: Credentials) => Promise<void>;
+    /** Google, Microsoft or a passkey, on the server's own page. */
+    signInWithBrowser: () => Promise<void>;
     signOut: () => Promise<void>;
     /** Drop the session without telling the server (it already knows). */
     leave: () => Promise<void>;
@@ -73,6 +76,18 @@ export function SessionProvider({ children }: PropsWithChildren) {
         setAccount(next);
         setStatus('in');
         queryClient.setQueryData(ACCOUNT, next);
+    };
+
+    const arrive = async (path: string, proof: Record<string, string>) => {
+        const answer = await api<{ token: string; user: User }>(path, {
+            method: 'POST',
+            body: { ...proof, device_name: deviceName() },
+        });
+        connection.token = answer.token;
+        connection.company = null;
+        await tokenStore.set(answer.token);
+        setLocale(answer.user.locale);
+        enter(await loadAccount(), null);
     };
 
     const leave = async () => {
@@ -154,22 +169,13 @@ export function SessionProvider({ children }: PropsWithChildren) {
 
                     return info.data;
                 },
-                signIn: async (credentials) => {
-                    const answer = await api<{ token: string; user: User }>(
-                        'auth/token',
-                        {
-                            method: 'POST',
-                            body: {
-                                ...credentials,
-                                device_name: deviceName(),
-                            },
-                        },
-                    );
-                    connection.token = answer.token;
-                    connection.company = null;
-                    await tokenStore.set(answer.token);
-                    setLocale(answer.user.locale);
-                    enter(await loadAccount(), null);
+                signIn: (credentials) => arrive('auth/token', credentials),
+                signInWithBrowser: async () => {
+                    const answer = await askBrowser(server);
+
+                    if (answer) {
+                        await arrive('auth/browser', answer);
+                    }
                 },
                 signOut: async () => {
                     await forgetPush();
