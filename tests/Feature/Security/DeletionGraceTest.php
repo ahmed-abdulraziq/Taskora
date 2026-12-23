@@ -154,7 +154,8 @@ it('sends people a copy of their own data, as JSON and CSV', function () {
         ->and($zip['companies.csv'])->toContain('شركة النيل')
         ->and($zip['time_entries.csv'])->toStartWith("\u{FEFF}company,project,task,task_title,date,minutes")
         ->and(json_decode($zip['time_entries.json'], true)[0])->toMatchArray(['task' => 'WEB-'.$task->number, 'minutes' => 45])
-        ->and($zip['tasks.csv'])->toContain('Ship the export');
+        ->and($zip['tasks.csv'])->toContain('Ship the export')
+        ->and(json_decode($zip['tasks.json'], true)[0])->toMatchArray(['task' => 'WEB-'.$task->number, 'created_by_me' => 1, 'assigned_to_me' => 0]);
 
     $this->travel(49)->hours();
     $this->actingAs($user)->get($link)->assertForbidden();

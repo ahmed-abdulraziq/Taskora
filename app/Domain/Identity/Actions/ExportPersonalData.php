@@ -23,6 +23,12 @@ use ZipArchive;
  */
 class ExportPersonalData
 {
+    /** Whose data this is. */
+    private int $userId = 0;
+
+    /** @var array<int, int> the tasks assigned to them, by id */
+    private array $assigned = [];
+
     public function __construct(private FileStorage $storage) {}
 
     /**
@@ -30,6 +36,8 @@ class ExportPersonalData
      */
     public function handle(User $user): string
     {
+        $this->userId = $user->id;
+        $this->assigned = DB::table('task_user')->where('user_id', $user->id)->pluck('task_id')->map(fn ($id) => (int) $id)->flip()->all();
         $zipPath = storage_path('app/private/personal-export-'.Str::uuid().'.zip');
         Disk::ensureDirectoryExists(dirname($zipPath));
         $zip = new ZipArchive;
@@ -43,7 +51,7 @@ class ExportPersonalData
             $zip->addFromString('profile.json', $this->json($this->profile($user)));
 
             foreach ($this->datasets($user) as $name => $query) {
-                $rows = $query->get()->map(fn (stdClass $row) => $this->row((array) $row))->all();
+                $rows = array_values($query->get()->map(fn (stdClass $row) => $this->row((array) $row))->all());
                 $zip->addFromString($name.'.json', $this->json($rows));
                 $zip->addFromString($name.'.csv', $this->csv($rows));
             }
@@ -138,8 +146,7 @@ class ExportPersonalData
                 ->select([
                     'companies.name as company', 'projects.name as project', 'projects.key as task_key', 'tasks.number as task_number', 'tasks.title',
                     'task_statuses.name as status', 'tasks.priority', 'tasks.due_on', 'tasks.completed_at', 'tasks.created_at',
-                    DB::raw('case when tasks.created_by = '.(int) $user->id.' then 1 else 0 end as created_by_me'),
-                    DB::raw('case when exists (select 1 from task_user where task_user.task_id = tasks.id and task_user.user_id = '.(int) $user->id.') then 1 else 0 end as assigned_to_me'),
+                    'tasks.created_by as created_by_me', 'tasks.id as assigned_to_me',
                 ]),
 
             'comments' => $taskRef(DB::table('comments as x'))
@@ -155,7 +162,7 @@ class ExportPersonalData
                 ->orderBy('meetings.starts_at')
                 ->select([
                     'companies.name as company', 'meetings.title', 'meetings.starts_at', 'meetings.ends_at', 'meetings.status',
-                    DB::raw('case when meetings.organizer_id = '.(int) $user->id.' then 1 else 0 end as organizer'), 'a.response', 'a.attended',
+                    'meetings.organizer_id as organizer', 'a.response', 'a.attended',
                 ]),
 
             'messages' => DB::table('messages as x')
@@ -181,25 +188,24 @@ class ExportPersonalData
     }
 
     /**
-     * Joins a task's project key and number into its reference, WEB-12.
+     * Joins a task's project key and number into its reference (WEB-12),
+     * and turns the person's ids into yes or no (1 or 0).
      *
      * @param  array<string, mixed>  $row
      * @return array<string, mixed>
      */
     private function row(array $row): array
     {
-        if (! array_key_exists('task_key', $row)) {
-            return $row;
-        }
-
         $out = [];
 
         foreach ($row as $column => $value) {
-            if ($column === 'task_key') {
-                $out['task'] = $value !== null && $row['task_number'] !== null ? $value.'-'.$row['task_number'] : null;
-            } elseif ($column !== 'task_number') {
-                $out[$column] = $value;
-            }
+            $out += match ($column) {
+                'task_key' => ['task' => $value !== null && $row['task_number'] !== null ? $value.'-'.$row['task_number'] : null],
+                'task_number' => [],
+                'created_by_me', 'organizer' => [$column => (int) $value === $this->userId ? 1 : 0],
+                'assigned_to_me' => [$column => isset($this->assigned[(int) $value]) ? 1 : 0],
+                default => [$column => $value],
+            };
         }
 
         return $out;
