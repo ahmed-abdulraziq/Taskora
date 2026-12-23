@@ -82,12 +82,6 @@ it('goes back to nothing but the app', function (array $change) {
     'a list' => [['state' => ['a']]],
 ]);
 
-it('takes Expo Go’s address only while developing', function () {
-    expect(AppSignIn::allows('exp://192.168.1.5:8081/--/signed-in'))->toBeTrue();
-    app()->detectEnvironment(fn () => 'production');
-    expect(AppSignIn::allows('exp://192.168.1.5:8081/--/signed-in'))->toBeFalse();
-});
-
 it('lets the person come back as someone else', function () {
     $this->actingAs($this->user)->post(route('app-sign-in.change'), $this->ask)->assertRedirect(route('app-sign-in.show', $this->ask));
     $this->assertGuest();

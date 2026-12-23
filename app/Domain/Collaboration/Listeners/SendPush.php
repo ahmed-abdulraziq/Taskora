@@ -3,8 +3,7 @@
 namespace App\Domain\Collaboration\Listeners;
 
 use App\Domain\Collaboration\Events\PushReady;
-use App\Domain\Collaboration\Jobs\CheckPushReceipts;
-use App\Domain\Collaboration\Support\ExpoPush;
+use App\Domain\Collaboration\Support\FirebasePush;
 use App\Domain\Collaboration\Support\PushMessage;
 use App\Domain\Identity\Models\PushDevice;
 use App\Models\User;
@@ -13,8 +12,7 @@ use Illuminate\Contracts\Queue\ShouldQueueAfterCommit;
 /**
  * Delivers a notification to the person's phones (T-705), in their
  * language, from the queue. A phone that no longer has the app is
- * forgotten: at once when the push service says so, otherwise when its
- * receipt is read a while later.
+ * forgotten.
  */
 class SendPush implements ShouldQueueAfterCommit
 {
@@ -23,7 +21,7 @@ class SendPush implements ShouldQueueAfterCommit
     /** @var list<int> */
     public array $backoff = [30, 120];
 
-    public function __construct(private ExpoPush $expo) {}
+    public function __construct(private FirebasePush $firebase) {}
 
     public function handle(PushReady $event): void
     {
@@ -38,21 +36,11 @@ class SendPush implements ShouldQueueAfterCommit
         }
 
         $message = PushMessage::for($event->notifiable, $event->type, $event->data);
-        $tickets = $this->expo->send(array_values($devices->map(fn (PushDevice $d) => ['to' => $d->token, ...$message])->all()));
-        $receipts = [];
 
-        foreach ($devices->values() as $i => $device) {
-            $ticket = $tickets[$i] ?? [];
-
-            if (ExpoPush::isGone($ticket)) {
+        foreach ($devices as $device) {
+            if (! $this->firebase->send($device->token, $message)) {
                 $device->delete();
-            } elseif (is_string($ticket['id'] ?? null)) {
-                $receipts[$ticket['id']] = $device->token;
             }
-        }
-
-        if ($receipts !== []) {
-            CheckPushReceipts::dispatch($receipts)->delay(now()->addMinutes(CheckPushReceipts::AFTER_MINUTES));
         }
     }
 }

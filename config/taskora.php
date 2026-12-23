@@ -210,13 +210,14 @@ return [
         'timeout' => 10,
     ],
 
-    // T-705: pushes to the mobile app go through Expo's push service, which
-    // hands them to Google (FCM) and Apple (APNs). The access token is only
-    // needed when "enhanced push security" is on in the Expo account.
+    // T-705: pushes to the mobile app go through Firebase Cloud Messaging,
+    // which hands the iPhones' on to Apple. The credentials are the path of
+    // the Firebase project's service account key file.
     'push' => [
         'enabled' => (bool) env('TASKORA_PUSH', false),
-        'url' => 'https://exp.host/--/api/v2/push',
-        'access_token' => env('EXPO_ACCESS_TOKEN'),
+        'credentials' => env('FIREBASE_CREDENTIALS'),
+        'url' => 'https://fcm.googleapis.com',
+        'sign_in_url' => 'https://oauth2.googleapis.com/token',
         'timeout' => 10,
     ],
 

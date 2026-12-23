@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
-use App\Domain\Collaboration\Support\ExpoPush;
+use App\Domain\Collaboration\Support\FirebasePush;
 use App\Domain\Identity\Actions\DeleteAccount;
 use App\Domain\Identity\Actions\RegisterPushDevice;
 use App\Domain\Identity\Models\PushDevice;
@@ -45,13 +45,14 @@ class MeController extends Controller
 
     /**
      * Where to push this phone's notifications (T-705). Send it after each
-     * sign-in and whenever the phone gets a new push token.
+     * sign-in and whenever it changes: `token` is the app's Firebase
+     * installation id.
      */
     public function savePushDevice(Request $request, RegisterPushDevice $register): Response
     {
         /** @var array{token: string, platform: string} $data */
         $data = $request->validate([
-            'token' => ['required', 'string', 'max:200', 'regex:'.ExpoPush::TOKEN],
+            'token' => ['required', 'string', 'max:200', 'regex:'.FirebasePush::TOKEN],
             'platform' => ['required', Rule::in(['android', 'ios'])],
         ]);
 

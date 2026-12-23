@@ -17,16 +17,14 @@ use Illuminate\Support\Str;
  */
 final class AppSignIn
 {
-    /** Where the app waits for the answer (its scheme is in app.config.ts). */
+    /** Where the app waits for the answer (its scheme is in AndroidManifest.xml). */
     public const REDIRECT = 'taskora://signed-in';
 
     private const SECONDS = 120;
 
     public static function allows(string $redirect): bool
     {
-        return $redirect === self::REDIRECT
-            // Expo Go, while developing, has an address of its own.
-            || (app()->environment('local', 'testing') && str_starts_with($redirect, 'exp://'));
+        return $redirect === self::REDIRECT;
     }
 
     public static function code(User $user, string $via, string $challenge): string

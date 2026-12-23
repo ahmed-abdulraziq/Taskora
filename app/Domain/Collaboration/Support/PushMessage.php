@@ -17,7 +17,7 @@ class PushMessage
 
     /**
      * @param  array<string, mixed>  $data
-     * @return array<string, mixed>
+     * @return array<string, mixed> without the phone it is for
      */
     public static function for(User $user, string $type, array $data): array
     {
@@ -36,16 +36,21 @@ class PushMessage
             default => [$company->name ?? config('app.name'), NotificationText::line($type, $data, $locale)],
         };
 
+        // Firebase only carries text in the data.
+        $target = array_map(strval(...), array_filter([
+            'type' => $type,
+            'company' => $company?->slug,
+            ...array_intersect_key($data, array_flip(self::TARGET)),
+        ], fn ($value) => $value !== null));
+
         return [
-            'title' => $title,
-            'body' => $body,
-            'sound' => 'default',
-            'channelId' => $type === 'chat.message' ? 'chat' : 'default',
-            'data' => [
-                'type' => $type,
-                'company' => $company?->slug,
-                ...array_intersect_key($data, array_flip(self::TARGET)),
+            'notification' => ['title' => (string) $title, 'body' => (string) $body],
+            'data' => $target,
+            'android' => [
+                'priority' => 'HIGH',
+                'notification' => ['channel_id' => $type === 'chat.message' ? 'chat' : 'default', 'sound' => 'default'],
             ],
+            'apns' => ['payload' => ['aps' => ['sound' => 'default']]],
         ];
     }
 }

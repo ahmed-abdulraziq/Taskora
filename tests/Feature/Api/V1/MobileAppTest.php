@@ -2,13 +2,11 @@
 
 use App\Domain\Chat\Actions\SendMessage;
 use App\Domain\Chat\Actions\StartChat;
-use App\Domain\Collaboration\Jobs\CheckPushReceipts;
 use App\Domain\Companies\Enums\ProjectRole;
 use App\Domain\Identity\Models\PushDevice;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 
@@ -31,13 +29,38 @@ beforeEach(function () {
 /**
  * Signs someone in the way the app does and notes their phone.
  */
-function signInPhone(User $user, string $push = 'ExponentPushToken[abc-123]'): string
+function signInPhone(User $user, string $push = 'phone-abc_123456789012'): string
 {
     $token = $user->createToken('Pixel')->plainTextToken;
     test()->withToken($token)->putJson(route('api.v1.me.push-device.update'), ['token' => $push, 'platform' => 'android'])->assertNoContent();
     app('auth')->forgetGuards();
 
     return $token;
+}
+
+/**
+ * Turns pushes on with a service account of our own, and answers for
+ * Google.
+ *
+ * @param  array<string, array{int, string}>  $failures  what Firebase says for a phone: status and error code
+ */
+function fakeFirebase(array $failures = []): void
+{
+    openssl_pkey_export(openssl_pkey_new(['private_key_bits' => 2048]), $key);
+    $path = tempnam(sys_get_temp_dir(), 'firebase');
+    file_put_contents($path, json_encode(['project_id' => 'taskora-test', 'client_email' => 'push@taskora-test.example', 'private_key' => $key]));
+    config(['taskora.push.enabled' => true, 'taskora.push.credentials' => $path]);
+
+    Http::fake([
+        'oauth2.googleapis.com/token' => Http::response(['access_token' => 'google-says-yes', 'expires_in' => 3599]),
+        'fcm.googleapis.com/*' => function ($request) use ($failures) {
+            [$status, $error] = $failures[$request['message']['fid']] ?? [200, null];
+
+            return $error === null
+                ? Http::response(['name' => 'projects/taskora-test/messages/1'])
+                : Http::response(['error' => ['code' => $status, 'message' => 'No.', 'details' => [['@type' => 'type.googleapis.com/google.firebase.fcm.v1.FcmError', 'errorCode' => $error]]]], $status);
+        },
+    ]);
 }
 
 it('tells the app about the server before sign-in', function () {
@@ -125,56 +148,40 @@ it('keeps one phone per sign-in, and forgets it on sign-out or for the next pers
     signInPhone($this->owner);
     expect(PushDevice::query()->sole()->user_id)->toBe($this->owner->id);
 
-    signInPhone($this->owner, 'ExponentPushToken[tablet]');
+    signInPhone($this->owner, 'tablet-abc_12345678901');
     expect(PushDevice::query()->count())->toBe(2);
 
     $this->owner->tokens()->latest('id')->first()->delete();
-    expect(PushDevice::query()->sole()->token)->toBe('ExponentPushToken[abc-123]');
+    expect(PushDevice::query()->sole()->token)->toBe('phone-abc_123456789012');
 
     $this->withToken($token)->putJson(route('api.v1.me.push-device.update'), ['token' => 'https://elsewhere.test', 'platform' => 'android'])
         ->assertJsonValidationErrors('token');
 });
 
 it('pushes to the person’s phones in their language, and drops a phone without the app', function () {
-    config(['taskora.push.enabled' => true]);
-    Queue::fake([CheckPushReceipts::class]);
-    Http::fake(['exp.host/*' => Http::response(['data' => [
-        ['status' => 'ok', 'id' => 'receipt-1'],
-        ['status' => 'error', 'message' => 'gone', 'details' => ['error' => 'DeviceNotRegistered']],
-    ]])]);
+    fakeFirebase(['old-phone_123456789012' => [404, 'UNREGISTERED'], 'busy-phone_12345678901' => [400, 'INVALID_ARGUMENT']]);
     $this->member->forceFill(['locale' => 'ar'])->save();
+    signInPhone($this->member, 'old-phone_123456789012');
+    signInPhone($this->member, 'busy-phone_12345678901');
     signInPhone($this->member);
-    signInPhone($this->member, 'ExponentPushToken[old-phone]');
 
     Sanctum::actingAs($this->owner);
     $this->patchJson(route('api.v1.tasks.update', $this->task), ['assignee_ids' => [$this->member->id]], $this->headers)->assertOk();
 
-    Http::assertSent(fn ($request) => $request->url() === 'https://exp.host/--/api/v2/push/send'
-        && $request[0]['to'] === 'ExponentPushToken[abc-123]'
-        && $request[0]['title'] === $this->company->name
-        && str_contains($request[0]['body'], 'أسند')
-        && $request[0]['data'] === ['type' => 'task.assigned', 'company' => $this->company->slug, 'task_id' => $this->task->id, 'project_key' => 'VTX', 'number' => $this->task->number]);
+    Http::assertSent(fn ($request) => $request->url() === 'https://fcm.googleapis.com/v1/projects/taskora-test/messages:send'
+        && $request->hasHeader('Authorization', 'Bearer google-says-yes')
+        && $request['message']['fid'] === 'phone-abc_123456789012'
+        && $request['message']['notification']['title'] === $this->company->name
+        && str_contains($request['message']['notification']['body'], 'أسند')
+        && $request['message']['data'] === ['type' => 'task.assigned', 'company' => $this->company->slug, 'task_id' => (string) $this->task->id, 'project_key' => 'VTX', 'number' => (string) $this->task->number]);
 
-    expect(PushDevice::query()->pluck('token')->all())->toBe(['ExponentPushToken[abc-123]']);
-    Queue::assertPushed(CheckPushReceipts::class, fn ($job) => $job->receipts === ['receipt-1' => 'ExponentPushToken[abc-123]']);
-});
-
-it('forgets a phone when its receipt says the app is gone', function () {
-    signInPhone($this->member);
-    signInPhone($this->member, 'ExponentPushToken[kept]');
-    Http::fake(['exp.host/*' => Http::response(['data' => [
-        'a' => ['status' => 'error', 'details' => ['error' => 'DeviceNotRegistered']],
-        'b' => ['status' => 'ok'],
-    ]])]);
-
-    CheckPushReceipts::dispatchSync(['a' => 'ExponentPushToken[abc-123]', 'b' => 'ExponentPushToken[kept]']);
-
-    expect(PushDevice::query()->pluck('token')->all())->toBe(['ExponentPushToken[kept]']);
+    // One sign-in to Google serves them all.
+    Http::assertSentCount(4);
+    expect(PushDevice::query()->orderBy('id')->pluck('token')->all())->toBe(['busy-phone_12345678901', 'phone-abc_123456789012']);
 });
 
 it('pushes chat messages under the sender’s name', function () {
-    config(['taskora.push.enabled' => true]);
-    Http::fake(['exp.host/*' => Http::response(['data' => [['status' => 'ok', 'id' => 'r']]])]);
+    fakeFirebase();
     signInPhone($this->member);
 
     inCompany($this->company, function () {
@@ -182,8 +189,9 @@ it('pushes chat messages under the sender’s name', function () {
         app(SendMessage::class)->handle($chat, $this->owner, ['body' => 'Lunch?']);
     });
 
-    Http::assertSent(fn ($request) => str_ends_with($request->url(), '/send')
-        && $request[0]['title'] === $this->owner->name && $request[0]['body'] === 'Lunch?' && $request[0]['channelId'] === 'chat');
+    Http::assertSent(fn ($request) => str_ends_with($request->url(), ':send')
+        && $request['message']['notification'] === ['title' => $this->owner->name, 'body' => 'Lunch?']
+        && $request['message']['android']['notification']['channel_id'] === 'chat');
 });
 
 it('sends nothing while pushes are off', function () {
