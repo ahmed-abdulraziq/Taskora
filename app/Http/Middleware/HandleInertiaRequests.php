@@ -194,7 +194,7 @@ class HandleInertiaRequests extends Middleware
     }
 
     /**
-     * @return array{profit: bool}|null
+     * @return array{profit: bool, stock: bool}|null
      */
     private function erp(Request $request, Company $company, Membership $membership): ?array
     {
@@ -208,6 +208,7 @@ class HandleInertiaRequests extends Middleware
             // A project's lead may see profit without erp.finance.
             'profit' => $membership->can(CompanyPermission::ErpFinance)
                 || (app(CurrentCompany::class)->check() && $request->user() && $erp->profitProjectIds($request->user()) !== []),
+            'stock' => $membership->can(CompanyPermission::ErpStock) && $erp->settings($company)->uses_stock,
         ];
     }
 }

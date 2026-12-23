@@ -41,12 +41,18 @@ export default function Profit({ filters, currency, detailed, report }: Props) {
             { preserveState: true, preserveScroll: true, replace: true },
         );
 
+    // Only a company that sells products has any.
+    const goods = Number(totals.goods ?? 0) !== 0;
+
     const columns = [
         { label: t('erp.profit.revenue'), numeric: true },
         ...(detailed
             ? [
                   { label: t('erp.profit.labor'), numeric: true },
                   { label: t('erp.profit.expenses'), numeric: true },
+                  ...(goods
+                      ? [{ label: t('erp.profit.goods'), numeric: true }]
+                      : []),
               ]
             : [{ label: t('erp.profit.cost'), numeric: true }]),
         { label: t('erp.profit.profit'), numeric: true },
@@ -190,6 +196,7 @@ export default function Profit({ filters, currency, detailed, report }: Props) {
                                             <>
                                                 {amount(totals.labor)}
                                                 {amount(totals.expenses)}
+                                                {goods && amount(totals.goods)}
                                             </>
                                         ) : (
                                             amount(totals.cost)
@@ -236,6 +243,7 @@ export default function Profit({ filters, currency, detailed, report }: Props) {
                                             <>
                                                 {amount(row.labor)}
                                                 {amount(row.expenses)}
+                                                {goods && amount(row.goods)}
                                             </>
                                         ) : (
                                             amount(row.cost)

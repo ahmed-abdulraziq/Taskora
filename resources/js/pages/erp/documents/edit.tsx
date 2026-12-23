@@ -376,7 +376,15 @@ export default function EditDocument({
                                     </option>
                                     {items.map((item) => (
                                         <option key={item.id} value={item.id}>
-                                            {item.name}
+                                            {settings.uses_stock &&
+                                            item.tracks_stock
+                                                ? t('erp.stock.nameWithLeft', {
+                                                      name: item.name,
+                                                      n: trimNumber(
+                                                          item.on_hand,
+                                                      ),
+                                                  })
+                                                : item.name}
                                         </option>
                                     ))}
                                 </NativeSelect>

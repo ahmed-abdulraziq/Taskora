@@ -39,6 +39,7 @@ export type ErpSettings = {
     terms: string | null;
     legal: LegalDetails;
     leads_see_profit: boolean;
+    uses_stock: boolean;
     locked_until: string | null;
 };
 
@@ -144,6 +145,112 @@ export type CatalogItem = {
     tax_rate: Amount | null;
     description: string | null;
     archived: boolean;
+    /** Whether its quantity is kept. */
+    tracks_stock: boolean;
+    on_hand: Amount;
+    low_at: Amount | null;
+};
+
+export type StockItem = {
+    id: number;
+    name: string;
+    sku: string | null;
+    unit: string | null;
+    on_hand: Amount;
+    stock_value: Amount;
+    /** The average cost of one; null before any came. */
+    unit_cost: Amount | null;
+    low_at: Amount | null;
+    low: boolean;
+    archived: boolean;
+};
+
+export type StockReason =
+    | 'opening'
+    | 'received'
+    | 'returned'
+    | 'sold'
+    | 'unsold'
+    | 'counted'
+    | 'damaged'
+    | 'used';
+
+export type StockMovement = {
+    id: number;
+    reason: StockReason;
+    day: string;
+    /** Below zero for what left. */
+    quantity: Amount;
+    value: Amount;
+    on_hand: Amount;
+    note: string | null;
+    item: { id: number; name: string; unit: string | null };
+    document: { id: number; number: string | null } | null;
+    purchase: { id: number; number: string | null } | null;
+    project: ErpProjectRef | null;
+    by: string | null;
+};
+
+export type Supplier = {
+    id: number;
+    name: string;
+    contact_name: string | null;
+    email: string | null;
+    phone: string | null;
+    tax_number: string | null;
+    address: string | null;
+    note: string | null;
+    archived: boolean;
+};
+
+export type PurchaseStatus = 'draft' | 'ordered' | 'received' | 'cancelled';
+
+export type PurchaseRow = {
+    id: number;
+    number: string | null;
+    status: PurchaseStatus;
+    supplier: { id: number; name: string };
+    supplier_ref: string | null;
+    currency: string;
+    ordered_on: string | null;
+    expected_on: string | null;
+    late: boolean;
+    total: Amount;
+    paid_total: Amount;
+    /** Below zero when the supplier owes some back. */
+    balance: Amount;
+};
+
+export type PurchaseLine = {
+    id: number;
+    item_id: number;
+    description: string;
+    unit: string | null;
+    quantity: Amount;
+    received: Amount;
+    unit_price: Amount;
+    tax_rate: Amount;
+    net: Amount;
+    unit_cost: Amount | null;
+    on_hand: Amount;
+};
+
+export type Purchase = Omit<PurchaseRow, 'supplier'> & {
+    supplier: Supplier;
+    extra_costs: Amount;
+    subtotal: Amount;
+    tax_total: Amount;
+    note: string | null;
+    created_by: string | null;
+    lines: PurchaseLine[];
+    payments: {
+        id: number;
+        amount: Amount;
+        paid_on: string;
+        method: PaymentMethod;
+        reference: string | null;
+    }[];
+    movements: StockMovement[];
 };
 
 export type ErpExpense = {
@@ -611,6 +718,8 @@ export type ProfitReport = {
         seconds: number;
         labor: Amount | null;
         expenses: Amount | null;
+        /** Products sold or used, at what they cost. */
+        goods: Amount | null;
         uncosted_seconds: number | null;
     })[];
     clients: (ErpResult & { client: { id: number; name: string } | null })[];
@@ -618,6 +727,8 @@ export type ProfitReport = {
         seconds: number;
         labor: Amount | null;
         expenses: Amount | null;
+        /** Products sold or used, at what they cost. */
+        goods: Amount | null;
         uncosted_seconds: number | null;
     };
 };

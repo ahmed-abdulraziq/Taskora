@@ -11,6 +11,7 @@ use App\Domain\Erp\Models\ErpSettings;
 use App\Domain\Erp\Notifications\DocumentForClient;
 use App\Domain\Erp\Support\DocumentLinks;
 use App\Domain\Erp\Support\Erp;
+use App\Domain\Erp\Support\StockLedger;
 use App\Domain\TimeTracking\Support\CompanyCalendar;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -26,7 +27,7 @@ use Illuminate\Validation\ValidationException;
  */
 class IssueDocument
 {
-    public function __construct(private Erp $erp, private CompanyCalendar $calendar, private SaveDocument $save) {}
+    public function __construct(private Erp $erp, private CompanyCalendar $calendar, private SaveDocument $save, private StockLedger $stock) {}
 
     /**
      * @param  string|null  $email  also send the client the link here
@@ -94,6 +95,8 @@ class IssueDocument
                 'token' => $token,
                 'token_hash' => hash('sha256', $token),
             ])->save();
+
+            $this->stock->sell($document, $issuedOn->toDateString(), $actor);
 
             AuditLog::record($actor, 'erp.document_issued', $document, [
                 'number' => $document->number, 'client' => $client->name, 'total' => $document->total, 'currency' => $document->currency,

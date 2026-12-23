@@ -25,7 +25,7 @@ use Carbon\CarbonImmutable;
  * The ERP side of a demo company: its registered details, catalogue and
  * rates, quotes in every state, statements made from its own approved
  * hours with what was paid on them, expenses, and its people's leave,
- * attendance, advances and salaries.
+ * attendance, advances and salaries, and the products it buys and sells.
  */
 class DemoErp
 {
@@ -47,6 +47,7 @@ class DemoErp
         private ManageExpense $expenses,
         private DemoPeople $staff,
         private DemoPayroll $salaries,
+        private DemoStock $stock,
     ) {}
 
     /**
@@ -68,6 +69,7 @@ class DemoErp
         $this->spend();
         $this->quotes($clients);
         $this->statements($clients);
+        $this->stock->build($company, $owner, $clients);
         $this->staff->build($company, $owner, $staff);
         $this->salaries->build($company, $owner, $staff);
     }

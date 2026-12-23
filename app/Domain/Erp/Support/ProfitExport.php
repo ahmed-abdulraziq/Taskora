@@ -22,7 +22,7 @@ class ProfitExport
         }
 
         $detailed = $report['totals']['labor'] !== null;
-        $columns = ['client', 'project', 'revenue', ...($detailed ? ['hours', 'labor', 'expenses'] : []), 'cost', 'profit', 'margin', 'unbilled', 'currency'];
+        $columns = ['client', 'project', 'revenue', ...($detailed ? ['hours', 'labor', 'expenses', 'goods'] : []), 'cost', 'profit', 'margin', 'unbilled', 'currency'];
         fwrite($out, "\xEF\xBB\xBF");
         fputcsv($out, array_map(fn (string $column) => __('erp.profit_columns.'.$column), $columns), escape: '');
 

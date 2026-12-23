@@ -38,11 +38,10 @@ import {
     ReasonDialog,
 } from '@/components/erp/dialogs';
 import { Paper } from '@/components/erp/paper';
+import { PaymentDialog } from '@/components/erp/payment-dialog';
 import InputError from '@/components/input-error';
-import { NativeSelect } from '@/components/native-select';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { isoDay } from '@/lib/erp';
 import {
     copy,
     destroy,
@@ -57,17 +56,9 @@ import {
     destroy as destroyPayment,
     store as storePayment,
 } from '@/routes/erp/documents/payments';
-import type { ErpDocument, PaymentMethod } from '@/types';
+import type { ErpDocument } from '@/types';
 
 type OpenDialog = 'issue' | 'send' | 'void' | 'payment' | null;
-
-const METHODS: PaymentMethod[] = [
-    'transfer',
-    'cash',
-    'card',
-    'cheque',
-    'other',
-];
 
 /** A quote or a statement, what happened to it, and what can happen next. */
 export default function ShowDocument({ document }: { document: ErpDocument }) {
@@ -358,7 +349,13 @@ export default function ShowDocument({ document }: { document: ErpDocument }) {
                 />
             )}
             {dialog === 'payment' && (
-                <PaymentDialog document={document} onClose={close} />
+                <PaymentDialog
+                    url={storePayment.url({ document: document.id })}
+                    amount={document.balance}
+                    currency={document.currency}
+                    help={t('erp.payments.help')}
+                    onClose={close}
+                />
             )}
             <ReasonDialog
                 url={voidDocument.url({ document: id })}
@@ -439,114 +436,6 @@ function SendDialog({
                     onChange={(e) => form.setData('email', e.target.value)}
                 />
             </Field>
-        </FormDialog>
-    );
-}
-
-function PaymentDialog({
-    document,
-    onClose,
-}: {
-    document: ErpDocument;
-    onClose: () => void;
-}) {
-    const { t } = useTranslation();
-    const form = useForm<{
-        amount: string;
-        paid_on: string;
-        method: PaymentMethod;
-        reference: string;
-    }>({
-        amount: document.balance,
-        paid_on: isoDay(),
-        method: 'transfer',
-        reference: '',
-    });
-
-    return (
-        <FormDialog
-            open
-            onClose={onClose}
-            title={t('erp.payments.record')}
-            description={t('erp.payments.help')}
-            processing={form.processing}
-            onSubmit={() =>
-                form.post(storePayment.url({ document: document.id }), {
-                    ...KEEP,
-                    onSuccess: onClose,
-                })
-            }
-        >
-            <div className="grid grid-cols-2 gap-4">
-                <Field
-                    id="pay-amount"
-                    label={t('erp.expenses.amountIn', {
-                        currency: document.currency,
-                    })}
-                    error={form.errors.amount}
-                >
-                    <Input
-                        id="pay-amount"
-                        inputMode="decimal"
-                        dir="ltr"
-                        required
-                        value={form.data.amount}
-                        onChange={(e) => form.setData('amount', e.target.value)}
-                    />
-                </Field>
-                <Field
-                    id="pay-day"
-                    label={t('erp.payments.paidOn')}
-                    error={form.errors.paid_on}
-                >
-                    <Input
-                        id="pay-day"
-                        type="date"
-                        required
-                        value={form.data.paid_on}
-                        onChange={(e) =>
-                            form.setData('paid_on', e.target.value)
-                        }
-                    />
-                </Field>
-                <Field
-                    id="pay-method"
-                    label={t('erp.payments.method')}
-                    error={form.errors.method}
-                >
-                    <NativeSelect
-                        id="pay-method"
-                        value={form.data.method}
-                        onChange={(e) =>
-                            form.setData(
-                                'method',
-                                e.target.value as PaymentMethod,
-                            )
-                        }
-                    >
-                        {METHODS.map((method) => (
-                            <option key={method} value={method}>
-                                {t(`erp.payments.methods.${method}`)}
-                            </option>
-                        ))}
-                    </NativeSelect>
-                </Field>
-                <Field
-                    id="pay-reference"
-                    label={t('erp.payments.reference')}
-                    error={form.errors.reference}
-                >
-                    <Input
-                        id="pay-reference"
-                        dir="auto"
-                        maxLength={120}
-                        value={form.data.reference}
-                        onChange={(e) =>
-                            form.setData('reference', e.target.value)
-                        }
-                    />
-                </Field>
-            </div>
         </FormDialog>
     );
 }

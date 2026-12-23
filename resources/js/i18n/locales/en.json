@@ -92,7 +92,10 @@
         "erpSettings": "ERP settings",
         "erpPayslips": "My salary",
         "erpPayroll": "Payroll",
-        "erpContracts": "Contracts"
+        "erpContracts": "Contracts",
+        "erpStock": "Stock",
+        "erpPurchases": "Purchases",
+        "erpSuppliers": "Suppliers"
     },
     "welcome": {
         "title": "Welcome",
@@ -1952,7 +1955,8 @@
         "erp_expenses": "Approve the company’s expenses",
         "erp_finance": "See costs and profit, and close periods",
         "erp_people": "Run people’s leave, attendance and advances",
-        "erp_payroll": "Run contracts and payroll, and see people’s salaries"
+        "erp_payroll": "Run contracts and payroll, and see people’s salaries",
+        "erp_stock": "Run suppliers, purchases and stock"
     },
     "rolesPage": {
         "title": "Roles and permissions",
@@ -2471,7 +2475,10 @@
             "lockedUntil": "Closed up to",
             "lockedUntilHelp": "Nothing dated on or before this day can be added or changed.",
             "turnOff": "Turn off the ERP",
-            "confirmOff": "Turn off the ERP? Its data is kept and comes back when you turn it on."
+            "confirmOff": "Turn off the ERP? Its data is kept and comes back when you turn it on.",
+            "products": "Products and stock",
+            "usesStock": "We sell products and keep their stock",
+            "usesStockHelp": "Adds suppliers, purchases and stock. Issuing a statement of dues takes its products out of stock. Leave it off if you only sell services."
         },
         "items": {
             "description": "What the company sells and for how much, to pick from in quotes and statements.",
@@ -2497,7 +2504,11 @@
             "priceIn": "Price ({{currency}})",
             "unit": "Unit",
             "unitHint": "hour, piece…",
-            "details": "Description"
+            "details": "Description",
+            "tracksStock": "Keep its stock",
+            "tracksStockHelp": "Its quantity goes down when it’s sold. Write what you have now in a stock count.",
+            "lowAt": "Running low at",
+            "lowAtHelp": "Leave it empty for no warning."
         },
         "rates": {
             "description": "What an hour is charged at on a statement of dues.",
@@ -2595,7 +2606,7 @@
             }
         },
         "profit": {
-            "description": "Statements issued, before tax, less the cost of hours and approved expenses.",
+            "description": "Statements issued, before tax, less the cost of hours, approved expenses and products sold.",
             "from": "From",
             "to": "To",
             "export": "Export CSV",
@@ -2615,7 +2626,8 @@
             "noProject": "No project",
             "noClient": "No client",
             "emptyTitle": "No numbers in this period",
-            "emptyText": "Projects with hours, expenses or statements show here."
+            "emptyText": "Projects with hours, expenses or statements show here.",
+            "goods": "Products"
         },
         "shared": {
             "title": "Your answer",
@@ -3211,6 +3223,122 @@
             "confirmReopen": "The settlement goes back to a draft, and the advances back to what they were. Continue?",
             "confirmDelete": "Delete this settlement’s draft?",
             "payHelp": "Record it here once it’s paid. It can’t change after that."
+        },
+        "stock": {
+            "description": "What you have, at its average cost.",
+            "movements": "Stock movements",
+            "movementsHelp": "Everything that came in or left. A mistake is put right with a count, so nothing here is deleted.",
+            "count": "Stock count",
+            "countHelp": "Write what you counted. Leave a product empty if you didn’t count it. The first count is what you start with.",
+            "countedOf": "Counted of {{name}}",
+            "costOf": "Cost of one {{name}}",
+            "costIn": "Cost of one ({{currency}})",
+            "takeOut": "Take out",
+            "takeOutHelp": "For what was damaged, or used in your own work or on a project. It counts as a cost. What you sell leaves on its own with the statement of dues.",
+            "untracked": "Products whose stock isn’t kept yet: {{n}}.",
+            "openItems": "Open services and products",
+            "emptyTitle": "No products in stock yet",
+            "emptyText": "Turn on “Keep its stock” for a product, then write what you have in a stock count.",
+            "value": "Stock value",
+            "low": "Products running low",
+            "lowCount": "Running low: {{n}}",
+            "isLow": "Running low",
+            "orderThem": "Order them",
+            "search": "Search products…",
+            "onHand": "In stock",
+            "unitCost": "Average cost",
+            "worth": "Value",
+            "after": "Left after",
+            "day": "Day",
+            "reason": "Reason",
+            "nameWithLeft": "{{name}} ({{n}} in stock)",
+            "leftOf": "{{n}} in stock",
+            "allItems": "All products",
+            "allReasons": "All reasons",
+            "noMovements": "Nothing has moved yet",
+            "reasons": {
+                "opening": "Opening stock",
+                "received": "Received",
+                "returned": "Sent back",
+                "sold": "Sold",
+                "unsold": "Sale cancelled",
+                "counted": "Count",
+                "damaged": "Damaged",
+                "used": "Used"
+            }
+        },
+        "suppliers": {
+            "description": "Who you buy from, and what you owe each.",
+            "add": "Add a supplier",
+            "edit": "Edit supplier",
+            "formHelp": "These print on the purchase order.",
+            "name": "Supplier",
+            "contact_name": "Contact person",
+            "phone": "Phone",
+            "email": "Email",
+            "tax_number": "Tax number",
+            "address": "Address",
+            "note": "Note",
+            "total": "Bought",
+            "owed": "Still to pay",
+            "emptyTitle": "No suppliers yet",
+            "emptyText": "Add who you buy from to write a purchase.",
+            "confirmDelete": "Delete {{name}}?"
+        },
+        "purchases": {
+            "description": "What you order from suppliers, up to receiving and paying for it.",
+            "new": "New purchase",
+            "edit": "Edit purchase",
+            "editHelp": "Only products whose stock you keep. Record anything else you buy as an expense.",
+            "search": "Search number or supplier…",
+            "supplier": "Supplier",
+            "allSuppliers": "All suppliers",
+            "supplierRef": "Supplier’s invoice number",
+            "orderedOn": "Order date",
+            "orderedOnHint": "Empty: the day you order it.",
+            "expectedOn": "Expected on",
+            "orderedAt": "Ordered {{date}}",
+            "expectedAt": "Expected {{date}}",
+            "late": "Late",
+            "emptyTitle": "No purchases yet",
+            "emptyText": "Write what you’re ordering, then receive it into stock when it comes.",
+            "noSupplier": "Add a supplier first",
+            "noItems": "No product’s stock is kept yet",
+            "noLines": "No products yet. Add the first one.",
+            "products": "Products",
+            "addProduct": "Add a product…",
+            "extra": "Shipping and other costs",
+            "extraHint": "What the supplier charges with it, tax included. It’s shared over the products’ cost.",
+            "noteHint": "The supplier doesn’t see it.",
+            "totals": "Summary",
+            "statuses": {
+                "draft": "Draft",
+                "ordered": "Ordered",
+                "received": "Received",
+                "cancelled": "Cancelled"
+            },
+            "coming": "Purchases on the way: {{n}}",
+            "draftOf": "Purchase draft {{n}}",
+            "order": "Order",
+            "confirmOrder": "Confirm this order? It gets a number, and its prices are fixed.",
+            "receive": "Receive",
+            "receiveHelp": "Write what came. The rest stays to come.",
+            "sendBack": "Send back",
+            "sendBackHelp": "It leaves stock, and you no longer owe for it.",
+            "upToCome": "Still to come: {{n}}",
+            "upToBack": "Received: {{n}}",
+            "receivedQty": "Received",
+            "landed": "Cost of one",
+            "owedBack": "The supplier owes you",
+            "payHelp": "Money you paid the supplier.",
+            "close": "The rest won’t come",
+            "confirmClose": "Close it at what came? The rest is taken off what you owe.",
+            "reopen": "Back to draft",
+            "cancel": "Cancel purchase",
+            "confirmCancel": "Cancel this purchase? Its number stays used.",
+            "confirmDelete": "Delete this draft?",
+            "titleOf": "Purchase {{number}}",
+            "toPay": "Left to pay"
         }
     }
 }

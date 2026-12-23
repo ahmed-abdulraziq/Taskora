@@ -53,4 +53,7 @@ enum CompanyPermission: string
     case ErpPeople = 'erp.people';
     // Contracts, payroll and what everyone is paid.
     case ErpPayroll = 'erp.payroll';
+    // Suppliers, purchases and what's in stock, for a company that sells
+    // products.
+    case ErpStock = 'erp.stock';
 }
