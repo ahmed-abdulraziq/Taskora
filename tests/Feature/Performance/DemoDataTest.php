@@ -51,7 +51,7 @@ it('fills in every part of the app', function () {
     $company = Company::query()->where('slug', 'nile-digital')->firstOrFail();
     $count = fn (string $table) => DB::table($table)->where('company_id', $company->id)->count();
 
-    foreach (['clients', 'sprints', 'sprint_snapshots', 'milestones', 'comments', 'company_roles', 'audit_logs', 'invitations', 'meeting_agenda_items', 'meeting_action_items', 'access_grants', 'timesheets', 'erp_leave_requests', 'erp_leave_days', 'erp_attendance', 'erp_advances', 'erp_advance_repayments', 'erp_contracts', 'erp_employee_files', 'erp_payrolls', 'erp_payslips', 'erp_payslip_lines'] as $table) {
+    foreach (['clients', 'sprints', 'sprint_snapshots', 'milestones', 'comments', 'company_roles', 'audit_logs', 'invitations', 'meeting_agenda_items', 'meeting_action_items', 'access_grants', 'timesheets', 'erp_leave_requests', 'erp_leave_days', 'erp_attendance', 'erp_advances', 'erp_advance_repayments', 'erp_contracts', 'erp_employee_files', 'erp_payrolls', 'erp_payslips', 'erp_payslip_lines', 'erp_settlements'] as $table) {
         expect($count($table))->toBeGreaterThan(0, $table);
     }
 

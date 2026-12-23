@@ -31,6 +31,7 @@ class PeoplePresenter
             'id' => $type->id,
             'name' => $type->name,
             'paid' => $type->paid,
+            'pay_steps' => $type->pay_steps ?? [],
             'yearly_days' => $type->yearly_days === null ? null : (float) $type->yearly_days,
             'counts_weekends' => $type->counts_weekends,
             'parent_id' => $type->parent_id,
@@ -100,7 +101,7 @@ class PeoplePresenter
                 'method' => $r->method->value,
                 'note' => $r->note,
                 // Taken by a payroll, which gives it back when it's reopened.
-                'by_payroll' => $r->payslip_id !== null,
+                'by_payroll' => ($r->payslip_id ?? $r->settlement_id) !== null,
             ])->all(),
             'can' => [
                 'review' => $runs && $status === AdvanceStatus::Submitted,

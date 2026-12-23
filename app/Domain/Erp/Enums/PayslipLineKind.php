@@ -12,9 +12,11 @@ enum PayslipLineKind: string
     case Housing = 'housing';
     case Transport = 'transport';
     case Other = 'other';
+    case Overtime = 'overtime';
     case Addition = 'addition';
     case Absence = 'absence';
     case UnpaidLeave = 'unpaid_leave';
+    case SickLeave = 'sick_leave';
     case Insurance = 'insurance';
     case Tax = 'tax';
     case Levy = 'levy';
@@ -28,7 +30,7 @@ enum PayslipLineKind: string
     public function side(): string
     {
         return match ($this) {
-            self::Basic, self::Housing, self::Transport, self::Other, self::Addition => 'earning',
+            self::Basic, self::Housing, self::Transport, self::Other, self::Overtime, self::Addition => 'earning',
             // On top of the pay: the company's, and not off the person's.
             self::EmployerInsurance => 'employer',
             default => 'deduction',

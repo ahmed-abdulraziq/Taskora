@@ -52,6 +52,7 @@ class PayrollDefaults
         }
 
         DB::table('erp_settings')->where('company_id', $companyId)->whereNull('payroll_country')->update(['payroll_country' => $country]);
+        DB::table('erp_settings')->where('company_id', $companyId)->whereNull('pay_rules')->update(['pay_rules' => json_encode(PayRules::defaults($country))]);
     }
 
     /**

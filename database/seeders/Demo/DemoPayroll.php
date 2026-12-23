@@ -7,6 +7,8 @@ use App\Domain\Companies\Models\Membership;
 use App\Domain\Erp\Actions\ManageContract;
 use App\Domain\Erp\Actions\ManagePayroll;
 use App\Domain\Erp\Actions\ManagePayrollRates;
+use App\Domain\Erp\Actions\ManageSettlement;
+use App\Domain\Erp\Models\Contract;
 use App\Domain\Erp\Models\Payslip;
 use App\Domain\TimeTracking\Support\CompanyCalendar;
 use App\Models\User;
@@ -14,13 +16,14 @@ use App\Models\User;
 /**
  * The salaries of a demo company: contracts with what makes each need
  * someone (one that runs out, a trial, an ID, no bank account, no contract
- * at all), last month paid, and this month as a draft.
+ * at all), last month paid, this month as a draft with overtime, and the
+ * settlement of whoever's term is ending.
  */
 class DemoPayroll
 {
     private bool $arabic;
 
-    public function __construct(private ManageContract $contracts, private ManagePayroll $payroll, private ManagePayrollRates $rates, private CompanyCalendar $calendar) {}
+    public function __construct(private ManageContract $contracts, private ManagePayroll $payroll, private ManagePayrollRates $rates, private ManageSettlement $settlements, private CompanyCalendar $calendar) {}
 
     /**
      * Runs inside the company, after its attendance, leave and advances.
@@ -37,6 +40,7 @@ class DemoPayroll
 
         // Its currency and registered details are Saudi, wherever it is.
         $this->rates->settings($company, $owner, ['country' => 'SA', 'day_basis' => '30', 'deducts_absence' => true]);
+        $this->rates->wagesFile($company, $owner, ['bank' => 'RJHI', 'account' => $this->iban(900), 'establishment' => '100200300', 'labor_id' => '7-1000200']);
 
         foreach ($staff as $i => $person) {
             $member = $members[$person->id] ?? null;
@@ -86,6 +90,17 @@ class DemoPayroll
 
         if ($slip) {
             $this->payroll->addLine($company, $slip, $owner, ['kind' => 'addition', 'label' => $this->arabic ? 'مكافأة تسليم المشروع' : 'Project delivery bonus', 'amount' => '750']);
+            $this->payroll->setOvertime($company, $slip, $owner, ['day' => '6', 'rest' => '4']);
+        }
+
+        $ending = Contract::query()->where('kind', 'fixed')->whereNotNull('ends_on')->orderBy('id')->first();
+
+        if ($ending) {
+            $start = $this->settlements->suggest($ending);
+            $this->settlements->create($company, $ending, $owner, [
+                'reason' => 'ended', 'service_from' => $ending->starts_on->subYears(6)->toDateString(), 'excluded_days' => 0, 'leave_days' => $start['leave_days'],
+                'lines' => [['kind' => 'addition', 'label' => $this->arabic ? 'تذكرة سفر' : 'Ticket home', 'amount' => '1200']],
+            ]);
         }
     }
 

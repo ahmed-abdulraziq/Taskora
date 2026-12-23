@@ -1,5 +1,12 @@
-import { Head, router, useForm } from '@inertiajs/react';
-import { ChevronDown, Download, Plus, RefreshCw, Trash2 } from 'lucide-react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
+import {
+    ChevronDown,
+    Download,
+    Landmark,
+    Plus,
+    RefreshCw,
+    Trash2,
+} from 'lucide-react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -12,6 +19,7 @@ import {
     useErpFormat,
 } from '@/components/erp/bits';
 import { ACT, confirmDelete, FormDialog, KEEP } from '@/components/erp/dialogs';
+import { PayoutDialog } from '@/components/erp/payout';
 import {
     PayrollPill,
     PayslipDetails,
@@ -20,6 +28,14 @@ import {
 import { PersonName } from '@/components/erp/people';
 import { NativeSelect } from '@/components/native-select';
 import { Button } from '@/components/ui/button';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { isoDay, trimNumber } from '@/lib/erp';
 import { cn } from '@/lib/utils';
@@ -32,31 +48,48 @@ import {
     pay,
     refresh,
     reopen,
+    settings as payrollSettings,
+    wages as wagesFile,
 } from '@/routes/erp/payroll';
 import { update as setAdvance } from '@/routes/erp/payslips/advance';
 import {
     destroy as removeLine,
     store as addLine,
 } from '@/routes/erp/payslips/lines';
-import type { Payroll, PayrollSettings, Payslip } from '@/types';
+import { update as setOvertime } from '@/routes/erp/payslips/overtime';
+import type {
+    OvertimeKind,
+    Payroll,
+    PayrollSettings,
+    Payslip,
+    WagesCheck,
+} from '@/types';
 
 type Props = {
     payroll: Payroll;
     payslips: Payslip[];
     settings: PayrollSettings;
+    /** Null where the month has no wages file. */
+    wages: WagesCheck | null;
 };
-const PAY_METHODS = ['transfer', 'cash', 'cheque', 'other'] as const;
+const OVERTIME = ['day', 'night', 'rest'] as const;
 const MANUAL_KINDS = ['addition', 'deduction'] as const;
 
-type Asking = { slip: Payslip; what: 'line' | 'advance' };
+type Asking = { slip: Payslip; what: 'line' | 'advance' | 'overtime' };
 
 /** One month's salaries, person by person, up to paying them. */
-export default function PayrollShow({ payroll, payslips, settings }: Props) {
+export default function PayrollShow({
+    payroll,
+    payslips,
+    settings,
+    wages,
+}: Props) {
     const { t } = useTranslation();
     const { date, month } = useErpFormat();
     const [open, setOpen] = useState<number | null>(null);
     const [asking, setAsking] = useState<Asking | null>(null);
     const [paying, setPaying] = useState(false);
+    const [filing, setFiling] = useState(false);
     const [busy, setBusy] = useState(false);
     const params = { payroll: payroll.id };
     const title = t('erp.payroll.title', { month: month(payroll.month) });
@@ -114,6 +147,15 @@ export default function PayrollShow({ payroll, payslips, settings }: Props) {
                                 {t('erp.payroll.export')}
                             </a>
                         </Button>
+                        {wages && (
+                            <Button
+                                variant="outline"
+                                onClick={() => setFiling(true)}
+                            >
+                                <Landmark />
+                                {t('erp.payroll.wages.open')}
+                            </Button>
+                        )}
                         {draft && (
                             <>
                                 <Button
@@ -237,8 +279,28 @@ export default function PayrollShow({ payroll, payslips, settings }: Props) {
                     onClose={() => setAsking(null)}
                 />
             )}
+            {asking?.what === 'overtime' && (
+                <OvertimeDialog
+                    slip={asking.slip}
+                    settings={settings}
+                    onClose={() => setAsking(null)}
+                />
+            )}
+            {filing && wages && (
+                <WagesDialog
+                    payroll={payroll}
+                    wages={wages}
+                    onClose={() => setFiling(false)}
+                />
+            )}
             {paying && (
-                <PayDialog payroll={payroll} onClose={() => setPaying(false)} />
+                <PayoutDialog
+                    url={pay.url(params)}
+                    amount={payroll.net}
+                    currency={payroll.currency}
+                    help={t('erp.payroll.payHelp')}
+                    onClose={() => setPaying(false)}
+                />
             )}
         </>
     );
@@ -305,6 +367,20 @@ function Row({
                             {t(`erp.payroll.warnings.${warning}`)}
                         </Pill>
                     ))}
+                    {slip.can.change &&
+                        facts.extra_hours &&
+                        Object.keys(slip.overtime).length === 0 && (
+                            <Pill tone="info">
+                                {t('erp.payroll.extraHours', {
+                                    n: trimNumber(
+                                        (
+                                            facts.extra_hours.day +
+                                            facts.extra_hours.rest
+                                        ).toFixed(1),
+                                    ),
+                                })}
+                            </Pill>
+                        )}
                     {facts.absent_days > 0 && (
                         <Pill tone="neutral">
                             {t('erp.payroll.absent', { n: facts.absent_days })}
@@ -348,6 +424,13 @@ function Row({
                             >
                                 <Plus />
                                 {t('erp.payroll.addLine')}
+                            </Button>
+                            <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => onAsk('overtime')}
+                            >
+                                {t('erp.payroll.overtime')}
                             </Button>
                             {hasAdvance && (
                                 <Button
@@ -448,6 +531,192 @@ function LineDialog({ slip, onClose }: { slip: Payslip; onClose: () => void }) {
     );
 }
 
+/** Extra hours, starting from what the attendance shows. */
+function OvertimeDialog({
+    slip,
+    settings,
+    onClose,
+}: {
+    slip: Payslip;
+    settings: PayrollSettings;
+    onClose: () => void;
+}) {
+    const { t } = useTranslation();
+    const written = Object.keys(slip.overtime).length > 0;
+    const found = slip.facts.extra_hours;
+    const rules = settings.pay_rules.overtime;
+    const start = (kind: OvertimeKind) => {
+        const hours = written
+            ? slip.overtime[kind]
+            : kind !== 'night' && found?.[kind];
+
+        return hours ? trimNumber(String(hours)) : '';
+    };
+    const form = useForm({
+        day: start('day'),
+        night: start('night'),
+        rest: start('rest'),
+    });
+    const errors = form.errors as Partial<Record<string, string>>;
+
+    return (
+        <FormDialog
+            open
+            onClose={onClose}
+            title={t('erp.payroll.overtime')}
+            description={
+                <>
+                    <bdi>{slip.user?.name ?? slip.person_name}</bdi>
+                    {'. '}
+                    {t('erp.payroll.overtimeHelp')}
+                </>
+            }
+            processing={form.processing}
+            onSubmit={() =>
+                form.put(setOvertime.url({ payslip: slip.id }), {
+                    ...KEEP,
+                    onSuccess: onClose,
+                })
+            }
+            error={errors.payroll}
+        >
+            {found && (
+                <p className="rounded-lg bg-muted px-3 py-2 text-sm">
+                    {t('erp.payroll.overtimeFound', {
+                        day: found.day,
+                        rest: found.rest,
+                    })}
+                </p>
+            )}
+            <div className="grid grid-cols-3 gap-4">
+                {OVERTIME.map((kind) => (
+                    <Field
+                        key={kind}
+                        id={`ot-${kind}`}
+                        label={t(`erp.payroll.overtimeKinds.${kind}`)}
+                        error={errors[kind]}
+                        hint={t('erp.payroll.overtimeRate', {
+                            percent: trimNumber(rules[kind]),
+                        })}
+                    >
+                        <Input
+                            id={`ot-${kind}`}
+                            inputMode="decimal"
+                            dir="ltr"
+                            placeholder="0"
+                            value={form.data[kind]}
+                            onChange={(e) => form.setData(kind, e.target.value)}
+                        />
+                    </Field>
+                ))}
+            </div>
+        </FormDialog>
+    );
+}
+
+/** The file Saudi banks take, and who it can't pay yet. */
+function WagesDialog({
+    payroll,
+    wages,
+    onClose,
+}: {
+    payroll: Payroll;
+    wages: WagesCheck;
+    onClose: () => void;
+}) {
+    const { t } = useTranslation();
+    const [day, setDay] = useState(isoDay());
+
+    return (
+        <Dialog open onOpenChange={(next) => !next && onClose()}>
+            <DialogContent className="max-h-[90svh] overflow-y-auto">
+                <DialogHeader>
+                    <DialogTitle>{t('erp.payroll.wages.title')}</DialogTitle>
+                    <DialogDescription>
+                        {t('erp.payroll.wages.help')}
+                    </DialogDescription>
+                </DialogHeader>
+                {!wages.ready ? (
+                    <p className="rounded-lg bg-muted px-3 py-2 text-sm">
+                        {t('erp.payroll.wages.notReady')}{' '}
+                        <Link
+                            href={payrollSettings()}
+                            className="text-primary underline"
+                        >
+                            {t('erp.payroll.openSettings')}
+                        </Link>
+                    </p>
+                ) : (
+                    <Field id="wa-day" label={t('erp.payroll.wages.day')}>
+                        <Input
+                            id="wa-day"
+                            type="date"
+                            required
+                            value={day}
+                            onChange={(e) => setDay(e.target.value)}
+                        />
+                    </Field>
+                )}
+                {wages.left_out.length > 0 && (
+                    <div className="space-y-1.5 text-sm">
+                        <p className="font-medium">
+                            {t('erp.payroll.wages.leftOut')}
+                        </p>
+                        <ul className="space-y-1">
+                            {wages.left_out.map((one, i) => (
+                                <li key={i}>
+                                    <bdi>{one.name}</bdi>
+                                    <span className="text-muted-foreground">
+                                        {': '}
+                                        {one.why
+                                            .map((why) =>
+                                                t(
+                                                    `erp.payroll.wages.why.${why}`,
+                                                ),
+                                            )
+                                            .join(t('erp.comma'))}
+                                    </span>
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+                )}
+                {wages.unknown_bank.length > 0 && (
+                    <p className="text-sm">
+                        {t('erp.payroll.wages.unknownBank')}{' '}
+                        {wages.unknown_bank.map((name, i) => (
+                            <span key={i}>
+                                {i > 0 && t('erp.comma')}
+                                <bdi>{name}</bdi>
+                            </span>
+                        ))}
+                    </p>
+                )}
+                <DialogFooter>
+                    <Button variant="outline" onClick={onClose}>
+                        {t('common.cancel')}
+                    </Button>
+                    {wages.ready && wages.people > 0 && day && (
+                        <Button asChild>
+                            <a
+                                href={wagesFile.url(
+                                    { payroll: payroll.id },
+                                    { query: { day } },
+                                )}
+                            >
+                                <Download />
+                                {t('erp.payroll.wages.download', {
+                                    n: wages.people,
+                                })}
+                            </a>
+                        </Button>
+                    )}
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
 /** Another amount off for advances than the schedule says. */
 function AdvanceDialog({
     slip,
@@ -506,98 +775,6 @@ function AdvanceDialog({
                     {t('erp.payroll.advanceSchedule')}
                 </Button>
             )}
-        </FormDialog>
-    );
-}
-
-function PayDialog({
-    payroll,
-    onClose,
-}: {
-    payroll: Payroll;
-    onClose: () => void;
-}) {
-    const { t } = useTranslation();
-    const form = useForm({
-        paid_on: isoDay(),
-        method: 'transfer',
-        reference: '',
-    });
-    const errors = form.errors as Partial<Record<string, string>>;
-
-    return (
-        <FormDialog
-            open
-            onClose={onClose}
-            title={t('erp.payroll.pay')}
-            description={
-                <>
-                    <Money amount={payroll.net} currency={payroll.currency} />
-                    <span className="mt-1 block">
-                        {t('erp.payroll.payHelp')}
-                    </span>
-                </>
-            }
-            submitLabel={t('erp.payroll.pay')}
-            processing={form.processing}
-            onSubmit={() =>
-                form.post(pay.url({ payroll: payroll.id }), {
-                    ...KEEP,
-                    onSuccess: onClose,
-                })
-            }
-            error={errors.payroll}
-        >
-            <div className="grid grid-cols-2 gap-4">
-                <Field
-                    id="pa-day"
-                    label={t('erp.leave.day')}
-                    error={errors.paid_on}
-                >
-                    <Input
-                        id="pa-day"
-                        type="date"
-                        required
-                        value={form.data.paid_on}
-                        onChange={(e) =>
-                            form.setData('paid_on', e.target.value)
-                        }
-                    />
-                </Field>
-                <Field
-                    id="pa-method"
-                    label={t('erp.advances.method')}
-                    error={errors.method}
-                >
-                    <NativeSelect
-                        id="pa-method"
-                        value={form.data.method}
-                        onChange={(e) => form.setData('method', e.target.value)}
-                    >
-                        {PAY_METHODS.map((one) => (
-                            <option key={one} value={one}>
-                                {t(`erp.payments.methods.${one}`)}
-                            </option>
-                        ))}
-                    </NativeSelect>
-                </Field>
-                <Field
-                    id="pa-ref"
-                    label={t('erp.advances.reference')}
-                    error={errors.reference}
-                    className="col-span-2"
-                >
-                    <Input
-                        id="pa-ref"
-                        dir="auto"
-                        maxLength={120}
-                        value={form.data.reference}
-                        onChange={(e) =>
-                            form.setData('reference', e.target.value)
-                        }
-                    />
-                </Field>
-            </div>
         </FormDialog>
     );
 }

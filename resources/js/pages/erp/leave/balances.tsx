@@ -14,11 +14,13 @@ import {
 } from '@/components/erp/bits';
 import { ACT, confirmDelete, FormDialog, KEEP } from '@/components/erp/dialogs';
 import { PersonName, useDays } from '@/components/erp/people';
+import InputError from '@/components/input-error';
 import { NativeSelect } from '@/components/native-select';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { trimNumber } from '@/lib/erp';
 import { index as erpHome } from '@/routes/erp';
 import {
     balances as balancesPage,
@@ -31,6 +33,8 @@ import type { ErpPerson, LeaveBalance, LeaveType } from '@/types';
 const TICKS = ['paid', 'counts_weekends'] as const;
 
 type Row = { person: ErpPerson; balances: LeaveBalance[] };
+const STEP_PARTS = ['days', 'percent'] as const;
+
 type Props = { year: number; types: LeaveType[]; rows: Row[]; runs: boolean };
 type Editing = { person: ErpPerson; type: LeaveType; balance: LeaveBalance };
 
@@ -186,6 +190,21 @@ export default function Balances({ year, types, rows, runs }: Props) {
                                                                     one.parent_id,
                                                             )?.name,
                                                         }),
+                                                    ...one.pay_steps.map(
+                                                        (step) =>
+                                                            t(
+                                                                'erp.payslips.daysAt',
+                                                                {
+                                                                    days: days(
+                                                                        step.days,
+                                                                    ),
+                                                                    percent:
+                                                                        trimNumber(
+                                                                            step.percent,
+                                                                        ),
+                                                                },
+                                                            ),
+                                                    ),
                                                     one.counts_weekends &&
                                                         t(
                                                             'erp.leave.countsWeekends',
@@ -414,7 +433,19 @@ function TypeDialog({
         paid: type?.paid ?? true,
         counts_weekends: type?.counts_weekends ?? false,
         parent_id: String(type?.parent_id ?? ''),
+        pay_steps: (type?.pay_steps ?? []).map((step) => ({
+            days: String(step.days),
+            percent: trimNumber(step.percent),
+        })),
     });
+    const stepError = Object.entries(form.errors).find(([key]) =>
+        key.startsWith('pay_steps'),
+    )?.[1];
+    const setSteps = (
+        change: (
+            steps: typeof form.data.pay_steps,
+        ) => typeof form.data.pay_steps,
+    ) => form.setData('pay_steps', change(form.data.pay_steps));
     const parents = types.filter(
         (one) => one.parent_id === null && one.id !== type?.id && !one.archived,
     );
@@ -487,6 +518,74 @@ function TypeDialog({
                     </NativeSelect>
                 </Field>
             </div>
+            {form.data.paid && (
+                <fieldset className="grid gap-2">
+                    <legend className="text-sm font-medium">
+                        {t('erp.leave.steps')}
+                    </legend>
+                    <p className="text-xs text-muted-foreground">
+                        {t('erp.leave.stepsHelp')}
+                    </p>
+                    {form.data.pay_steps.map((step, i) => (
+                        <div key={i} className="flex items-center gap-2">
+                            {STEP_PARTS.map((name) => (
+                                <Input
+                                    key={name}
+                                    inputMode="decimal"
+                                    dir="ltr"
+                                    required
+                                    aria-label={t(`erp.leave.step.${name}`)}
+                                    placeholder={t(`erp.leave.step.${name}`)}
+                                    value={step[name]}
+                                    onChange={(e) =>
+                                        setSteps((steps) =>
+                                            steps.map((one, j) =>
+                                                j === i
+                                                    ? {
+                                                          ...one,
+                                                          [name]: e.target
+                                                              .value,
+                                                      }
+                                                    : one,
+                                            ),
+                                        )
+                                    }
+                                />
+                            ))}
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                className="shrink-0"
+                                aria-label={t('erp.payroll.removeRow')}
+                                onClick={() =>
+                                    setSteps((steps) =>
+                                        steps.filter((_, j) => j !== i),
+                                    )
+                                }
+                            >
+                                <Trash2 className="size-4" />
+                            </Button>
+                        </div>
+                    ))}
+                    <InputError message={stepError} />
+                    <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="w-fit"
+                        onClick={() =>
+                            setSteps((steps) => [
+                                ...steps,
+                                { days: '', percent: '' },
+                            ])
+                        }
+                    >
+                        <Plus />
+                        {t('erp.leave.addStep')}
+                    </Button>
+                </fieldset>
+            )}
             {TICKS.map((key) => (
                 <div key={key} className="flex items-center gap-2.5">
                     <Checkbox

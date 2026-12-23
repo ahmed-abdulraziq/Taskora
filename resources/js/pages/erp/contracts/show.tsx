@@ -1,5 +1,12 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { Paperclip, Pencil, Plus, Trash2, Upload } from 'lucide-react';
+import {
+    Handshake,
+    Paperclip,
+    Pencil,
+    Plus,
+    Trash2,
+    Upload,
+} from 'lucide-react';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -14,6 +21,7 @@ import {
 } from '@/components/erp/bits';
 import { ACT, confirmDelete, FormDialog, KEEP } from '@/components/erp/dialogs';
 import { ContractAlerts, ContractPay } from '@/components/erp/payroll';
+import { SettlementDialog } from '@/components/erp/settlement';
 import { NativeSelect } from '@/components/native-select';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -37,11 +45,14 @@ import {
 } from '@/routes/erp/contracts/file';
 import { update as savePerson } from '@/routes/erp/contracts/person';
 import { settings as payrollSettings } from '@/routes/erp/payroll';
+import { show as showSettlement } from '@/routes/erp/settlements';
 import type {
     Contract,
     ContractAlert,
     EmployeeFile,
+    LeavingReason,
     PayrollInsurance,
+    SettlementStart,
 } from '@/types';
 
 type Props = {
@@ -62,6 +73,9 @@ type Props = {
     currency: string;
     country: 'SA' | 'EG' | null;
     insurances: PayrollInsurance[];
+    reasons: LeavingReason[];
+    /** What a settlement starts from, once they left. */
+    settle: (SettlementStart & { contract_id: number }) | null;
     today: string;
 };
 
@@ -83,6 +97,8 @@ export default function ContractPerson(props: Props) {
     );
     const [ending, setEnding] = useState<Contract | null>(null);
     const [editing, setEditing] = useState(false);
+    const [settling, setSettling] = useState(false);
+    const { settle } = props;
 
     return (
         <>
@@ -119,6 +135,23 @@ export default function ContractPerson(props: Props) {
                 {props.alerts.length > 0 && (
                     <div className="flex flex-wrap gap-1.5">
                         <ContractAlerts alerts={props.alerts} />
+                    </div>
+                )}
+                {settle && canChange && (
+                    <div className="flex flex-wrap items-center gap-3 rounded-2xl border bg-card p-4 text-sm">
+                        <div className="me-auto min-w-0 flex-1 basis-60">
+                            <p className="font-medium">
+                                {t('erp.settlement.offer', {
+                                    date: date(settle.left_on),
+                                })}
+                            </p>
+                            <p className="text-muted-foreground">
+                                {t('erp.settlement.offerHelp')}
+                            </p>
+                        </div>
+                        <Button size="sm" onClick={() => setSettling(true)}>
+                            {t('erp.settlement.start')}
+                        </Button>
                     </div>
                 )}
                 {!canChange && (
@@ -202,6 +235,14 @@ export default function ContractPerson(props: Props) {
                     contract={ending}
                     today={props.today}
                     onClose={() => setEnding(null)}
+                />
+            )}
+            {settling && settle && (
+                <SettlementDialog
+                    contractId={settle.contract_id}
+                    start={settle}
+                    reasons={props.reasons}
+                    onClose={() => setSettling(false)}
                 />
             )}
             {editing && (
@@ -312,6 +353,18 @@ function ContractCard({
                 </div>
             )}
             <div className="flex flex-wrap items-center gap-2 border-t pt-3 empty:hidden">
+                {contract.settlement && (
+                    <Button size="sm" variant="outline" asChild>
+                        <Link
+                            href={showSettlement({
+                                settlement: contract.settlement.id,
+                            })}
+                        >
+                            <Handshake />
+                            {t('erp.settlement.title')}
+                        </Link>
+                    </Button>
+                )}
                 {contract.file_name && (
                     <Button size="sm" variant="outline" asChild>
                         <a

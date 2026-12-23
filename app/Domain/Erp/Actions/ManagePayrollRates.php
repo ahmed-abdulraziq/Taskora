@@ -10,6 +10,7 @@ use App\Domain\Erp\Models\PayrollRate;
 use App\Domain\Erp\Support\Erp;
 use App\Domain\Erp\Support\Money;
 use App\Domain\Erp\Support\PayrollDefaults;
+use App\Domain\Erp\Support\PayRules;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -40,7 +41,7 @@ class ManagePayrollRates
             $changed = array_keys($settings->getDirty());
 
             if (in_array('payroll_country', $changed, true)) {
-                $settings->forceFill(['rates_reviewer' => null, 'rates_reviewed_at' => null]);
+                $settings->forceFill(['pay_rules' => PayRules::defaults($settings->payroll_country), 'rates_reviewer' => null, 'rates_reviewed_at' => null]);
             }
 
             $settings->save();
@@ -52,6 +53,69 @@ class ManagePayrollRates
 
             return $settings;
         });
+    }
+
+    /**
+     * How overtime and the end of service are worked out.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public function rules(Company $company, User $actor, array $data): ErpSettings
+    {
+        $service = $data['service'];
+        $this->assertRising($service['bands'] ?? [], 'to', 'service.bands', last: true);
+        $this->assertRising($service['resigned'] ?? [], 'years', 'service.resigned', last: false);
+        $settings = $this->erp->settings($company);
+        $settings->fill(['pay_rules' => [
+            'overtime' => array_map(strval(...), $data['overtime']),
+            'service' => [
+                'award' => (bool) $service['award'],
+                'base' => $service['base'],
+                'bands' => array_map(fn (array $band) => ['to' => isset($band['to']) ? (string) $band['to'] : null, 'months' => (string) $band['months']], array_values($service['bands'] ?? [])),
+                'resigned' => array_map(fn (array $step) => ['years' => (string) $step['years'], 'percent' => (string) $step['percent'], 'over' => (bool) ($step['over'] ?? false)], array_values($service['resigned'] ?? [])),
+                'long_term' => isset($service['long_term']) ? (string) $service['long_term'] : null,
+            ],
+        ]]);
+
+        if ($settings->isDirty()) {
+            $settings->forceFill(['rates_reviewer' => null, 'rates_reviewed_at' => null])->save();
+            AuditLog::record($actor, 'erp.settings_updated', $settings, ['fields' => ['pay_rules']]);
+        }
+
+        return $settings;
+    }
+
+    /**
+     * The company as its bank knows it, for the wages file.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public function wagesFile(Company $company, User $actor, array $data): ErpSettings
+    {
+        $settings = $this->erp->settings($company);
+        $settings->fill(['wages_file' => ['bank' => $data['bank'], 'account' => ManageContract::plainIban($data['account']), 'establishment' => $data['establishment'], 'labor_id' => $data['labor_id']]])->save();
+        AuditLog::record($actor, 'erp.settings_updated', $settings, ['fields' => ['wages_file']]);
+
+        return $settings;
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $rows
+     * @param  bool  $last  the last one, and only it, has no end
+     */
+    private function assertRising(array $rows, string $key, string $field, bool $last): void
+    {
+        $before = '0';
+
+        foreach (array_values($rows) as $i => $row) {
+            $end = $last && $i === count($rows) - 1;
+
+            if ($end !== ! isset($row[$key]) || (isset($row[$key]) && Money::compare($row[$key], $before) <= 0)) {
+                throw ValidationException::withMessages([$field => __('erp.errors.'.($last ? 'tax_bands' : 'steps_order'))]);
+            }
+
+            $before = $row[$key] ?? $before;
+        }
     }
 
     /**

@@ -80,6 +80,12 @@
                                 <span class="muted">({{ __('erp.payslip.days_count', ['n' => $days($facts['absent_days'])]) }})</span>
                             @elseif ($line['kind'] === 'unpaid_leave')
                                 <span class="muted">({{ __('erp.payslip.days_count', ['n' => $days($facts['unpaid_days'])]) }})</span>
+                            @elseif ($line['kind'] === 'sick_leave')
+                                @foreach ($facts['reduced_days'] as $part)
+                                    <span class="muted">({{ __('erp.payslip.days_at', ['n' => $days($part['days']), 'percent' => $part['percent']]) }})</span>
+                                @endforeach
+                            @elseif ($line['kind'] === 'overtime')
+                                <span class="muted">({{ __('erp.payslip.hours_count', ['n' => $days(array_sum((array) $slip['overtime']))]) }})</span>
                             @elseif ($line['kind'] === 'insurance' && $facts['insurance'])
                                 <span class="muted">({{ __('erp.payslip.rate_of', ['rate' => $facts['insurance']['employee'], 'wage' => $money($facts['insurance_wage'])]) }})</span>
                             @endif

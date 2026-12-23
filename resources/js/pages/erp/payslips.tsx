@@ -12,21 +12,28 @@ import {
     Pill,
     useErpFormat,
 } from '@/components/erp/bits';
-import { ContractPay, PayslipDetails } from '@/components/erp/payroll';
+import {
+    ContractPay,
+    PayrollPill,
+    PayslipDetails,
+} from '@/components/erp/payroll';
+import { SettlementSummary } from '@/components/erp/settlement';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { index as erpHome } from '@/routes/erp';
 import { file as contractFile } from '@/routes/erp/contracts';
 import { index as payslipsIndex } from '@/routes/erp/payslips';
-import type { Contract, Paginated, Payslip } from '@/types';
+import type { Contract, Paginated, Payslip, Settlement } from '@/types';
 
 /** A person's own contract and payslips. */
 export default function Payslips({
     contracts,
     payslips,
+    settlements,
 }: {
     contracts: Contract[];
     payslips: Paginated<Payslip>;
+    settlements: Settlement[];
 }) {
     const { t } = useTranslation();
     const { date, month } = useErpFormat();
@@ -81,6 +88,16 @@ export default function Payslips({
                         <ContractPay contract={current} />
                     </Panel>
                 )}
+
+                {settlements.map((settlement) => (
+                    <Panel
+                        key={settlement.id}
+                        title={t('erp.settlement.title')}
+                        action={<PayrollPill status={settlement.status} />}
+                    >
+                        <SettlementSummary settlement={settlement} />
+                    </Panel>
+                ))}
 
                 {payslips.data.length === 0 ? (
                     <Empty

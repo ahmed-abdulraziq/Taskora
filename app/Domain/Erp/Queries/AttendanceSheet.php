@@ -80,6 +80,7 @@ class AttendanceSheet
                         $since === null || $day < $since => 'untracked',
                         default => 'absent',
                     },
+                    'work_day' => $workDay,
                     'late_minutes' => $late,
                     'seconds' => (int) $here->sum(fn (AttendanceEntry $e) => $e->seconds()),
                     'leave' => $away ? ['name' => $types[$away['type_id']] ?? null, 'days' => $away['halves'] / 2] : null,

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Erp;
 
 use App\Domain\Companies\Models\Company;
 use App\Domain\Erp\Actions\ManageContract;
+use App\Domain\Erp\Enums\LeavingReason;
 use App\Domain\Erp\Models\Contract;
 use App\Domain\Erp\Queries\ContractList;
 use App\Domain\Erp\Queries\PayrollPresenter;
@@ -52,6 +53,7 @@ class ContractController extends Controller
             'currency' => $settings->currency,
             'country' => $settings->payroll_country,
             'insurances' => $this->present->insurances($settings),
+            'reasons' => array_map(fn (LeavingReason $reason) => $reason->value, LeavingReason::of($settings->payroll_country)),
             'today' => $this->calendar->today()->toDateString(),
         ]);
     }

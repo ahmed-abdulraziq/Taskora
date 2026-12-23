@@ -13,6 +13,7 @@ use App\Domain\Erp\Models\DocumentLine;
 use App\Domain\Erp\Models\ErpDocument;
 use App\Domain\Erp\Models\Expense;
 use App\Domain\Erp\Models\Payroll;
+use App\Domain\Erp\Models\Settlement;
 use App\Domain\Projects\Models\Project;
 use App\Domain\Tasks\Models\Task;
 use App\Domain\TimeTracking\Models\Timesheet;
@@ -84,7 +85,8 @@ class FinancialRecords
     public function assertCompanyDeletable(Company $company): void
     {
         $has = ErpDocument::withoutGlobalScopes()->where('company_id', $company->id)->where('status', '!=', DocumentStatus::Draft->value)->exists()
-            || Payroll::withoutGlobalScopes()->where('company_id', $company->id)->where('status', '!=', PayrollStatus::Draft->value)->exists();
+            || Payroll::withoutGlobalScopes()->where('company_id', $company->id)->where('status', '!=', PayrollStatus::Draft->value)->exists()
+            || Settlement::withoutGlobalScopes()->where('company_id', $company->id)->where('status', '!=', PayrollStatus::Draft->value)->exists();
 
         if (! $has) {
             return;

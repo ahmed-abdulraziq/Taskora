@@ -2,6 +2,7 @@
 
 namespace App\Domain\Erp\Actions;
 
+use App\Domain\Calendar\Support\WorkHours;
 use App\Domain\Companies\Enums\MemberStatus;
 use App\Domain\Companies\Models\Company;
 use App\Domain\Companies\Models\Membership;
@@ -12,6 +13,7 @@ use App\Domain\Erp\Enums\PayslipLineKind as Kind;
 use App\Domain\Erp\Models\Advance;
 use App\Domain\Erp\Models\Contract;
 use App\Domain\Erp\Models\ErpSettings;
+use App\Domain\Erp\Models\LeaveType;
 use App\Domain\Erp\Models\Payroll;
 use App\Domain\Erp\Models\PayrollRate;
 use App\Domain\Erp\Models\Payslip;
@@ -21,16 +23,18 @@ use App\Domain\Erp\Support\Erp;
 use App\Domain\Erp\Support\LeaveDays;
 use App\Domain\Erp\Support\Money;
 use App\Domain\Erp\Support\PayrollMath;
+use App\Domain\Erp\Support\PayRules;
 use App\Domain\TimeTracking\Support\CompanyCalendar;
 use Brick\Math\BigDecimal;
+use Brick\Math\RoundingMode;
 use Illuminate\Support\Collection;
 
 /**
  * Works a draft payroll out from the month's contracts, attendance, unpaid
  * leave, advances and rates. What was written by hand stays.
  *
- * In order: the contract's parts for the days it covers and what was
- * added; less absence and unpaid leave, insurance, tax on what is left
+ * In order: the contract's parts for the days it covers, overtime and
+ * what was added; less absence and leave that isn't paid in full, insurance, tax on what is left
  * after both, what was taken off by hand, and last the advances, which
  * never take more than there is.
  */
@@ -39,11 +43,15 @@ class BuildPayroll
     /** What an approval waits for. */
     public const BLOCKING = ['no_rate', 'negative'];
 
+    /** Seconds past a day's end that are worth pointing out. */
+    private const EXTRA_FROM = 1800;
+
     public function __construct(
         private Erp $erp,
         private CompanyCalendar $calendar,
         private AttendanceSheet $sheet,
         private LeaveDays $leave,
+        private WorkHours $hours,
     ) {}
 
     /**
@@ -68,6 +76,8 @@ class BuildPayroll
         $members = Membership::query()->where('company_id', $company->id)->whereIn('user_id', $ids)->get()->keyBy('user_id');
         $absent = $this->absences($company, $payroll, $settings, $members);
         $unpaid = $this->unpaidLeave($first, $last, $ids);
+        $sick = $this->reducedLeave($first, $last, $ids);
+        $hours = $this->hours->for($company);
         $rates = $this->rates($last);
         $advances = Advance::query()->whereIn('user_id', $ids)->where('status', AdvanceStatus::Paid)->where('currency', $payroll->currency)
             ->orderBy('paid_on')->orderBy('id')->get()->groupBy('user_id');
@@ -82,6 +92,8 @@ class BuildPayroll
             $this->slip($slip, $payroll, $settings, $own, [
                 'days' => $absent[$userId] ?? null,
                 'unpaid' => $unpaid[$userId] ?? [],
+                'reduced' => $sick[$userId] ?? [],
+                'extra' => $this->extraHours($absent[$userId] ?? [], $hours),
                 'active' => ($members[$userId] ?? null)?->status === MemberStatus::Active,
             ], $rates, $advances->get($userId, new Collection)->values());
         }
@@ -106,7 +118,7 @@ class BuildPayroll
 
     /**
      * @param  Collection<int, Contract>  $contracts
-     * @param  array{days: list<array<string, mixed>>|null, unpaid: array<string, int>, active: bool}  $month
+     * @param  array{days: list<array<string, mixed>>|null, unpaid: array<string, int>, reduced: array<string, list<array{percent: string, halves: int}>>, extra: array{day: float, rest: float}|null, active: bool}  $month
      * @param  array<string, array<string, mixed>>  $rates
      * @param  Collection<int, Advance>  $advances
      */
@@ -133,16 +145,21 @@ class BuildPayroll
         }
 
         $pay = Money::sum(array_column($lines, 'amount'));
-        $added = Money::sum($manual->where('kind', Kind::Addition)->pluck('amount'));
+        $overtime = $slip->overtime ? PayrollMath::overtime($contract, $slip->overtime, PayRules::for($settings)['overtime'], $basis) : '0.00';
+        $lines[] = ['kind' => Kind::Overtime, 'amount' => $overtime];
+        $added = Money::sum([$overtime, ...$manual->where('kind', Kind::Addition)->pluck('amount')]);
 
         // Days away, each at the pay of the contract it falls in.
         [$absentDays, $absence] = $this->away($segments, $this->absentDays($month['days'] ?? []), $basis);
         [$unpaidDays, $unpaid] = $this->away($segments, array_map(fn (int $halves) => $halves / 2, $month['unpaid']), $basis);
         $unpaid = $this->atMost($unpaid, $pay);
-        $absence = $settings->payroll_deducts_absence ? $this->atMost($absence, Money::minus($pay, $unpaid)) : '0.00';
+        [$reducedDays, $reduced] = $this->reduced($segments, $month['reduced'], $basis);
+        $reduced = $this->atMost($reduced, Money::minus($pay, $unpaid));
+        $absence = $settings->payroll_deducts_absence ? $this->atMost($absence, Money::minus($pay, Money::sum([$unpaid, $reduced]))) : '0.00';
         $lines[] = ['kind' => Kind::Absence, 'amount' => $absence];
         $lines[] = ['kind' => Kind::UnpaidLeave, 'amount' => $unpaid];
-        $earned = Money::minus(Money::sum([$pay, $added]), Money::sum([$absence, $unpaid]));
+        $lines[] = ['kind' => Kind::SickLeave, 'amount' => $reduced];
+        $earned = Money::minus(Money::sum([$pay, $added]), Money::sum([$absence, $unpaid, $reduced]));
 
         $insured = null;
         $wage = null;
@@ -207,6 +224,8 @@ class BuildPayroll
                 'days' => array_sum(array_column($segments, 'days')),
                 'absent_days' => $absentDays,
                 'unpaid_days' => $unpaidDays,
+                'reduced_days' => $reducedDays,
+                'extra_hours' => $month['extra'],
                 'late_days' => $days->where('status', 'late')->count(),
                 'late_minutes' => (int) $days->sum('late_minutes'),
                 'insurance' => $insured,
@@ -279,6 +298,35 @@ class BuildPayroll
         }
 
         return [$count, Money::round($worth)];
+    }
+
+    /**
+     * Leave paid below the whole wage: its days by what they pay, and
+     * what that took off.
+     *
+     * @param  list<array{contract: Contract, from: string, to: string, days: int}>  $segments
+     * @param  array<string, list<array{percent: string, halves: int}>>  $days
+     * @return array{list<array{percent: string, days: float}>, numeric-string}
+     */
+    private function reduced(array $segments, array $days, int $basis): array
+    {
+        $count = [];
+        $worth = BigDecimal::zero();
+
+        foreach ($days as $day => $parts) {
+            $segment = $this->segmentOf($segments, $day);
+
+            foreach ($segment ? $parts : [] as $part) {
+                $lost = Money::of(100)->minus(Money::of($part['percent']))->multipliedBy($part['halves'])->dividedBy(200, 8, RoundingMode::HalfUp);
+
+                if ($lost->isPositive()) {
+                    $count[$part['percent']] = ($count[$part['percent']] ?? 0) + $part['halves'] / 2;
+                    $worth = $worth->plus(PayrollMath::share($segment['contract']->gross(), $lost, $basis));
+                }
+            }
+        }
+
+        return [array_map(fn (int|string $percent) => ['percent' => (string) $percent, 'days' => (float) $count[$percent]], array_keys($count)), Money::round($worth)];
     }
 
     /**
@@ -362,6 +410,74 @@ class BuildPayroll
         }
 
         return $found;
+    }
+
+    /**
+     * Approved days of leave whose pay goes down as it goes on. Where each
+     * falls depends on the ones before it, so they're read from the first.
+     *
+     * @param  list<int>  $ids
+     * @return array<int, array<string, list<array{percent: string, halves: int}>>> by user and day
+     */
+    private function reducedLeave(string $from, string $to, array $ids): array
+    {
+        $types = LeaveType::query()->where('paid', true)->whereNotNull('pay_steps')->get()->keyBy('id');
+        $taken = [];
+        $found = [];
+
+        if ($types->isEmpty()) {
+            return [];
+        }
+
+        $rows = $this->leave->between('2000-01-01', $to, $ids)
+            ->where('r.status', LeaveStatus::Approved->value)->whereIn('r.leave_type_id', $types->keys())
+            ->orderBy('d.day')->get(['d.user_id', 'd.day', 'd.halves', 'r.leave_type_id']);
+
+        foreach ($rows as $row) {
+            $day = substr((string) $row->day, 0, 10);
+            $userId = (int) $row->user_id;
+            $typeId = (int) $row->leave_type_id;
+            $taken[$userId][$typeId][$day] = min(2, ($taken[$userId][$typeId][$day] ?? 0) + (int) $row->halves);
+        }
+
+        foreach ($taken as $userId => $byType) {
+            foreach ($byType as $typeId => $halves) {
+                foreach (PayrollMath::leaveSteps($halves, $types[$typeId]->pay_steps ?? []) as $day => $parts) {
+                    if ($day >= $from) {
+                        $found[$userId][$day] = [...($found[$userId][$day] ?? []), ...$parts];
+                    }
+                }
+            }
+        }
+
+        return $found;
+    }
+
+    /**
+     * Hours at work past the working day, and on days off, to help whoever
+     * writes the overtime. They're never paid on their own: staying late
+     * isn't always asked for. Under half an hour a day isn't counted.
+     *
+     * @param  list<array<string, mixed>>  $days  from AttendanceSheet
+     * @param  array{start: string, end: string, break_start: string|null, break_end: string|null}  $hours
+     * @return array{day: float, rest: float}|null
+     */
+    private function extraHours(array $days, array $hours): ?array
+    {
+        $long = strtotime('1970-01-01 '.$hours['end'].' UTC') - strtotime('1970-01-01 '.$hours['start'].' UTC');
+        $extra = ['day' => 0, 'rest' => 0];
+
+        foreach ($days as $day) {
+            $over = $day['work_day'] ? $day['seconds'] - (int) ($long * (1 - ($day['leave']['days'] ?? 0))) : $day['seconds'];
+
+            if ($over >= self::EXTRA_FROM) {
+                $extra[$day['work_day'] ? 'day' : 'rest'] += $over;
+            }
+        }
+
+        $extra = ['day' => round($extra['day'] / 3600, 1), 'rest' => round($extra['rest'] / 3600, 1)];
+
+        return $extra['day'] + $extra['rest'] > 0 ? $extra : null;
     }
 
     /**

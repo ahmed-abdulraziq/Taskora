@@ -4,9 +4,12 @@ namespace App\Http\Requests\Erp;
 
 use App\Domain\Erp\Actions\ManageContract;
 use App\Domain\Erp\Enums\ContractKind;
+use App\Domain\Erp\Enums\LeavingReason;
+use App\Domain\Erp\Enums\OvertimeKind;
 use App\Domain\Erp\Enums\PaymentMethod;
 use App\Domain\Erp\Enums\PayrollScheme;
 use App\Domain\Erp\Support\PrivateUploads;
+use App\Domain\Erp\Support\WagesFile;
 use Closure;
 use Illuminate\Validation\Rule;
 
@@ -115,6 +118,90 @@ class PayrollRules
             'method' => ['required', Rule::enum(PaymentMethod::class)],
             'reference' => ['nullable', 'string', 'max:120'],
         ];
+    }
+
+    /**
+     * Hours of overtime by kind.
+     *
+     * @return array<string, mixed>
+     */
+    public static function overtime(): array
+    {
+        return array_fill_keys(array_column(OvertimeKind::cases(), 'value'), ['nullable', 'numeric', 'decimal:0,2', 'min:0', 'max:744']);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function settlement(): array
+    {
+        return [
+            'reason' => ['required', Rule::enum(LeavingReason::class)],
+            'service_from' => ['required', 'date_format:Y-m-d', 'after:1949-12-31', 'before:2100-01-01'],
+            'excluded_days' => ['nullable', 'integer', 'min:0', 'max:10000'],
+            'leave_days' => ['nullable', 'numeric', 'decimal:0,2', 'min:0', 'max:999'],
+            'lines' => ['nullable', 'array', 'max:20'],
+            'lines.*.kind' => ['required', Rule::in(['addition', 'deduction'])],
+            'lines.*.label' => ['required', 'string', 'max:160'],
+            'lines.*.amount' => ['required', ...self::AMOUNT, 'gt:0'],
+            'note' => ['nullable', 'string', 'max:1000'],
+        ];
+    }
+
+    /**
+     * How overtime and the end of service are worked out.
+     *
+     * @return array<string, mixed>
+     */
+    public static function rules(): array
+    {
+        $percent = ['required', 'numeric', 'decimal:0,2', 'min:0', 'max:1000'];
+        $months = ['numeric', 'decimal:0,2', 'min:0', 'max:12'];
+
+        return [
+            'overtime' => ['required', 'array:hours,base,day,night,rest'],
+            'overtime.hours' => ['required', 'numeric', 'decimal:0,2', 'min:1', 'max:24'],
+            'overtime.base' => ['required', Rule::in(['basic', 'gross'])],
+            'overtime.day' => $percent,
+            'overtime.night' => $percent,
+            'overtime.rest' => $percent,
+            'service' => ['required', 'array'],
+            'service.award' => ['required', 'boolean'],
+            'service.base' => ['required', Rule::in(['basic', 'gross'])],
+            'service.bands' => ['nullable', 'required_if_accepted:service.award', 'array', 'max:10'],
+            'service.bands.*.to' => ['nullable', 'numeric', 'decimal:0,2', 'gt:0', 'max:80'],
+            'service.bands.*.months' => ['required', ...$months],
+            'service.resigned' => ['nullable', 'array', 'max:10'],
+            'service.resigned.*.years' => ['required', 'numeric', 'decimal:0,2', 'gt:0', 'max:80'],
+            'service.resigned.*.percent' => ['required', ...self::PERCENT],
+            'service.resigned.*.over' => ['nullable', 'boolean'],
+            'service.long_term' => ['nullable', ...$months],
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function wagesFile(): array
+    {
+        return [
+            'bank' => ['required', Rule::in(array_values(array_unique(WagesFile::BANKS)))],
+            'account' => ['required', 'string', 'max:50', function (string $attribute, mixed $value, Closure $fail) {
+                if (! is_string($value) || ! ManageContract::isIban($value) || ! str_starts_with(ManageContract::plainIban($value), 'SA')) {
+                    $fail(__('erp.errors.iban'));
+                }
+            }],
+            'establishment' => ['required', 'regex:/^\d{1,10}$/'],
+            'labor_id' => ['required', 'regex:/^\d{2,15}$/'],
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function valueDate(): array
+    {
+        return ['day' => ['required', ...self::DAY]];
     }
 
     /**

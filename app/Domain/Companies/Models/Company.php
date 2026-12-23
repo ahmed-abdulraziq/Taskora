@@ -21,6 +21,7 @@ use App\Domain\Erp\Models\LeaveType;
 use App\Domain\Erp\Models\Payroll;
 use App\Domain\Erp\Models\PayrollRate;
 use App\Domain\Erp\Models\Payslip;
+use App\Domain\Erp\Models\Settlement;
 use App\Domain\Files\Models\AccessGrant;
 use App\Domain\Files\Models\AccessRequest;
 use App\Domain\Files\Models\File;
@@ -309,6 +310,16 @@ class Company extends Model
     public function payslips(): HasMany
     {
         return $this->hasMany(Payslip::class);
+    }
+
+    /**
+     * Named for the {settlement} route parameter (ERP).
+     *
+     * @return HasMany<Settlement, $this>
+     */
+    public function settlements(): HasMany
+    {
+        return $this->hasMany(Settlement::class);
     }
 
     /**

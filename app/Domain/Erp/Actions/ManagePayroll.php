@@ -4,6 +4,7 @@ namespace App\Domain\Erp\Actions;
 
 use App\Domain\Companies\Models\AuditLog;
 use App\Domain\Companies\Models\Company;
+use App\Domain\Erp\Enums\OvertimeKind;
 use App\Domain\Erp\Enums\PayrollStatus;
 use App\Domain\Erp\Enums\PayslipLineKind;
 use App\Domain\Erp\Models\Advance;
@@ -130,6 +131,24 @@ class ManagePayroll
         }
 
         return $this->change($company, $payslip, $actor, fn (Payslip $slip) => $slip->forceFill(['advance_amount' => $amount === null ? null : Money::round($amount)])->save());
+    }
+
+    /**
+     * Extra hours this month, by kind. None at all takes the line away.
+     *
+     * @param  array<string, mixed>  $hours
+     */
+    public function setOvertime(Company $company, Payslip $payslip, User $actor, array $hours): Payslip
+    {
+        $clean = [];
+
+        foreach (OvertimeKind::cases() as $kind) {
+            if (Money::compare($hours[$kind->value] ?? 0, 0) > 0) {
+                $clean[$kind->value] = Money::round($hours[$kind->value]);
+            }
+        }
+
+        return $this->change($company, $payslip, $actor, fn (Payslip $slip) => $slip->forceFill(['overtime' => $clean ?: null])->save());
     }
 
     /**
