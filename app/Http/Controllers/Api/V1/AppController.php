@@ -24,6 +24,12 @@ class AppController extends Controller
             'sign_in' => [
                 'google' => $idTokens->clientIds(SocialProvider::Google) !== [],
                 'microsoft' => $idTokens->clientIds(SocialProvider::Microsoft) !== [],
+                // The providers on the web's sign-in, which the app can
+                // open in the browser (auth/browser).
+                'browser' => collect(SocialProvider::cases())
+                    ->filter(fn (SocialProvider $provider) => $provider->isEnabled())
+                    ->map(fn (SocialProvider $provider) => $provider->value)
+                    ->values()->all(),
             ],
             'push' => (bool) config('taskora.push.enabled'),
             'live' => $live ? [

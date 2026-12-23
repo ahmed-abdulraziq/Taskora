@@ -52,6 +52,11 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
         ->middleware('throttle:api-token')
         ->name('auth.token.store');
 
+    // Back from signing in on the web, with a code (T-702).
+    Route::post('auth/browser', [AuthTokenController::class, 'browser'])
+        ->middleware('throttle:social')
+        ->name('auth.browser');
+
     // The app's own Google or Microsoft sign-in sends its ID token here.
     Route::post('auth/{provider}', [AuthTokenController::class, 'social'])
         ->whereIn('provider', ['google', 'microsoft'])

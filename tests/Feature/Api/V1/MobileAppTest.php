@@ -44,7 +44,7 @@ it('tells the app about the server before sign-in', function () {
     config(['services.google.client_id' => null, 'services.google.mobile_client_ids' => 'app-id', 'services.microsoft.client_id' => null, 'services.microsoft.mobile_client_ids' => null]);
 
     $this->getJson(route('api.v1.app.show'))->assertOk()
-        ->assertJsonPath('data.sign_in', ['google' => true, 'microsoft' => false])
+        ->assertJsonPath('data.sign_in', ['google' => true, 'microsoft' => false, 'browser' => []])
         ->assertJsonPath('data.live', null)
         ->assertJsonPath('data.links.register', route('register'));
 

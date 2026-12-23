@@ -20,7 +20,7 @@ final class SignInMethod
 {
     public const PASSWORD = 'password';
 
-    /** An API token won with a provider's ID token carries "via:google". */
+    /** An API token won by signing in with a provider carries "via:google". */
     public const TOKEN_PREFIX = 'via:';
 
     private const SESSION = 'auth_via';

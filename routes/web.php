@@ -2,6 +2,7 @@
 
 use App\Domain\Companies\Support\CompanySlug;
 use App\Domain\Meetings\Enums\MeetingProvider;
+use App\Http\Controllers\Auth\AppSignInController;
 use App\Http\Controllers\Auth\SocialAuthController;
 use App\Http\Controllers\Calendar\CalendarController;
 use App\Http\Controllers\Chat\ChatController;
@@ -96,6 +97,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', [DashboardController::class, 'redirect'])->name('dashboard');
 
     Route::get('onboarding', [CompanyController::class, 'create'])->name('onboarding');
+
+    // The phone app signs in through the browser (T-702).
+    Route::middleware('throttle:social')->group(function () {
+        Route::get('app/sign-in', [AppSignInController::class, 'show'])->name('app-sign-in.show');
+        Route::post('app/sign-in', [AppSignInController::class, 'store'])->name('app-sign-in.store');
+        Route::post('app/sign-in/change', [AppSignInController::class, 'change'])->name('app-sign-in.change');
+    });
 
     // Companies an Owner deleted and can bring back for 14 days (T-603).
     Route::get('companies/deleted', [DeletedCompanyController::class, 'index'])->name('companies.deleted');
