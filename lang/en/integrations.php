@@ -41,7 +41,7 @@ return [
 
     'reasons' => [
         'teams' => [
-            'credentials' => 'Microsoft didn\'t accept the tenant ID, client ID or client secret. Check them, or make a new secret if it expired.',
+            'credentials' => 'Microsoft didn\'t accept the Directory (tenant) ID, Application (client) ID or client secret. Check them, and that you copied the secret\'s Value rather than its Secret ID, or make a new secret if it expired.',
             'organizer' => 'The organizer account\'s sign-in stopped working. Connect it again.',
             'permission' => 'The app is missing a permission, or admin consent wasn\'t granted. Check the API permissions in Azure.',
             'throttled' => 'Microsoft is busy with too many requests. Try again in a few minutes.',

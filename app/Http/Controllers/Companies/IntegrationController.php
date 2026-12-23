@@ -63,7 +63,7 @@ class IntegrationController extends Controller
             'secret_expires_on' => ['nullable', 'date_format:Y-m-d'],
             'enabled' => ['required', 'boolean'],
             'organizer_email' => ['nullable', 'email:rfc', 'max:255'],
-        ]);
+        ], attributes: (array) __('integrations.fields'));
 
         $connection = $manage->save($company, $request->user(), MeetingProvider::from($provider), $data);
 
