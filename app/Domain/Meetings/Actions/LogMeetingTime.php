@@ -14,7 +14,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * The meeting's length, offered as time to log once it ends (T-312,
- * T-504); for a Teams meeting, the time its attendance report says the
+ * T-504); for a Teams or Meet meeting, the time its attendance report says the
  * person was there.
  * Only for meetings in a project, for people who attended. It is logged
  * only when the person accepts it, on a task of the project they pick,
@@ -44,7 +44,7 @@ class LogMeetingTime
             return null;
         }
 
-        // On Teams, the time the person was actually there.
+        // Online, the time the person was actually there.
         if ($meeting->isOnline()) {
             $seconds = (int) MeetingAttendanceRecord::query()->where('meeting_id', $meeting->id)->where('user_id', $attendee->user_id)->sum('duration_seconds');
 

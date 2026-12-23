@@ -7,9 +7,7 @@ use App\Domain\Meetings\Enums\OnlineOrigin;
 use App\Domain\Meetings\Models\Meeting;
 use App\Domain\Meetings\Models\MeetingAttendee;
 use App\Domain\Meetings\Notifications\MeetingInvitation;
-use App\Domain\Meetings\Providers\OnlineMeeting;
 use App\Domain\Meetings\Providers\ProviderException;
-use App\Domain\Meetings\Providers\Teams\TeamsProvider;
 use App\Domain\Meetings\Support\MeetingConnections;
 use App\Domain\Meetings\Support\MeetingMail;
 use App\Domain\Meetings\Support\OnlineMeetings;
@@ -17,10 +15,10 @@ use App\Models\User;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Links a meeting already made in Teams to a Taskora meeting (T-309):
- * for when the organizer account needs signing in again, or the meeting
- * was made in Teams first. Its attendance is read like any other, when
- * the organizer account can see it.
+ * Links a meeting already made in Teams or Google Meet to a Taskora
+ * meeting (T-309): for when the organizer account needs signing in
+ * again, or the meeting was made there first. Its attendance is read like
+ * any other, when the organizer account can see it.
  */
 class LinkOnlineMeeting
 {
@@ -31,39 +29,68 @@ class LinkOnlineMeeting
     ) {}
 
     /**
-     * The organizer's online meetings on the meeting's day, to pick from.
+     * The services a meeting made elsewhere can be linked from.
      *
-     * @return list<array{join_url: string, title: string|null, starts_at: string|null, ends_at: string|null}>
+     * @return list<MeetingProvider>
      */
-    public function candidates(Meeting $meeting, MeetingProvider $provider = MeetingProvider::Teams): array
+    public function providers(Meeting $meeting): array
     {
         $meeting->loadMissing('company');
-        $connection = $this->connections->find($meeting->company, $provider);
 
-        if (! $connection || ! $this->connections->canLink($meeting->company, $provider)) {
-            return [];
-        }
-
-        $timezone = $meeting->company->timezone ?: config('app.timezone');
-        $day = $meeting->starts_at->setTimezone($timezone);
-
-        try {
-            $found = $this->connections->client($provider)->findMeetings($connection, $day->startOfDay()->utc(), $day->endOfDay()->utc());
-        } catch (ProviderException $e) {
-            $this->connections->failed($connection, $e);
-
-            return [];
-        }
-
-        return array_map(fn (OnlineMeeting $m) => [
-            'join_url' => $m->joinUrl,
-            'title' => $m->title,
-            'starts_at' => $m->startsAt?->toIso8601String(),
-            'ends_at' => $m->endsAt?->toIso8601String(),
-        ], $found);
+        return array_values(array_filter(
+            MeetingProvider::online(),
+            fn (MeetingProvider $p) => $this->connections->canLink($meeting->company, $p),
+        ));
     }
 
-    public function handle(Meeting $meeting, User $actor, string $joinUrl, MeetingProvider $provider = MeetingProvider::Teams): Meeting
+    /**
+     * The organizer accounts' online meetings on the meeting's day, from
+     * every service the company connected, to pick from.
+     *
+     * @return list<array{provider: string, join_url: string, title: string|null, starts_at: string|null, ends_at: string|null}>
+     */
+    public function candidates(Meeting $meeting): array
+    {
+        $timezone = $meeting->company->timezone ?: config('app.timezone');
+        $day = $meeting->starts_at->setTimezone($timezone);
+        $candidates = [];
+
+        foreach ($this->providers($meeting) as $provider) {
+            $connection = $this->connections->find($meeting->company, $provider);
+
+            if (! $connection) {
+                continue;
+            }
+
+            try {
+                $found = $this->connections->client($provider)->findMeetings($connection, $day->startOfDay()->utc(), $day->endOfDay()->utc());
+            } catch (ProviderException $e) {
+                $this->connections->failed($connection, $e);
+
+                continue;
+            }
+
+            foreach ($found as $m) {
+                $candidates[] = [
+                    'provider' => $provider->value,
+                    'join_url' => $m->joinUrl,
+                    'title' => $m->title,
+                    'starts_at' => $m->startsAt?->toIso8601String(),
+                    'ends_at' => $m->endsAt?->toIso8601String(),
+                ];
+            }
+        }
+
+        usort($candidates, fn (array $a, array $b) => strcmp((string) $a['starts_at'], (string) $b['starts_at']));
+
+        return $candidates;
+    }
+
+    /**
+     * Links the meeting to an online meeting by its join link; the link
+     * says which service it is on.
+     */
+    public function handle(Meeting $meeting, User $actor, string $joinUrl): Meeting
     {
         $meeting->loadMissing('company');
         $joinUrl = trim($joinUrl);
@@ -72,12 +99,18 @@ class LinkOnlineMeeting
             throw ValidationException::withMessages(['join_url' => __('meetings.errors.cancelled')]);
         }
 
-        if (! $this->connections->canLink($meeting->company, $provider)) {
+        $providers = $this->providers($meeting);
+
+        if ($providers === []) {
             throw ValidationException::withMessages(['join_url' => __('meetings.errors.provider_unavailable')]);
         }
 
-        if (! TeamsProvider::isTeamsLink($joinUrl)) {
-            throw ValidationException::withMessages(['join_url' => __('meetings.errors.not_teams_link')]);
+        $provider = MeetingProvider::forLink($joinUrl);
+
+        if (! $provider || ! in_array($provider, $providers, true)) {
+            throw ValidationException::withMessages(['join_url' => __('meetings.errors.not_online_link', [
+                'services' => implode(' / ', array_map(fn (MeetingProvider $p) => (string) __('integrations.services.'.$p->value), $providers)),
+            ])]);
         }
 
         $connection = $this->connections->find($meeting->company, $provider);

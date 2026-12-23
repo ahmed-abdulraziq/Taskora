@@ -9,7 +9,6 @@ use App\Domain\Meetings\Enums\MeetingProvider;
 use App\Domain\Meetings\Enums\OrganizerStatus;
 use App\Domain\Meetings\Models\MeetingConnection;
 use App\Domain\Meetings\Providers\ProviderException;
-use App\Domain\Meetings\Providers\Teams\GraphClient;
 use App\Domain\Meetings\Support\MeetingConnections;
 use App\Models\User;
 use Illuminate\Validation\ValidationException;
@@ -23,7 +22,7 @@ use Illuminate\Validation\ValidationException;
  */
 class ManageMeetingConnection
 {
-    public function __construct(private MeetingConnections $connections, private GraphClient $graph) {}
+    public function __construct(private MeetingConnections $connections) {}
 
     /**
      * @param  array<string, mixed>  $data  tenant_id, client_id, client_secret (empty keeps it),
@@ -33,12 +32,15 @@ class ManageMeetingConnection
     {
         $connection = $this->connections->find($company, $provider)
             ?? new MeetingConnection(['company_id' => $company->id, 'provider' => $provider]);
-        $this->graph->forget($connection);
+        $this->forget($connection);
+
+        // Only Microsoft has a tenant, and a secret that runs out on a date.
+        $teams = $provider === MeetingProvider::Teams;
 
         $connection->fill([
-            'tenant_id' => $this->clean($data['tenant_id'] ?? null),
+            'tenant_id' => $teams ? $this->clean($data['tenant_id'] ?? null) : null,
             'client_id' => $this->clean($data['client_id'] ?? null),
-            'secret_expires_on' => $data['secret_expires_on'] ?? null,
+            'secret_expires_on' => $teams ? ($data['secret_expires_on'] ?? null) : null,
             'enabled' => (bool) ($data['enabled'] ?? false),
             'organizer_email' => ($email = $this->clean($data['organizer_email'] ?? null)) ? mb_strtolower($email) : null,
             'updated_by' => $actor->id,
@@ -113,7 +115,7 @@ class ManageMeetingConnection
      */
     public function reset(MeetingConnection $connection, User $actor): void
     {
-        $this->graph->forget($connection);
+        $this->forget($connection);
         AuditLog::record($actor, 'integration.reset', null, ['service' => $connection->provider->value]);
         $connection->delete();
     }
@@ -139,7 +141,7 @@ class ManageMeetingConnection
         try {
             $account = $this->connections->client($connection->provider)->connectOrganizer($connection, $code, $redirectUri);
         } catch (ProviderException $e) {
-            throw ValidationException::withMessages(['organizer' => (string) __('integrations.reasons.'.$e->reason)]);
+            throw ValidationException::withMessages(['organizer' => (string) __('integrations.reasons.'.$connection->provider->value.'.'.$e->reason)]);
         }
 
         if ($connection->organizer_email && $account->email !== $connection->organizer_email) {
@@ -149,7 +151,7 @@ class ManageMeetingConnection
             ])]);
         }
 
-        $this->graph->forget($connection);
+        $this->forget($connection);
         $connection->forceFill([
             'organizer_email' => $account->email,
             'organizer_name' => mb_substr($account->name, 0, 255),
@@ -166,11 +168,16 @@ class ManageMeetingConnection
 
     public function disconnectOrganizer(MeetingConnection $connection, User $actor): void
     {
-        $this->graph->forget($connection);
+        $this->forget($connection);
         $this->forgetOrganizer($connection);
         $connection->save();
 
         AuditLog::record($actor, 'integration.organizer_disconnected', $connection, ['service' => $connection->provider->value]);
+    }
+
+    private function forget(MeetingConnection $connection): void
+    {
+        $this->connections->client($connection->provider)->forget($connection);
     }
 
     private function forgetOrganizer(MeetingConnection $connection): void

@@ -9,9 +9,9 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Where meetings can happen in a company (T-314). In a room and on a
- * pasted link always work. Teams shows only while the company's own Teams
- * connection is on, tested and has its organizer signed in (T-305 to
- * T-307); when it lapses, new meetings fall back to a link and nothing
+ * pasted link always work. Teams and Google Meet show only while the
+ * company's own connection to them is on, tested and has its organizer
+ * signed in (T-305 to T-307); when it lapses, new meetings fall back to a link and nothing
  * already made changes.
  *
  * The company's default is kept in companies.settings.

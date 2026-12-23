@@ -2,6 +2,7 @@
 
 namespace App\Domain\Meetings\Providers;
 
+use App\Domain\Meetings\Enums\MeetingProvider;
 use App\Domain\Meetings\Models\MeetingConnection;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Str;
@@ -44,6 +45,8 @@ class FakeMeetingProvider implements OnlineMeetingProvider
         }
     }
 
+    public function forget(MeetingConnection $connection): void {}
+
     public function authorizationUrl(MeetingConnection $connection, string $state, string $redirectUri): string
     {
         // Straight back to Taskora, as if the admin had signed in.
@@ -63,7 +66,9 @@ class FakeMeetingProvider implements OnlineMeetingProvider
         $this->needsOrganizer($connection);
 
         $id = 'fake-'.Str::lower(Str::random(12));
-        $link = 'https://teams.microsoft.com/l/meetup-join/'.$id;
+        $link = $connection->provider === MeetingProvider::GoogleMeet
+            ? 'https://meet.google.com/'.$this->letters(3).'-'.$this->letters(4).'-'.$this->letters(3)
+            : 'https://teams.microsoft.com/l/meetup-join/'.$id;
         $this->meetings[$id] = [
             'title' => $details->title,
             'starts_at' => $details->startsAt->utc()->toIso8601String(),
@@ -131,6 +136,11 @@ class FakeMeetingProvider implements OnlineMeetingProvider
         $this->maybeFail();
 
         return $this->reports[$externalId] ?? [];
+    }
+
+    private function letters(int $count): string
+    {
+        return implode('', array_map(fn () => chr(random_int(97, 122)), range(1, $count)));
     }
 
     private function needsOrganizer(MeetingConnection $connection): void

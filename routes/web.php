@@ -1,6 +1,7 @@
 <?php
 
 use App\Domain\Companies\Support\CompanySlug;
+use App\Domain\Meetings\Enums\MeetingProvider;
 use App\Http\Controllers\Auth\SocialAuthController;
 use App\Http\Controllers\Calendar\CalendarController;
 use App\Http\Controllers\Chat\ChatController;
@@ -79,7 +80,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // Back from signing in the organizer account (T-307). One address for
     // every company, entered once in the company's own app.
     Route::get('integrations/{provider}/callback', [IntegrationController::class, 'callback'])
-        ->whereIn('provider', ['teams'])
+        ->whereIn('provider', MeetingProvider::onlineValues())
         ->middleware('throttle:10,1')
         ->name('integrations.callback');
 });
@@ -148,12 +149,12 @@ Route::prefix('{company}')
 
         // Settings → Integrations (T-305, T-307): the company's own Teams.
         Route::get('integrations', [IntegrationController::class, 'index'])->name('integrations.index');
-        Route::put('integrations/{provider}', [IntegrationController::class, 'update'])->whereIn('provider', ['teams'])->name('integrations.update');
-        Route::delete('integrations/{provider}', [IntegrationController::class, 'destroy'])->whereIn('provider', ['teams'])->name('integrations.destroy');
-        Route::post('integrations/{provider}/test', [IntegrationController::class, 'test'])->whereIn('provider', ['teams'])
+        Route::put('integrations/{provider}', [IntegrationController::class, 'update'])->whereIn('provider', MeetingProvider::onlineValues())->name('integrations.update');
+        Route::delete('integrations/{provider}', [IntegrationController::class, 'destroy'])->whereIn('provider', MeetingProvider::onlineValues())->name('integrations.destroy');
+        Route::post('integrations/{provider}/test', [IntegrationController::class, 'test'])->whereIn('provider', MeetingProvider::onlineValues())
             ->middleware('throttle:10,1')->name('integrations.test');
-        Route::post('integrations/{provider}/organizer', [IntegrationController::class, 'connect'])->whereIn('provider', ['teams'])->name('integrations.organizer.connect');
-        Route::delete('integrations/{provider}/organizer', [IntegrationController::class, 'disconnect'])->whereIn('provider', ['teams'])->name('integrations.organizer.disconnect');
+        Route::post('integrations/{provider}/organizer', [IntegrationController::class, 'connect'])->whereIn('provider', MeetingProvider::onlineValues())->name('integrations.organizer.connect');
+        Route::delete('integrations/{provider}/organizer', [IntegrationController::class, 'disconnect'])->whereIn('provider', MeetingProvider::onlineValues())->name('integrations.organizer.disconnect');
 
         Route::get('audit', [AuditLogController::class, 'index'])->name('audit.index');
         Route::get('audit/export', [AuditLogController::class, 'export'])->name('audit.export');
