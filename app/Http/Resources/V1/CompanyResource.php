@@ -32,7 +32,7 @@ class CompanyResource extends JsonResource
             'work_week' => $this->work_week,
             'week_starts_on' => $this->week_starts_on,
             'role' => $membership?->role->value,
-            'permissions' => $membership ? array_map(fn ($p) => $p->value, $membership->role->permissions()) : [],
+            'permissions' => $membership ? array_map(fn ($p) => $p->value, $membership->permissions()) : [],
         ];
     }
 }

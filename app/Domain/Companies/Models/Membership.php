@@ -18,6 +18,7 @@ use Illuminate\Support\Carbon;
  * @property int $company_id
  * @property int $user_id
  * @property CompanyRole $role
+ * @property int|null $custom_role_id A company role (T-509) adding permissions to a Member
  * @property MemberStatus $status
  * @property Carbon|null $deactivated_at
  * @property int|null $deactivated_by
@@ -47,6 +48,7 @@ class Membership extends Pivot
             'user_id' => 'integer',
             'department_id' => 'integer',
             'manager_id' => 'integer',
+            'custom_role_id' => 'integer',
             'role' => CompanyRole::class,
             'status' => MemberStatus::class,
             'joined_at' => 'datetime',
@@ -92,8 +94,62 @@ class Membership extends Pivot
         return $this->status === MemberStatus::Active;
     }
 
+    /**
+     * @return BelongsTo<CustomRole, $this>
+     */
+    public function customRole(): BelongsTo
+    {
+        return $this->belongsTo(CustomRole::class, 'custom_role_id');
+    }
+
+    /**
+     * What the member may do: their role's permissions, plus their custom
+     * role's when they are a Member (T-509).
+     *
+     * @return list<CompanyPermission>
+     */
+    public function permissions(): array
+    {
+        if (! $this->isActive()) {
+            return [];
+        }
+
+        $permissions = $this->role->permissions();
+        $custom = $this->role === CompanyRole::Member ? $this->loadedCustomRole() : null;
+
+        foreach ($custom?->permissionList() ?? [] as $permission) {
+            if (! in_array($permission, $permissions, true)) {
+                $permissions[] = $permission;
+            }
+        }
+
+        return $permissions;
+    }
+
     public function can(CompanyPermission $permission): bool
     {
-        return $this->isActive() && $this->role->can($permission);
+        return in_array($permission, $this->permissions(), true);
+    }
+
+    /**
+     * Looked up once per membership, without the lazy-loading guard: a
+     * membership is often checked on its own, outside any list.
+     */
+    private function loadedCustomRole(): ?CustomRole
+    {
+        if ($this->custom_role_id === null) {
+            return null;
+        }
+
+        if (! $this->relationLoaded('customRole')) {
+            $this->setRelation('customRole', CustomRole::withoutGlobalScopes()
+                ->where('company_id', $this->company_id)
+                ->whereKey($this->custom_role_id)
+                ->first());
+        }
+
+        $role = $this->getRelation('customRole');
+
+        return $role instanceof CustomRole ? $role : null;
     }
 }

@@ -25,6 +25,8 @@ class MembershipResource extends JsonResource
                 'avatar_url' => $this->user->avatar_url,
             ],
             'role' => $this->role->value,
+            // A company role (T-509) adding permissions to a Member.
+            'custom_role_id' => $this->custom_role_id,
             'status' => $this->status->value,
             'job_title' => $this->job_title,
             'department' => $this->whenLoaded('department', fn () => $this->department?->only(['id', 'name'])),

@@ -1,7 +1,8 @@
-import { Form, Head, router, usePage } from '@inertiajs/react';
+import { Form, Head, Link, router, usePage } from '@inertiajs/react';
 import {
     Crown,
     FileUp,
+    KeyRound,
     LogOut,
     Search,
     Trash2,
@@ -33,6 +34,7 @@ import {
     reject as rejectJoin,
 } from '@/routes/join-requests';
 import { destroy, reactivate, transfer, update } from '@/routes/members';
+import { index as rolesIndex } from '@/routes/roles';
 import type { CompanyRole, Usage } from '@/types';
 
 type Member = {
@@ -44,11 +46,22 @@ type Member = {
         avatar_url: string | null;
     };
     role: CompanyRole;
+    custom_role_id: number | null;
     status: 'active' | 'deactivated';
     job_title: string | null;
     department: { id: number; name: string } | null;
     manager_id: number | null;
 };
+
+// A custom role's option value in the role menu (T-509).
+const CUSTOM = 'custom:';
+
+/** What to send when the role menu changes: a built-in role, or a custom one. */
+function roleChange(value: string): Record<string, string | number | null> {
+    return value.startsWith(CUSTOM)
+        ? { custom_role_id: Number(value.slice(CUSTOM.length)) }
+        : { role: value, custom_role_id: null };
+}
 
 type JoinRequestItem = {
     id: number;
@@ -76,6 +89,7 @@ type Props = {
     seats: Usage;
     openTasks: Record<number, number>;
     joinRequests: JoinRequestItem[];
+    customRoles: { id: number; name: string }[];
 };
 
 type Filters = {
@@ -106,6 +120,7 @@ export default function Members({
     seats,
     openTasks,
     joinRequests,
+    customRoles,
 }: Props) {
     const { t } = useTranslation();
     const { company } = useCompany();
@@ -206,9 +221,19 @@ export default function Members({
                             company: company?.name,
                         })}
                     />
-                    <span className="text-sm text-muted-foreground">
-                        {t('members.seats', seats)}
-                    </span>
+                    <div className="flex items-center gap-3">
+                        <span className="text-sm text-muted-foreground">
+                            {t('members.seats', seats)}
+                        </span>
+                        {can.manage && (
+                            <Button variant="outline" size="sm" asChild>
+                                <Link href={rolesIndex()}>
+                                    <KeyRound />
+                                    {t('members.rolesLink')}
+                                </Link>
+                            </Button>
+                        )}
+                    </div>
                 </div>
 
                 <InputError message={actionError} />
@@ -488,12 +513,18 @@ export default function Members({
                                                         'members.role',
                                                     )}
                                                     className="w-36"
-                                                    value={member.role}
+                                                    value={
+                                                        member.custom_role_id
+                                                            ? `${CUSTOM}${member.custom_role_id}`
+                                                            : member.role
+                                                    }
                                                     onChange={(e) =>
-                                                        patch(member, {
-                                                            role: e.target
-                                                                .value,
-                                                        })
+                                                        patch(
+                                                            member,
+                                                            roleChange(
+                                                                e.target.value,
+                                                            ),
+                                                        )
                                                     }
                                                 >
                                                     {[
@@ -511,6 +542,33 @@ export default function Members({
                                                             {t(`roles.${role}`)}
                                                         </option>
                                                     ))}
+                                                    {customRoles.length > 0 &&
+                                                        assignableRoles.includes(
+                                                            'member',
+                                                        ) && (
+                                                            <optgroup
+                                                                label={t(
+                                                                    'members.customRoles',
+                                                                )}
+                                                            >
+                                                                {customRoles.map(
+                                                                    (
+                                                                        custom,
+                                                                    ) => (
+                                                                        <option
+                                                                            key={
+                                                                                custom.id
+                                                                            }
+                                                                            value={`${CUSTOM}${custom.id}`}
+                                                                        >
+                                                                            {
+                                                                                custom.name
+                                                                            }
+                                                                        </option>
+                                                                    ),
+                                                                )}
+                                                            </optgroup>
+                                                        )}
                                                 </NativeSelect>
                                             ) : (
                                                 <Badge

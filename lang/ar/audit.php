@@ -21,6 +21,11 @@ return [
         'project' => [
             'deleted' => 'حذف مشروع',
         ],
+        'role' => [
+            'created' => 'إضافة دور',
+            'updated' => 'تغيير صلاحيات دور',
+            'deleted' => 'حذف دور',
+        ],
         'files' => [
             'shared' => 'مشاركة ملف أو مجلد',
             'unshared' => 'إيقاف مشاركة',
@@ -63,6 +68,11 @@ return [
         ],
         'project' => [
             'deleted' => ':name (:key)',
+        ],
+        'role' => [
+            'created' => ':name: :permissions صلاحيات',
+            'updated' => ':name: :permissions صلاحيات',
+            'deleted' => ':name (:members أعضاء)',
         ],
         'files' => [
             'shared' => '«:name» مع :with، :level',
