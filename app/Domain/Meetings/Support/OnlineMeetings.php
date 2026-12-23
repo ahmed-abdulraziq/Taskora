@@ -12,11 +12,12 @@ use App\Domain\Meetings\Providers\ProviderException;
 
 /**
  * Keeps Taskora's meetings and their online meetings in step (T-308):
- * makes the online meeting when a meeting is put on Teams, moves it when
+ * makes the online meeting when a meeting is put on Teams or Google Meet,
+ * moves it when
  * the meeting moves, and removes it when nothing uses it any more.
  *
- * A repeating series shares one online meeting, as a repeating Teams
- * meeting does: one link for every meeting of the series.
+ * A repeating series shares one online meeting, as a repeating Teams or
+ * Meet meeting does: one link for every meeting of the series.
  *
  * If the service refuses, the meeting is still saved, with the reason, so
  * its page can say what happened and offer to try again or link one.

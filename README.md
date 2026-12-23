@@ -244,8 +244,8 @@ Pages: `/acme/meetings` (upcoming and past, by project) and
   departments or reporting to them. Members schedule meetings inside
   their projects with that project's members. Guests only attend.
 - **Where.** In person (a room or address), an online link, or Microsoft
-  Teams once the company has connected it (below). Owners and Admins pick
-  the default from the gear on the Meetings page.
+  Teams or Google Meet once the company has connected them (below).
+  Owners and Admins pick the default from the gear on the Meetings page.
 - **Repeating.** Every work day, every week or every two weeks, up to a
   year ahead (100 meetings at most). Changing or cancelling one asks
   whether it's this meeting only or this and the following ones.
@@ -301,10 +301,40 @@ What it does:
 - The secret and the organizer's refresh token are stored encrypted and
   never sent back to the browser or written to logs.
 
+### Google Meet (each company's own account)
+
+Also from `/acme/integrations`, with the company's own Google account:
+
+1. In the [Google Cloud console](https://console.cloud.google.com/), make
+   a project for the company (or pick one).
+2. **APIs & Services > Library**: turn on the Google Meet REST API, the
+   Google Calendar API and the People API.
+3. **OAuth consent screen**: user type Internal, with the scopes
+   `meetings.space.created`, `meetings.space.readonly`,
+   `calendar.events.readonly` and `directory.readonly`.
+4. **Credentials > Create credentials > OAuth client ID**, type Web
+   application, with the redirect URI shown on the Integrations page
+   (`APP_URL/integrations/google_meet/callback`).
+5. Paste the client ID and secret in Taskora, **Test connection**, then
+   **Connect organizer account**.
+
+It works like Teams, with these differences:
+
+- A Meet link has no time of its own, so moving a meeting changes nothing
+  in Google, and cancelling leaves the unused link as it is.
+- Attendance comes from Meet's conference records (one per time the link
+  was used), with each signed-in person's email from the company's
+  directory. People who joined without signing in show by name only.
+- **Link an online meeting** accepts both Teams and Meet links; the link
+  says which service it is on. The day's list shows the organizer's
+  Google Calendar events that have a Meet link.
+- Google client secrets have no expiry date, so there is no reminder.
+
 `MEETINGS_ENABLED=false` turns online meetings off for the whole platform.
-`TASKORA_MEETINGS_FAKE=true` swaps Microsoft for a stand-in that accepts
-any details (except the secret `wrong-secret`), for trying the screens
-locally without a Microsoft 365 tenant. Never set it in production.
+`TASKORA_MEETINGS_FAKE=true` swaps Microsoft and Google for a stand-in
+that accepts any details (except the secret `wrong-secret`), for trying
+the screens locally without a Microsoft or Google account. Never set it
+in production.
 
 ## Sprints, backlog, burndown and velocity
 

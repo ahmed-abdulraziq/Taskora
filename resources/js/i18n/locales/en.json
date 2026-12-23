@@ -965,7 +965,8 @@
         "providers": {
             "in_person": "In person",
             "link": "Online link",
-            "teams": "Microsoft Teams"
+            "teams": "Microsoft Teams",
+            "google_meet": "Google Meet"
         },
         "repeat": {
             "none": "Does not repeat",
@@ -1036,7 +1037,8 @@
         "attendanceSources": {
             "manual": "by the organizer",
             "self": "said they attended",
-            "teams": "from Teams"
+            "teams": "from Teams",
+            "google_meet": "from Google Meet"
         },
         "files": "Files",
         "noFiles": "No files yet.",
@@ -1053,20 +1055,20 @@
             }
         },
         "online": {
-            "teamsHint": "The Teams meeting is made when you save, and its link goes in the invite.",
-            "failed": "Teams didn't make the online meeting. The meeting is saved without a link.",
+            "hint": "The {{service}} meeting is made when you save, and its link goes in the invite.",
+            "failed": "{{service}} didn't make the online meeting. The meeting is saved without a link.",
             "retry": "Try again",
-            "linkTitle": "Link a Teams meeting",
-            "linkIntro": "Use a meeting already made in Teams. Everyone invited gets its link.",
-            "thatDay": "The organizer's Teams meetings that day",
+            "linkTitle": "Link an online meeting",
+            "linkIntro": "Use a meeting already made in {{services}}. Everyone invited gets its link.",
+            "thatDay": "The organizer's online meetings that day",
             "noneThatDay": "None found that day. Paste the link instead.",
             "untitled": "(no title)",
-            "pasteLink": "Or paste the Teams join link",
+            "pasteLink": "Or paste its join link",
             "link": "Link meeting",
-            "attendanceTitle": "Attendance from Teams",
+            "attendanceTitle": "Attendance from {{service}}",
             "syncNow": "Sync now",
-            "nobodyJoined": "Nobody joined on Teams.",
-            "notReadYet": "Teams' attendance is read 15 minutes after the meeting ends.",
+            "nobodyJoined": "Nobody joined on {{service}}.",
+            "notReadYet": "Attendance is read 15 minutes after the meeting ends.",
             "notMember": "(not a member)",
             "syncedAt": "Read {{when}}"
         }
@@ -1504,7 +1506,30 @@
         "serverOff": "Online meetings are turned off on this Taskora server. Meetings in a room or on a pasted link still work.",
         "teams": {
             "title": "Microsoft Teams",
-            "intro": "Meetings put on Teams are made in your company's Microsoft 365, by one organizer account, and who attended is read from Teams afterwards."
+            "intro": "Meetings put on Teams are made in your company's Microsoft 365, by one organizer account, and who attended is read from Teams afterwards.",
+            "organizerHint": "The Microsoft 365 account meetings are made in, such as a shared meetings mailbox. Only this account can be signed in.",
+            "help": {
+                "register": "In the Azure portal, open Microsoft Entra ID → App registrations → New registration, for accounts in your organization only.",
+                "redirect": "Under Authentication, add a Web redirect URI with this address:",
+                "permissions": "Under API permissions, add these Microsoft Graph delegated permissions, then grant admin consent:",
+                "optional": "Optional: the application permission Calendars.Read lets an admin link existing meetings while the organizer account needs connecting again.",
+                "secret": "Under Certificates & secrets, make a new client secret. Copy its value and its expiry date into the form above.",
+                "ids": "From the app's Overview, copy the Directory (tenant) ID and the Application (client) ID.",
+                "organizer": "Save, check the connection test passes, then connect the organizer account."
+            }
+        },
+        "google_meet": {
+            "title": "Google Meet",
+            "intro": "Meetings put on Google Meet are made in your company's Google account, by one organizer account, and who attended is read from Meet afterwards.",
+            "organizerHint": "The Google account meetings are made in, such as a shared meetings account. Only this account can be signed in.",
+            "help": {
+                "project": "In the Google Cloud console, create a project for your company, or pick one it already has.",
+                "apis": "Under APIs & Services → Library, turn on these APIs:",
+                "consent": "Under OAuth consent screen, choose Internal as the user type, and add these scopes:",
+                "redirect": "Under Credentials → Create credentials → OAuth client ID, choose Web application and add this authorized redirect URI:",
+                "ids": "Copy the client ID and the client secret into the form above.",
+                "organizer": "Save, check the connection test passes, then connect the organizer account."
+            }
         },
         "states": {
             "not_set_up": "Not set up",
@@ -1520,14 +1545,13 @@
             "secretSaved": "Saved. Leave empty to keep it.",
             "secretExpires": "Secret expires on",
             "organizerEmail": "Organizer account",
-            "organizerHint": "The Microsoft 365 account meetings are made in, such as a shared meetings mailbox. Only this account can be signed in.",
-            "enabled": "Make meetings in Teams",
-            "enabledHint": "When on, Teams is offered when scheduling a meeting. Turning it off keeps meetings already made."
+            "enabled": "Make meetings in {{service}}",
+            "enabledHint": "When on, {{service}} is offered when scheduling a meeting. Turning it off keeps meetings already made."
         },
         "save": "Save",
         "test": "Test connection",
         "reset": "Reset",
-        "resetConfirm": "Remove the Teams details and the organizer sign-in? Meetings already made keep their links.",
+        "resetConfirm": "Remove the {{service}} details and the organizer sign-in? Meetings already made keep their links.",
         "testedAt": "Tested {{date}}",
         "secretExpiring": "The client secret runs out on {{date}}. Make a new one in Azure and save it here before then.",
         "organizer": {
@@ -1539,28 +1563,32 @@
             "connect": "Connect organizer account",
             "reconnect": "Connect again",
             "disconnect": "Disconnect",
-            "disconnectConfirm": "Disconnect the organizer account? New meetings can't be made in Teams until it's connected again."
+            "disconnectConfirm": "Disconnect the organizer account? New meetings can't be made in {{service}} until it's connected again."
         },
         "reasons": {
-            "credentials": "Microsoft didn't accept the tenant ID, client ID or client secret. Check them, or make a new secret if it expired.",
-            "organizer": "The organizer account's sign-in stopped working. An Owner or Admin has to connect it again.",
-            "permission": "The Teams app is missing a permission, or admin consent wasn't granted.",
-            "throttled": "Microsoft is busy with too many requests. Try again in a few minutes.",
-            "unavailable": "Couldn't reach Microsoft. Try again in a few minutes.",
-            "not_found": "Teams couldn't find that meeting.",
-            "rejected": "Microsoft refused the request."
+            "teams": {
+                "credentials": "Microsoft didn't accept the tenant ID, client ID or client secret. Check them, or make a new secret if it expired.",
+                "organizer": "The organizer account's sign-in stopped working. An Owner or Admin has to connect it again.",
+                "permission": "The Teams app is missing a permission, or admin consent wasn't granted.",
+                "throttled": "Microsoft is busy with too many requests. Try again in a few minutes.",
+                "unavailable": "Couldn't reach Microsoft. Try again in a few minutes.",
+                "not_found": "Teams couldn't find that meeting.",
+                "rejected": "Microsoft refused the request."
+            },
+            "google_meet": {
+                "credentials": "Google didn't accept the client ID or client secret. Check them in the Google Cloud console.",
+                "organizer": "The organizer account's sign-in stopped working. An Owner or Admin has to connect it again.",
+                "permission": "Google refused: an API isn't turned on in the Google Cloud project, or a permission was left unticked when signing in.",
+                "throttled": "Google is busy with too many requests. Try again in a few minutes.",
+                "unavailable": "Couldn't reach Google. Try again in a few minutes.",
+                "not_found": "Google Meet couldn't find that meeting.",
+                "rejected": "Google refused the request."
+            }
         },
         "help": {
-            "title": "How to set up the Teams app",
-            "register": "In the Azure portal, open Microsoft Entra ID → App registrations → New registration, for accounts in your organization only.",
-            "redirect": "Under Authentication, add a Web redirect URI with this address:",
+            "title": "How to set up the {{service}} app",
             "copy": "Copy",
-            "copied": "Copied",
-            "permissions": "Under API permissions, add these Microsoft Graph delegated permissions, then grant admin consent:",
-            "optional": "Optional: the application permission Calendars.Read lets an admin link existing meetings while the organizer account needs connecting again.",
-            "secret": "Under Certificates & secrets, make a new client secret. Copy its value and its expiry date into the form above.",
-            "ids": "From the app's Overview, copy the Directory (tenant) ID and the Application (client) ID.",
-            "organizer": "Save, check the connection test passes, then connect the organizer account."
+            "copied": "Copied"
         }
     }
 }

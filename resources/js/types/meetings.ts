@@ -1,7 +1,10 @@
 import type { FileItem } from '@/types/files';
 import type { ColorName, Person } from '@/types/projects';
 
-export type MeetingProvider = 'in_person' | 'link' | 'teams';
+export type MeetingProvider = 'in_person' | 'link' | 'teams' | 'google_meet';
+
+/** The services a company connects with its own account. */
+export type OnlineProvider = 'teams' | 'google_meet';
 
 export type AttendeeResponse =
     | 'pending'
@@ -41,7 +44,7 @@ export type MeetingAttendeeRow = {
     email: string | null;
     response: AttendeeResponse;
     attended: boolean | null;
-    attendance_source: 'manual' | 'self' | 'teams' | null;
+    attendance_source: 'manual' | 'self' | 'teams' | 'google_meet' | null;
     is_organizer: boolean;
 };
 
@@ -77,14 +80,15 @@ export type MeetingDetail = MeetingSummary & {
 };
 
 /**
- * The meeting's Teams side: why Teams refused, what can be done, and who
- * its attendance report found.
+ * The meeting's Teams or Google Meet side: why the service refused, what
+ * can be done, and who its attendance report found.
  */
 export type MeetingOnline = {
     error: OnlineReason | null;
     linked: boolean;
     can_retry: boolean;
     can_link: boolean;
+    link_services: OnlineProvider[];
     can_sync: boolean;
     reads_attendance: boolean;
     attendance_synced_at: string | null;
@@ -114,6 +118,7 @@ export type OnlineAttendance = {
 
 /** A meeting made in Teams that can be linked. */
 export type OnlineCandidate = {
+    provider: OnlineProvider;
     join_url: string;
     title: string | null;
     starts_at: string | null;

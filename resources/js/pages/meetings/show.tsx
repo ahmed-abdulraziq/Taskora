@@ -24,7 +24,7 @@ import type { FormEvent, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ItemIcon } from '@/components/files/file-icon';
 import InputError from '@/components/input-error';
-import { LinkTeamsDialog } from '@/components/meetings/link-teams-dialog';
+import { LinkOnlineDialog } from '@/components/meetings/link-online-dialog';
 import { MeetingFormDialog } from '@/components/meetings/meeting-form-dialog';
 import { NativeSelect } from '@/components/native-select';
 import { ColorDot, PersonAvatar } from '@/components/projects/bits';
@@ -327,8 +327,9 @@ export default function MeetingPage({
             </div>
 
             {meeting.online.can_link && (
-                <LinkTeamsDialog
+                <LinkOnlineDialog
                     meetingId={meeting.id}
+                    services={meeting.online.link_services}
                     timezone={timezone}
                     open={linking}
                     onOpenChange={setLinking}
@@ -350,8 +351,8 @@ export default function MeetingPage({
 }
 
 /**
- * Teams refused to make the meeting (T-308): say why, and offer to try
- * again or link one made in Teams. The meeting itself is saved.
+ * Teams or Google Meet refused to make the meeting (T-308): say why, and
+ * offer to try again or link one made there. The meeting itself is saved.
  */
 function OnlineProblem({
     meeting,
@@ -362,6 +363,7 @@ function OnlineProblem({
 }) {
     const { t } = useTranslation();
     const [retrying, setRetrying] = useState(false);
+    const service = t(`meetings.providers.${meeting.provider}`);
 
     return (
         <div
@@ -370,9 +372,13 @@ function OnlineProblem({
         >
             <CircleAlert className="size-5 shrink-0 text-destructive" />
             <div className="min-w-0 flex-1 space-y-0.5 text-sm">
-                <p className="font-medium">{t('meetings.online.failed')}</p>
+                <p className="font-medium">
+                    {t('meetings.online.failed', { service })}
+                </p>
                 <p className="text-muted-foreground">
-                    {t(`integrations.reasons.${meeting.online.error}`)}
+                    {t(
+                        `integrations.reasons.${meeting.provider}.${meeting.online.error}`,
+                    )}
                 </p>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -1122,8 +1128,8 @@ function Attendees({
 }
 
 /**
- * Who Teams' attendance report found (T-503): everyone who joined, with
- * their time there, including people who aren't members.
+ * Who the online service's attendance report found (T-503): everyone who
+ * joined, with their time there, including people who aren't members.
  */
 function OnlineAttendanceList({
     meeting,
@@ -1136,12 +1142,13 @@ function OnlineAttendanceList({
     const { locale } = useLocale();
     const [syncing, setSyncing] = useState(false);
     const online = meeting.online;
+    const service = t(`meetings.providers.${meeting.provider}`);
 
     return (
         <div className="space-y-2 border-t pt-3">
             <div className="flex items-center justify-between gap-2">
                 <h3 className="text-xs font-semibold text-muted-foreground">
-                    {t('meetings.online.attendanceTitle')}
+                    {t('meetings.online.attendanceTitle', { service })}
                 </h3>
                 {online.can_sync && (
                     <Button
@@ -1165,7 +1172,7 @@ function OnlineAttendanceList({
             {online.attendance.length === 0 ? (
                 <p className="text-xs text-muted-foreground">
                     {online.attendance_synced_at
-                        ? t('meetings.online.nobodyJoined')
+                        ? t('meetings.online.nobodyJoined', { service })
                         : t('meetings.online.notReadYet')}
                 </p>
             ) : (

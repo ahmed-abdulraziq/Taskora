@@ -20,21 +20,30 @@ import { useLocale } from '@/hooks/use-locale';
 import { formatWhen } from '@/lib/meetings';
 import { cn } from '@/lib/utils';
 import { link } from '@/routes/meetings/online';
-import type { OnlineCandidate } from '@/types';
+import type { OnlineCandidate, OnlineProvider } from '@/types';
 
-const TEAMS_LINK_HINT = 'https://teams.microsoft.com/l/meetup-join/…';
+// What each service's join links look like.
+const LINK_HINTS: Record<OnlineProvider, string> = {
+    teams: 'https://teams.microsoft.com/l/meetup-join/…',
+    google_meet: 'https://meet.google.com/abc-mnop-xyz',
+};
+
+const FALLBACK: OnlineProvider = 'teams';
 
 /**
- * Links a meeting already made in Teams (T-309): pick one of the
- * organizer's Teams meetings that day, or paste its join link.
+ * Links a meeting already made in Teams or Google Meet (T-309): pick one
+ * of the organizer accounts' meetings that day, or paste its join link.
+ * The link says which service it is on.
  */
-export function LinkTeamsDialog({
+export function LinkOnlineDialog({
     meetingId,
+    services,
     timezone,
     open,
     onOpenChange,
 }: {
     meetingId: number;
+    services: OnlineProvider[];
     timezone: string;
     open: boolean;
     onOpenChange: (open: boolean) => void;
@@ -45,6 +54,9 @@ export function LinkTeamsDialog({
         .onlineCandidates;
     const [loading, setLoading] = useState(false);
     const form = useForm({ join_url: '' });
+    const names = services
+        .map((service) => t(`meetings.providers.${service}`))
+        .join(' / ');
 
     useEffect(() => {
         if (!open) {
@@ -78,7 +90,9 @@ export function LinkTeamsDialog({
                             {t('meetings.online.linkTitle')}
                         </DialogTitle>
                         <DialogDescription>
-                            {t('meetings.online.linkIntro')}
+                            {t('meetings.online.linkIntro', {
+                                services: names,
+                            })}
                         </DialogDescription>
                     </DialogHeader>
 
@@ -91,7 +105,7 @@ export function LinkTeamsDialog({
                         ) : candidates && candidates.length > 0 ? (
                             <ul className="grid gap-1.5">
                                 {candidates.map((c) => (
-                                    <li key={c.join_url}>
+                                    <li key={`${c.provider}-${c.join_url}`}>
                                         <button
                                             type="button"
                                             onClick={() =>
@@ -121,6 +135,13 @@ export function LinkTeamsDialog({
                                                         'meetings.online.untitled',
                                                     )}
                                             </span>
+                                            {services.length > 1 && (
+                                                <span className="rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
+                                                    {t(
+                                                        `meetings.providers.${c.provider}`,
+                                                    )}
+                                                </span>
+                                            )}
                                             {c.starts_at && (
                                                 <span className="text-xs text-muted-foreground">
                                                     {formatWhen(
@@ -143,18 +164,18 @@ export function LinkTeamsDialog({
                     </div>
 
                     <div className="grid gap-2">
-                        <Label htmlFor="teams-link">
+                        <Label htmlFor="online-link">
                             {t('meetings.online.pasteLink')}
                         </Label>
                         <Input
-                            id="teams-link"
+                            id="online-link"
                             dir="ltr"
                             type="url"
                             value={form.data.join_url}
                             onChange={(e) =>
                                 form.setData('join_url', e.target.value)
                             }
-                            placeholder={TEAMS_LINK_HINT}
+                            placeholder={LINK_HINTS[services[0] ?? FALLBACK]}
                         />
                         <InputError message={form.errors.join_url} />
                     </div>

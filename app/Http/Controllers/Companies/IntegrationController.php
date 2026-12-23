@@ -9,6 +9,7 @@ use App\Domain\Meetings\Actions\CheckMeetingConnections;
 use App\Domain\Meetings\Actions\ManageMeetingConnection;
 use App\Domain\Meetings\Enums\MeetingProvider;
 use App\Domain\Meetings\Models\MeetingConnection;
+use App\Domain\Meetings\Providers\Google\GoogleClient;
 use App\Domain\Meetings\Providers\Teams\GraphClient;
 use App\Domain\Meetings\Support\MeetingConnections;
 use App\Http\Controllers\Controller;
@@ -23,8 +24,8 @@ use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 /**
  * Settings → Integrations (T-305, T-307): the company's own Microsoft
- * Teams app and organizer account, for Owners and Admins. The secret goes
- * in and never comes back out.
+ * Teams and Google Meet apps and organizer accounts, for Owners and
+ * Admins. The secret goes in and never comes back out.
  */
 class IntegrationController extends Controller
 {
@@ -162,7 +163,7 @@ class IntegrationController extends Controller
             return $back;
         }
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('integrations.organizer_connected')]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('integrations.organizer_connected', ['service' => __('integrations.services.'.$provider)])]);
 
         return $back;
     }
@@ -172,12 +173,32 @@ class IntegrationController extends Controller
         return route('integrations.callback', ['provider' => $provider]);
     }
 
+    /**
+     * The permissions the company's app has to be given, as its console
+     * names them.
+     *
+     * @return list<string>
+     */
+    private function permissions(MeetingProvider $provider): array
+    {
+        $scopes = match ($provider) {
+            MeetingProvider::Teams => GraphClient::SCOPES,
+            MeetingProvider::GoogleMeet => GoogleClient::SCOPES,
+            default => [],
+        };
+
+        return array_values(array_map(
+            fn (string $scope) => str_replace('https://www.googleapis.com/auth/', '', $scope),
+            array_diff($scopes, ['openid', 'profile', 'email']),
+        ));
+    }
+
     private function toastFor(MeetingConnection $connection, string $success): void
     {
         $failed = $connection->status_reason !== null;
 
         Inertia::flash('toast', $failed
-            ? ['type' => 'error', 'message' => __('integrations.reasons.'.$connection->status_reason)]
+            ? ['type' => 'error', 'message' => __('integrations.reasons.'.$connection->provider->value.'.'.$connection->status_reason)]
             : ['type' => 'success', 'message' => __($success)]);
     }
 
@@ -208,7 +229,7 @@ class IntegrationController extends Controller
                 'connected_at' => $connection?->organizer_connected_at?->toIso8601String(),
             ],
             'redirect_uri' => $this->redirectUri($provider->value),
-            'permissions' => $provider === MeetingProvider::Teams ? array_values(array_diff(GraphClient::SCOPES, ['openid', 'profile', 'email'])) : [],
+            'permissions' => $this->permissions($provider),
         ];
     }
 }

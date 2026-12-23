@@ -4,11 +4,17 @@ return [
     'saved' => 'حُفظت إعدادات الربط.',
     'test_passed' => 'الاتصال يعمل.',
     'reset_done' => 'أُزيل الربط. الاجتماعات التي أُنشئت من قبل تحتفظ بروابطها.',
-    'organizer_connected' => 'رُبط حساب المنظِّم. يمكن الآن إنشاء الاجتماعات في Teams.',
+    'organizer_connected' => 'رُبط حساب المنظِّم. يمكن الآن إنشاء الاجتماعات في :service.',
     'organizer_disconnected' => 'فُصل حساب المنظِّم.',
 
     'services' => [
         'teams' => 'Microsoft Teams',
+        'google_meet' => 'Google Meet',
+    ],
+
+    'vendors' => [
+        'teams' => 'Microsoft',
+        'google_meet' => 'Google',
     ],
 
     'fields' => [
@@ -21,17 +27,28 @@ return [
     ],
 
     'reasons' => [
-        'credentials' => 'لم تقبل Microsoft معرّف المستأجر أو معرّف التطبيق أو السر. راجعها، أو أنشئ سرًّا جديدًا إن انتهى.',
-        'organizer' => 'توقّف تسجيل دخول حساب المنظِّم. اربطه مرة أخرى.',
-        'permission' => 'ينقص التطبيقَ إذنٌ، أو لم تُمنح موافقة المسؤول. راجع أذونات الـ API في Azure.',
-        'throttled' => 'Microsoft مشغولة بطلبات كثيرة. حاول بعد دقائق.',
-        'unavailable' => 'تعذّر الوصول إلى Microsoft. حاول بعد دقائق.',
-        'not_found' => 'لم يعثر Teams على هذا الاجتماع.',
-        'rejected' => 'رفضت Microsoft الطلب.',
+        'teams' => [
+            'credentials' => 'لم تقبل Microsoft معرّف المستأجر أو معرّف التطبيق أو السر. راجعها، أو أنشئ سرًّا جديدًا إن انتهى.',
+            'organizer' => 'توقّف تسجيل دخول حساب المنظِّم. اربطه مرة أخرى.',
+            'permission' => 'ينقص التطبيقَ إذنٌ، أو لم تُمنح موافقة المسؤول. راجع أذونات الـ API في Azure.',
+            'throttled' => 'Microsoft مشغولة بطلبات كثيرة. حاول بعد دقائق.',
+            'unavailable' => 'تعذّر الوصول إلى Microsoft. حاول بعد دقائق.',
+            'not_found' => 'لم يعثر Teams على هذا الاجتماع.',
+            'rejected' => 'رفضت Microsoft الطلب.',
+        ],
+        'google_meet' => [
+            'credentials' => 'لم تقبل Google معرّف التطبيق أو السر. راجعهما في Google Cloud console.',
+            'organizer' => 'توقّف تسجيل دخول حساب المنظِّم. اربطه مرة أخرى.',
+            'permission' => 'رفضت Google الطلب: إما أن إحدى الواجهات (API) غير مفعّلة في مشروع Google Cloud، أو أُلغي تحديد أحد الأذونات عند تسجيل الدخول.',
+            'throttled' => 'Google مشغولة بطلبات كثيرة. حاول بعد دقائق.',
+            'unavailable' => 'تعذّر الوصول إلى Google. حاول بعد دقائق.',
+            'not_found' => 'لم يعثر Google Meet على هذا الاجتماع.',
+            'rejected' => 'رفضت Google الطلب.',
+        ],
     ],
 
     'errors' => [
-        'not_set_up' => 'أدخل معرّف المستأجر ومعرّف التطبيق والسر أولًا.',
+        'not_set_up' => 'أدخل بيانات التطبيق أولًا.',
         'test_first' => 'احفظ بيانات تنجح في اختبار الاتصال أولًا.',
         'wrong_organizer' => 'سجّلت الدخول بحساب :actual، لكن حساب المنظِّم هو :expected. سجّل الدخول بحساب :expected.',
         'sign_in_cancelled' => 'أُلغي تسجيل الدخول، ولم يتغيّر شيء.',
@@ -46,7 +63,7 @@ return [
         ],
         'credentials' => [
             'subject' => 'توقّف :service عن العمل في :company',
-            'body' => 'توقّفت Microsoft عن قبول بيانات التطبيق التي حفظتها :company لـ :service. ربما انتهى السر.',
+            'body' => 'توقّفت :vendor عن قبول بيانات التطبيق التي حفظتها :company لـ :service. ربما انتهى السر أو حُذف.',
         ],
         'secret_expiring' => [
             'subject' => 'سر :service ينتهي في :date',

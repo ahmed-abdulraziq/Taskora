@@ -35,6 +35,7 @@ class OnlineMeetingsNeedAttention extends Notification
     {
         $params = [
             'service' => __('integrations.services.'.$this->meetingConnection->provider->value),
+            'vendor' => __('integrations.vendors.'.$this->meetingConnection->provider->value),
             'company' => $this->company->name,
             'date' => $this->meetingConnection->secret_expires_on?->settings(['locale' => app()->getLocale()])->translatedFormat('j F Y') ?? '',
         ];

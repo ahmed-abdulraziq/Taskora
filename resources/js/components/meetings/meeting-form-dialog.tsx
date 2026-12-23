@@ -337,9 +337,14 @@ export function MeetingFormDialog({
                                 <InputError message={form.errors.join_url} />
                             </div>
                         )}
-                        {form.data.provider === 'teams' && (
+                        {(form.data.provider === 'teams' ||
+                            form.data.provider === 'google_meet') && (
                             <p className="self-end pb-2 text-xs text-muted-foreground">
-                                {t('meetings.online.teamsHint')}
+                                {t('meetings.online.hint', {
+                                    service: t(
+                                        `meetings.providers.${form.data.provider}`,
+                                    ),
+                                })}
                             </p>
                         )}
                     </div>

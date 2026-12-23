@@ -154,7 +154,7 @@ class MeetingPresenter
     }
 
     /**
-     * The meeting's Teams side (T-308, T-309, T-503): why Teams refused,
+     * The meeting's Teams or Google Meet side (T-308, T-309, T-503): why it refused,
      * what can be done about it, and who the attendance report found,
      * one row per person with their time there.
      *
@@ -164,12 +164,17 @@ class MeetingPresenter
     {
         $open = $canEdit && ! $meeting->isCancelled();
         $online = $meeting->isOnline();
+        $linkable = $open ? array_values(array_map(
+            fn (MeetingProvider $p) => $p->value,
+            array_filter(MeetingProvider::online(), fn (MeetingProvider $p) => $this->connections->canLink($meeting->company, $p)),
+        )) : [];
 
         return [
             'error' => $online ? $meeting->online_error : null,
             'linked' => $meeting->created_via === OnlineOrigin::Linked,
             'can_retry' => $open && $online && ! $meeting->join_url && ! $meeting->hasEnded(),
-            'can_link' => $open && $this->connections->canLink($meeting->company, MeetingProvider::Teams),
+            'can_link' => $open && $linkable !== [],
+            'link_services' => $linkable,
             'can_sync' => $open && $online && $meeting->external_id !== null && $meeting->starts_at->isPast(),
             'reads_attendance' => $online && $meeting->external_id !== null,
             'attendance_synced_at' => $meeting->attendance_synced_at?->toIso8601String(),

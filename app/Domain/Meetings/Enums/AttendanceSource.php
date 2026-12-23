@@ -11,6 +11,7 @@ enum AttendanceSource: string
     case Manual = 'manual';
     case Attendee = 'self';
     case Teams = 'teams';
+    case GoogleMeet = 'google_meet';
 
     /**
      * The source for an online meeting service's own report.
@@ -19,12 +20,13 @@ enum AttendanceSource: string
     {
         return match ($provider) {
             MeetingProvider::Teams => self::Teams,
+            MeetingProvider::GoogleMeet => self::GoogleMeet,
             default => null,
         };
     }
 
     public function isReport(): bool
     {
-        return $this === self::Teams;
+        return $this === self::Teams || $this === self::GoogleMeet;
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Domain\Meetings\Providers\Teams;
 
+use App\Domain\Meetings\Enums\MeetingProvider;
 use App\Domain\Meetings\Models\MeetingConnection;
 use App\Domain\Meetings\Providers\AttendanceRecord;
 use App\Domain\Meetings\Providers\AttendanceReport;
@@ -26,6 +27,11 @@ class TeamsProvider implements OnlineMeetingProvider
     public function testConnection(MeetingConnection $connection): void
     {
         $this->graph->appToken($connection, fresh: true);
+    }
+
+    public function forget(MeetingConnection $connection): void
+    {
+        $this->graph->forget($connection);
     }
 
     public function authorizationUrl(MeetingConnection $connection, string $state, string $redirectUri): string
@@ -106,7 +112,7 @@ class TeamsProvider implements OnlineMeetingProvider
         foreach ($events as $event) {
             $link = $event['onlineMeeting']['joinUrl'] ?? null;
 
-            if (! ($event['isOnlineMeeting'] ?? false) || ! is_string($link) || ! self::isTeamsLink($link)) {
+            if (! ($event['isOnlineMeeting'] ?? false) || ! is_string($link) || ! MeetingProvider::Teams->ownsLink($link)) {
                 continue;
             }
 
@@ -168,17 +174,6 @@ class TeamsProvider implements OnlineMeetingProvider
         }
 
         return $reports;
-    }
-
-    /**
-     * Whether a link is a Teams meeting link.
-     */
-    public static function isTeamsLink(string $url): bool
-    {
-        $host = mb_strtolower((string) parse_url($url, PHP_URL_HOST));
-
-        return str_starts_with($url, 'https://')
-            && ($host === 'teams.microsoft.com' || $host === 'teams.live.com' || str_ends_with($host, '.teams.microsoft.com'));
     }
 
     /**

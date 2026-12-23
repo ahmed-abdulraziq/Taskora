@@ -28,20 +28,67 @@ import {
     update,
 } from '@/routes/integrations';
 import { connect, disconnect } from '@/routes/integrations/organizer';
-import type { IntegrationService, IntegrationState } from '@/types';
+import type {
+    IntegrationService,
+    IntegrationState,
+    OnlineProvider,
+} from '@/types';
 
 type Props = {
     enabled: boolean;
-    services: { teams: IntegrationService };
+    services: Record<OnlineProvider, IntegrationService>;
 };
 
 const KEEP = { preserveScroll: true } as const;
 
+const PROVIDERS: OnlineProvider[] = ['teams', 'google_meet'];
+
 // Examples of what goes in each field, the same in every language.
-const EXAMPLES = {
-    tenant: 'contoso.onmicrosoft.com',
-    client: '00000000-0000-0000-0000-000000000000',
-    organizer: 'meetings@contoso.com',
+const EXAMPLES: Record<
+    OnlineProvider,
+    { tenant: string; client: string; organizer: string }
+> = {
+    teams: {
+        tenant: 'contoso.onmicrosoft.com',
+        client: '00000000-0000-0000-0000-000000000000',
+        organizer: 'meetings@contoso.com',
+    },
+    google_meet: {
+        tenant: '',
+        client: '123456789012-abc123.apps.googleusercontent.com',
+        organizer: 'meetings@contoso.com',
+    },
+};
+
+// The Google APIs the company's project has to turn on, as Google names them.
+const GOOGLE_APIS = [
+    'Google Meet REST API',
+    'Google Calendar API',
+    'People API',
+];
+
+// The setup steps, in order; some show the redirect address or the
+// permissions under them.
+const STEPS: Record<
+    OnlineProvider,
+    { key: string; show?: 'redirect' | 'permissions' | 'apis' }[]
+> = {
+    teams: [
+        { key: 'register' },
+        { key: 'redirect', show: 'redirect' },
+        { key: 'permissions', show: 'permissions' },
+        { key: 'secret' },
+        { key: 'ids' },
+        { key: 'organizer' },
+    ],
+    google_meet: [
+        { key: 'project' },
+        { key: 'apis', show: 'apis' },
+        { key: 'consent', show: 'permissions' },
+        { key: 'redirect', show: 'redirect' },
+        { key: 'ids' },
+        { key: 'organizer' },
+    ],
 };
 
 const STATE_STYLES: Record<IntegrationState, string> = {
@@ -54,9 +101,9 @@ const STATE_STYLES: Record<IntegrationState, string> = {
 
 /**
  * Settings → Integrations (T-305, T-307): the company's own Microsoft
- * Teams app and the one organizer account meetings are made in. Each
- * company connects its own account; the secret goes in and never comes
- * back out.
+ * Teams and Google Meet apps, and the one organizer account each makes
+ * meetings with. Each company connects its own accounts; the secret goes
+ * in and never comes back out.
  */
 export default function Integrations({ enabled, services }: Props) {
     const { t } = useTranslation();
@@ -81,15 +128,30 @@ export default function Integrations({ enabled, services }: Props) {
                     </p>
                 )}
 
-                <TeamsCard service={services.teams} />
+                {PROVIDERS.map((provider) => (
+                    <ServiceCard
+                        key={provider}
+                        provider={provider}
+                        service={services[provider]}
+                    />
+                ))}
             </div>
         </>
     );
 }
 
-function TeamsCard({ service }: { service: IntegrationService }) {
+function ServiceCard({
+    provider,
+    service,
+}: {
+    provider: OnlineProvider;
+    service: IntegrationService;
+}) {
     const { t } = useTranslation();
     const { locale } = useLocale();
+    const name = t(`integrations.${provider}.title`);
+    const isTeams = provider === 'teams';
+    const id = (field: string) => `${provider}-${field}`;
     const form = useForm({
         tenant_id: service.tenant_id ?? '',
         client_id: service.client_id ?? '',
@@ -102,7 +164,7 @@ function TeamsCard({ service }: { service: IntegrationService }) {
 
     const save = (event: FormEvent) => {
         event.preventDefault();
-        form.put(update.url({ provider: 'teams' }), {
+        form.put(update.url({ provider }), {
             ...KEEP,
             onSuccess: () => form.setData('client_secret', ''),
         });
@@ -111,15 +173,15 @@ function TeamsCard({ service }: { service: IntegrationService }) {
     const runTest = () => {
         setTesting(true);
         router.post(
-            test.url({ provider: 'teams' }),
+            test.url({ provider }),
             {},
             { ...KEEP, onFinish: () => setTesting(false) },
         );
     };
 
     const reset = () => {
-        if (window.confirm(t('integrations.resetConfirm'))) {
-            router.delete(destroy.url({ provider: 'teams' }), {
+        if (window.confirm(t('integrations.resetConfirm', { service: name }))) {
+            router.delete(destroy.url({ provider }), {
                 ...KEEP,
                 onSuccess: () => form.reset(),
             });
@@ -133,7 +195,7 @@ function TeamsCard({ service }: { service: IntegrationService }) {
 
     return (
         <section
-            aria-labelledby="teams-title"
+            aria-labelledby={id('title')}
             className="flex flex-col gap-6 rounded-2xl border p-5"
         >
             <header className="flex flex-wrap items-start justify-between gap-3">
@@ -142,11 +204,11 @@ function TeamsCard({ service }: { service: IntegrationService }) {
                         <Video className="size-5" />
                     </span>
                     <div className="space-y-1">
-                        <h2 id="teams-title" className="font-semibold">
-                            {t('integrations.teams.title')}
+                        <h2 id={id('title')} className="font-semibold">
+                            {name}
                         </h2>
                         <p className="max-w-xl text-sm text-muted-foreground">
-                            {t('integrations.teams.intro')}
+                            {t(`integrations.${provider}.intro`)}
                         </p>
                     </div>
                 </div>
@@ -165,7 +227,9 @@ function TeamsCard({ service }: { service: IntegrationService }) {
                     role="alert"
                     className="rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive"
                 >
-                    {t(`integrations.reasons.${service.status_reason}`)}
+                    {t(
+                        `integrations.reasons.${provider}.${service.status_reason}`,
+                    )}
                 </p>
             )}
             {service.secret_expiring && service.secret_expires_on && (
@@ -181,44 +245,46 @@ function TeamsCard({ service }: { service: IntegrationService }) {
 
             <form onSubmit={save} className="grid gap-5">
                 <div className="grid gap-4 md:grid-cols-2">
+                    {isTeams && (
+                        <div className="grid gap-2">
+                            <Label htmlFor={id('tenant_id')}>
+                                {t('integrations.fields.tenantId')}
+                            </Label>
+                            <Input
+                                id={id('tenant_id')}
+                                dir="ltr"
+                                autoComplete="off"
+                                value={form.data.tenant_id}
+                                onChange={(e) =>
+                                    form.setData('tenant_id', e.target.value)
+                                }
+                                placeholder={EXAMPLES[provider].tenant}
+                            />
+                            <InputError message={form.errors.tenant_id} />
+                        </div>
+                    )}
                     <div className="grid gap-2">
-                        <Label htmlFor="tenant_id">
-                            {t('integrations.fields.tenantId')}
-                        </Label>
-                        <Input
-                            id="tenant_id"
-                            dir="ltr"
-                            autoComplete="off"
-                            value={form.data.tenant_id}
-                            onChange={(e) =>
-                                form.setData('tenant_id', e.target.value)
-                            }
-                            placeholder={EXAMPLES.tenant}
-                        />
-                        <InputError message={form.errors.tenant_id} />
-                    </div>
-                    <div className="grid gap-2">
-                        <Label htmlFor="client_id">
+                        <Label htmlFor={id('client_id')}>
                             {t('integrations.fields.clientId')}
                         </Label>
                         <Input
-                            id="client_id"
+                            id={id('client_id')}
                             dir="ltr"
                             autoComplete="off"
                             value={form.data.client_id}
                             onChange={(e) =>
                                 form.setData('client_id', e.target.value)
                             }
-                            placeholder={EXAMPLES.client}
+                            placeholder={EXAMPLES[provider].client}
                         />
                         <InputError message={form.errors.client_id} />
                     </div>
                     <div className="grid gap-2">
-                        <Label htmlFor="client_secret">
+                        <Label htmlFor={id('client_secret')}>
                             {t('integrations.fields.clientSecret')}
                         </Label>
                         <PasswordInput
-                            id="client_secret"
+                            id={id('client_secret')}
                             autoComplete="new-password"
                             value={form.data.client_secret}
                             onChange={(e) =>
@@ -232,39 +298,43 @@ function TeamsCard({ service }: { service: IntegrationService }) {
                         />
                         <InputError message={form.errors.client_secret} />
                     </div>
-                    <div className="grid gap-2">
-                        <Label htmlFor="secret_expires_on">
-                            {t('integrations.fields.secretExpires')}
-                        </Label>
-                        <Input
-                            id="secret_expires_on"
-                            type="date"
-                            value={form.data.secret_expires_on}
-                            onChange={(e) =>
-                                form.setData(
-                                    'secret_expires_on',
-                                    e.target.value,
-                                )
-                            }
-                        />
-                        <InputError message={form.errors.secret_expires_on} />
-                    </div>
+                    {isTeams && (
+                        <div className="grid gap-2">
+                            <Label htmlFor={id('secret_expires_on')}>
+                                {t('integrations.fields.secretExpires')}
+                            </Label>
+                            <Input
+                                id={id('secret_expires_on')}
+                                type="date"
+                                value={form.data.secret_expires_on}
+                                onChange={(e) =>
+                                    form.setData(
+                                        'secret_expires_on',
+                                        e.target.value,
+                                    )
+                                }
+                            />
+                            <InputError
+                                message={form.errors.secret_expires_on}
+                            />
+                        </div>
+                    )}
                     <div className="grid gap-2 md:col-span-2">
-                        <Label htmlFor="organizer_email">
+                        <Label htmlFor={id('organizer_email')}>
                             {t('integrations.fields.organizerEmail')}
                         </Label>
                         <Input
-                            id="organizer_email"
+                            id={id('organizer_email')}
                             type="email"
                             dir="ltr"
                             value={form.data.organizer_email}
                             onChange={(e) =>
                                 form.setData('organizer_email', e.target.value)
                             }
-                            placeholder={EXAMPLES.organizer}
+                            placeholder={EXAMPLES[provider].organizer}
                         />
                         <p className="text-xs text-muted-foreground">
-                            {t('integrations.fields.organizerHint')}
+                            {t(`integrations.${provider}.organizerHint`)}
                         </p>
                         <InputError message={form.errors.organizer_email} />
                     </div>
@@ -280,10 +350,14 @@ function TeamsCard({ service }: { service: IntegrationService }) {
                     />
                     <span className="space-y-0.5">
                         <span className="block font-medium">
-                            {t('integrations.fields.enabled')}
+                            {t('integrations.fields.enabled', {
+                                service: name,
+                            })}
                         </span>
                         <span className="block text-muted-foreground">
-                            {t('integrations.fields.enabledHint')}
+                            {t('integrations.fields.enabledHint', {
+                                service: name,
+                            })}
                         </span>
                     </span>
                 </label>
@@ -325,18 +399,27 @@ function TeamsCard({ service }: { service: IntegrationService }) {
                 </div>
             </form>
 
-            <Organizer service={service} date={date} />
-            <SetupHelp service={service} />
+            <Organizer
+                provider={provider}
+                service={service}
+                date={date}
+                serviceName={name}
+            />
+            <SetupHelp provider={provider} service={service} name={name} />
         </section>
     );
 }
 
 function Organizer({
+    provider,
     service,
     date,
+    serviceName,
 }: {
+    provider: OnlineProvider;
     service: IntegrationService;
     date: (iso: string) => string;
+    serviceName: string;
 }) {
     const { t } = useTranslation();
     const { status, name, connected_at } = service.organizer;
@@ -379,9 +462,7 @@ function Organizer({
                             status === 'needs_reconnect' ? 'default' : 'outline'
                         }
                         disabled={!ready}
-                        onClick={() =>
-                            router.post(connect.url({ provider: 'teams' }))
-                        }
+                        onClick={() => router.post(connect.url({ provider }))}
                     >
                         <PlugZap />
                         {status === 'needs_reconnect'
@@ -397,11 +478,12 @@ function Organizer({
                                 window.confirm(
                                     t(
                                         'integrations.organizer.disconnectConfirm',
+                                        { service: serviceName },
                                     ),
                                 )
                             ) {
                                 router.delete(
-                                    disconnect.url({ provider: 'teams' }),
+                                    disconnect.url({ provider }),
                                     KEEP,
                                 );
                             }
@@ -415,7 +497,15 @@ function Organizer({
     );
 }
 
-function SetupHelp({ service }: { service: IntegrationService }) {
+function SetupHelp({
+    provider,
+    service,
+    name,
+}: {
+    provider: OnlineProvider;
+    service: IntegrationService;
+    name: string;
+}) {
     const { t } = useTranslation();
     const [copied, setCopied] = useState(false);
 
@@ -429,51 +519,59 @@ function SetupHelp({ service }: { service: IntegrationService }) {
     return (
         <details className="group rounded-xl border p-4 text-sm">
             <summary className="cursor-pointer font-medium">
-                {t('integrations.help.title')}
+                {t('integrations.help.title', { service: name })}
             </summary>
             <ol className="mt-3 list-decimal space-y-3 ps-5 text-muted-foreground">
-                <li>{t('integrations.help.register')}</li>
-                <li className="space-y-2">
-                    <span>{t('integrations.help.redirect')}</span>
-                    <span className="flex items-center gap-2">
-                        <code
-                            dir="ltr"
-                            className="min-w-0 flex-1 truncate rounded-md bg-muted px-2 py-1 text-xs text-foreground"
-                        >
-                            {service.redirect_uri}
-                        </code>
-                        <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            onClick={copy}
-                        >
-                            <Copy />
-                            {copied
-                                ? t('integrations.help.copied')
-                                : t('integrations.help.copy')}
-                        </Button>
-                    </span>
-                </li>
-                <li className="space-y-2">
-                    <span>{t('integrations.help.permissions')}</span>
-                    <span className="flex flex-wrap gap-1.5" dir="ltr">
-                        {service.permissions.map((permission) => (
-                            <code
-                                key={permission}
-                                className="rounded-md bg-muted px-1.5 py-0.5 text-xs text-foreground"
-                            >
-                                {permission}
-                            </code>
-                        ))}
-                    </span>
-                    <span className="block">
-                        {t('integrations.help.optional')}
-                    </span>
-                </li>
-                <li>{t('integrations.help.secret')}</li>
-                <li>{t('integrations.help.ids')}</li>
-                <li>{t('integrations.help.organizer')}</li>
+                {STEPS[provider].map((step) => (
+                    <li key={step.key} className="space-y-2">
+                        <span className="block">
+                            {t(`integrations.${provider}.help.${step.key}`)}
+                        </span>
+                        {step.show === 'redirect' && (
+                            <span className="flex items-center gap-2">
+                                <code
+                                    dir="ltr"
+                                    className="min-w-0 flex-1 truncate rounded-md bg-muted px-2 py-1 text-xs text-foreground"
+                                >
+                                    {service.redirect_uri}
+                                </code>
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={copy}
+                                >
+                                    <Copy />
+                                    {copied
+                                        ? t('integrations.help.copied')
+                                        : t('integrations.help.copy')}
+                                </Button>
+                            </span>
+                        )}
+                        {(step.show === 'permissions' ||
+                            step.show === 'apis') && (
+                            <span className="flex flex-wrap gap-1.5" dir="ltr">
+                                {(step.show === 'apis'
+                                    ? GOOGLE_APIS
+                                    : service.permissions
+                                ).map((permission) => (
+                                    <code
+                                        key={permission}
+                                        className="rounded-md bg-muted px-1.5 py-0.5 text-xs text-foreground"
+                                    >
+                                        {permission}
+                                    </code>
+                                ))}
+                            </span>
+                        )}
+                        {step.show === 'permissions' &&
+                            provider === 'teams' && (
+                                <span className="block">
+                                    {t('integrations.teams.help.optional')}
+                                </span>
+                            )}
+                    </li>
+                ))}
             </ol>
         </details>
     );

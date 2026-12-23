@@ -7,7 +7,7 @@ use Carbon\CarbonImmutable;
 
 /**
  * An online meeting service a company connects with its own account
- * (Microsoft Teams, later Google Meet). Every call takes the company's
+ * (Microsoft Teams, Google Meet). Every call takes the company's
  * connection, so no two companies ever share an account or a token.
  *
  * Calls throw ProviderException with a reason the screens can show; they
@@ -19,6 +19,12 @@ interface OnlineMeetingProvider
      * Checks the app's details by asking the service for a token.
      */
     public function testConnection(MeetingConnection $connection): void;
+
+    /**
+     * Drops any token kept for the connection, after its details or its
+     * organizer change.
+     */
+    public function forget(MeetingConnection $connection): void;
 
     /**
      * Where to send an admin to sign in with the organizer account.
@@ -33,8 +39,15 @@ interface OnlineMeetingProvider
 
     public function createMeeting(MeetingConnection $connection, MeetingDetails $details): OnlineMeeting;
 
+    /**
+     * Moves or renames the online meeting. Services whose links carry no
+     * time (Google Meet) have nothing to do.
+     */
     public function updateMeeting(MeetingConnection $connection, string $externalId, MeetingDetails $details): void;
 
+    /**
+     * Deletes the online meeting, where the service can.
+     */
     public function cancelMeeting(MeetingConnection $connection, string $externalId): void;
 
     /**
