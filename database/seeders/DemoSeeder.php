@@ -3,50 +3,57 @@
 namespace Database\Seeders;
 
 use App\Domain\Companies\Enums\CompanyRole;
-use App\Domain\Companies\Enums\MemberStatus;
-use App\Domain\Companies\Enums\ProjectRole;
-use App\Domain\Companies\Support\CurrentCompany;
-use App\Domain\Projects\Actions\SetProjectMember;
-use App\Domain\Projects\Models\Project;
 use App\Models\User;
 use Database\Seeders\Demo\DemoCompany;
 use Database\Seeders\Demo\Passwords;
 use Illuminate\Database\Seeder;
 
 /**
- * A few companies full of data to click around in (T-415):
+ * Two companies full of data to click around in (T-415), the same people
+ * in both: "شركة النيل الرقمية" in Arabic (large) and "Delta Labs" in
+ * English (medium).
  *
- * - owner@taskora.test owns "شركة النيل الرقمية" (Arabic, large) and
- *   "Delta Labs" (English, medium).
- * - member@taskora.test is a Member of the first one, on two projects.
+ * - owner@taskora.test owns both, and is a platform admin (/admin, once
+ *   two-factor sign-in is on).
+ * - admin@, manager@, member@ and guest@taskora.test have that role in
+ *   both, with work, time and messages of their own.
  *
  * Everyone's password is "password". SEED_COMPANIES adds more companies
  * of random sizes, each with its own people (user1@company3.test...).
  */
 class DemoSeeder extends Seeder
 {
-    public function run(DemoCompany $builder, SetProjectMember $setMember, CurrentCompany $current): void
+    /** The sign-in accounts below the Owner, by role. */
+    public const ACCOUNTS = [
+        'admin' => ['admin@taskora.test', 'Amr Admin'],
+        'manager' => ['manager@taskora.test', 'Mariam Manager'],
+        'member' => ['member@taskora.test', 'Mona Member'],
+        'guest' => ['guest@taskora.test', 'Gamal Guest'],
+    ];
+
+    public function run(DemoCompany $builder): void
     {
+        if (app()->isProduction()) {
+            $this->command->error('The demo data signs everyone in with "password": it is not for production.');
+
+            return;
+        }
+
         $owner = $this->user('owner@taskora.test', 'Ahmed Owner', 'ar');
-        $member = $this->user('member@taskora.test', 'Mona Member', 'ar');
+        $people = [];
 
-        $first = $builder->build(1, 'large', 'ar', ['owner' => $owner, 'name' => 'شركة النيل الرقمية', 'slug' => 'nile-digital']);
-        $builder->build(2, 'medium', 'en', ['owner' => $owner, 'name' => 'Delta Labs', 'slug' => 'delta-labs']);
+        foreach (self::ACCOUNTS as $role => [$email, $name]) {
+            $people[CompanyRole::from($role)->value] = $this->user($email, $name, $role === 'guest' ? 'en' : 'ar');
+        }
 
-        $first->memberships()->create([
-            'user_id' => $member->id,
-            'role' => CompanyRole::Member,
-            'status' => MemberStatus::Active,
-            'job_title' => 'مطور واجهات',
-            'joined_at' => now()->subMonths(3),
-        ]);
-        $member->forceFill(['current_company_id' => $first->id])->save();
+        $first = $builder->build(1, 'large', 'ar', ['owner' => $owner, 'people' => $people, 'name' => 'شركة النيل الرقمية', 'slug' => 'nile-digital']);
+        $builder->build(2, 'medium', 'en', ['owner' => $owner, 'people' => $people, 'name' => 'Delta Labs', 'slug' => 'delta-labs']);
 
-        $current->runAs($first, function () use ($first, $member, $setMember) {
-            foreach (Project::query()->where('company_id', $first->id)->whereNull('archived_at')->orderBy('position')->limit(2)->get() as $project) {
-                $setMember->handle($project, $member->id, ProjectRole::Member);
-            }
-        });
+        foreach ([$owner, ...array_values($people)] as $user) {
+            $user->forceFill(['current_company_id' => $first->id])->save();
+        }
+
+        $owner->forceFill(['super_admin_at' => now()])->save();
 
         $extra = max(0, (int) (config('taskora.seed_companies') ?? 3) - 2);
 
@@ -54,7 +61,7 @@ class DemoSeeder extends Seeder
             $builder->build(3 + $i, ['small', 'medium', 'large'][$i % 3], $i % 3 === 1 ? 'en' : 'ar');
         }
 
-        $this->command->info('Demo ready. Sign in as owner@taskora.test or member@taskora.test with "password".');
+        $this->command->info('Demo ready. Sign in as owner@, admin@, manager@, member@ or guest@taskora.test with "password".');
     }
 
     private function user(string $email, string $name, string $locale): User
