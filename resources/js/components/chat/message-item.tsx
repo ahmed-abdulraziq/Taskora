@@ -12,7 +12,7 @@ import {
     SmilePlus,
     Trash2,
 } from 'lucide-react';
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ItemIcon } from '@/components/files/file-icon';
 import { ColorDot, PersonAvatar } from '@/components/projects/bits';
@@ -26,7 +26,15 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Textarea } from '@/components/ui/textarea';
 import { useLocale } from '@/hooks/use-locale';
-import { formatMessageTime, splitMentions } from '@/lib/chat';
+import {
+    formatClock,
+    formatDay,
+    formatMessageTime,
+    personColor,
+    placeMessage,
+    splitMentions,
+} from '@/lib/chat';
+import { colorOf } from '@/lib/colors';
 import { formatBytes } from '@/lib/files';
 import { cn } from '@/lib/utils';
 import { destroy, pin, react, update } from '@/routes/chat/messages';
@@ -45,14 +53,74 @@ type Props = {
     /** Hidden inside a thread, where replies don't take replies. */
     onReply?: (message: ChatMessage) => void;
     onMakeTask: (message: ChatMessage) => void;
-    compact?: boolean;
+    /** Carries on the same person's messages: no avatar or name again. */
+    grouped?: boolean;
+    /** Off in one-to-one chats, where the sides already tell who it is. */
+    showName?: boolean;
+    /** Shows the day too, where no day separator sits above. */
+    fullTime?: boolean;
 };
 
 /**
- * One chat message (T-410, T-412): who and when, the text with mentions
- * picked out, its files, task cards for references like VTX-124,
- * reactions, the thread's reply count, and a menu of what the viewer may
- * do with it.
+ * A chat's avatar: the person's picture, or their initials in their own
+ * colour.
+ */
+export function ChatAvatar({
+    person,
+    className,
+}: {
+    person: Person;
+    className?: string;
+}) {
+    return (
+        <PersonAvatar
+            person={person}
+            className={cn('size-8 ring-0', className)}
+            fallbackClassName={cn(
+                'text-[11px] font-medium',
+                colorOf(personColor(person.id)).soft,
+            )}
+        />
+    );
+}
+
+/**
+ * A run of messages: a separator above each day, and one avatar and name
+ * for messages the same person sent in a row.
+ */
+export function MessageFeed({
+    messages,
+    ...item
+}: { messages: ChatMessage[] } & Omit<Props, 'message' | 'grouped'>) {
+    const { locale } = useLocale();
+
+    return messages.map((message, i) => {
+        const { newDay, grouped } = placeMessage(message, messages[i - 1]);
+
+        return (
+            <Fragment key={message.id}>
+                {newDay && (
+                    <div className="flex justify-center pt-4 pb-1 first:pt-0">
+                        <time
+                            dateTime={message.created_at}
+                            className="rounded-full border bg-background px-3 py-0.5 text-xs text-muted-foreground"
+                        >
+                            {formatDay(message.created_at, locale)}
+                        </time>
+                    </div>
+                )}
+                <MessageItem {...item} message={message} grouped={grouped} />
+            </Fragment>
+        );
+    });
+}
+
+/**
+ * One chat message (T-410, T-412), as a bubble: the viewer's own on the
+ * end side in the brand colour, everyone else's on the start side. Holds
+ * the text with mentions picked out, its files, task cards for references
+ * like VTX-124 and the time; reactions and the thread's reply count sit
+ * under it, and a menu of what the viewer may do shows beside it.
  */
 export function MessageItem({
     message,
@@ -64,7 +132,9 @@ export function MessageItem({
     canMakeTask,
     onReply,
     onMakeTask,
-    compact = false,
+    grouped = false,
+    showName = true,
+    fullTime = false,
 }: Props) {
     const { t } = useTranslation();
     const { locale } = useLocale();
@@ -90,50 +160,57 @@ export function MessageItem({
     const canEdit = message.mine && !message.deleted && canPost;
     const canDelete = (message.mine || canModerate) && !message.deleted;
 
+    const mine = message.mine;
+    const name = message.user?.name ?? t('chat.formerMember');
+    const solid = mine && !message.deleted;
+
     return (
         <div
             id={`message-${message.id}`}
-            className="group relative flex gap-3 rounded-lg px-2 py-1.5 hover:bg-muted/50"
-        >
-            {message.user ? (
-                <PersonAvatar
-                    person={message.user}
-                    className="mt-0.5 size-8 ring-0"
-                />
-            ) : (
-                <span className="mt-0.5 size-8 shrink-0 rounded-full bg-muted" />
+            className={cn(
+                'group/message relative flex gap-2',
+                grouped ? 'mt-0.5' : 'mt-3 first:mt-0',
+                mine && 'justify-end',
             )}
-            <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-baseline gap-x-2">
-                    <span className="text-sm font-medium">
-                        {message.user?.name ?? t('chat.formerMember')}
-                    </span>
-                    <time
-                        className="text-xs text-muted-foreground"
-                        dateTime={message.created_at}
+        >
+            {!mine &&
+                (grouped ? (
+                    <span className="w-8 shrink-0" />
+                ) : message.user ? (
+                    <ChatAvatar person={message.user} />
+                ) : (
+                    <span className="size-8 shrink-0 rounded-full bg-muted" />
+                ))}
+            <div
+                className={cn(
+                    'flex max-w-[85%] min-w-0 flex-col @2xl:max-w-[70%]',
+                    mine ? 'items-end' : 'items-start',
+                    editing && 'w-full',
+                )}
+            >
+                {!mine && !grouped && showName ? (
+                    <span
+                        className={cn(
+                            'mb-0.5 max-w-full truncate rounded px-1 text-xs font-medium',
+                            message.user
+                                ? colorOf(personColor(message.user.id)).soft
+                                : 'text-muted-foreground',
+                            'bg-transparent',
+                        )}
                     >
-                        {formatMessageTime(message.created_at, locale)}
-                    </time>
-                    {message.edited && (
-                        <span className="text-xs text-muted-foreground">
-                            {t('chat.edited')}
-                        </span>
-                    )}
-                    {message.pinned && (
-                        <Pin className="size-3 text-amber-600" />
-                    )}
-                </div>
+                        <bdi>{name}</bdi>
+                    </span>
+                ) : (
+                    <span className="sr-only">{name}</span>
+                )}
 
-                {message.deleted ? (
-                    <p className="text-sm text-muted-foreground italic">
-                        {t('chat.deleted')}
-                    </p>
-                ) : editing ? (
-                    <div className="mt-1 grid gap-2">
+                {editing ? (
+                    <div className="grid w-full gap-2">
                         <Textarea
                             value={draft}
                             dir="auto"
                             autoFocus
+                            className="bg-background"
                             onChange={(e) => setDraft(e.target.value)}
                             onKeyDown={(e) => {
                                 if (e.key === 'Enter' && !e.shiftKey) {
@@ -160,67 +237,277 @@ export function MessageItem({
                         </div>
                     </div>
                 ) : (
-                    message.body && (
-                        <p
-                            className="text-sm break-words whitespace-pre-wrap"
-                            dir="auto"
-                        >
-                            {splitMentions(message.body, names).map(
-                                (segment, i) =>
-                                    segment.kind === 'mention' ? (
-                                        <span
-                                            key={i}
-                                            className="rounded bg-primary/10 px-0.5 font-medium text-primary"
-                                        >
-                                            {segment.text}
-                                        </span>
-                                    ) : (
-                                        <span key={i}>{segment.text}</span>
-                                    ),
+                    // Focusable, so a tap on a touch screen shows the menu.
+                    <div
+                        tabIndex={-1}
+                        className={cn(
+                            'relative max-w-full rounded-2xl px-3 py-1.5 text-sm outline-none',
+                            message.deleted
+                                ? 'border border-dashed text-muted-foreground'
+                                : mine
+                                  ? 'bg-primary text-primary-foreground'
+                                  : 'border bg-background dark:bg-muted',
+                            !grouped &&
+                                (mine ? 'rounded-se-sm' : 'rounded-ss-sm'),
+                        )}
+                    >
+                        {message.files.length > 0 && (
+                            <ul className="my-1 grid w-72 max-w-full gap-1">
+                                {message.files.map((file) => (
+                                    <MessageFile key={file.id} file={file} />
+                                ))}
+                            </ul>
+                        )}
+
+                        <div className="flex flex-wrap items-end gap-x-3">
+                            {message.deleted ? (
+                                <p className="italic">{t('chat.deleted')}</p>
+                            ) : (
+                                message.body && (
+                                    <p
+                                        className="min-w-0 leading-relaxed wrap-anywhere whitespace-pre-wrap"
+                                        dir="auto"
+                                    >
+                                        {splitMentions(message.body, names).map(
+                                            (segment, i) =>
+                                                segment.kind === 'mention' ? (
+                                                    // Isolated, so a Latin name doesn't turn an Arabic message around.
+                                                    <bdi
+                                                        key={i}
+                                                        className={cn(
+                                                            'rounded px-0.5 font-medium',
+                                                            mine
+                                                                ? 'bg-white/20'
+                                                                : 'bg-primary/10 text-primary dark:text-indigo-300',
+                                                        )}
+                                                    >
+                                                        {segment.text}
+                                                    </bdi>
+                                                ) : (
+                                                    <span key={i}>
+                                                        {segment.text}
+                                                    </span>
+                                                ),
+                                        )}
+                                    </p>
+                                )
                             )}
-                        </p>
-                    )
-                )}
+                            <span
+                                className={cn(
+                                    'ms-auto flex shrink-0 items-center gap-1 text-[11px]',
+                                    solid
+                                        ? 'text-primary-foreground/85'
+                                        : 'text-muted-foreground',
+                                )}
+                            >
+                                {message.pinned && (
+                                    <Pin
+                                        className={cn(
+                                            'size-3',
+                                            !solid && 'text-amber-600',
+                                        )}
+                                    />
+                                )}
+                                {message.edited && (
+                                    <span>{t('chat.edited')}</span>
+                                )}
+                                <time dateTime={message.created_at}>
+                                    {fullTime
+                                        ? formatMessageTime(
+                                              message.created_at,
+                                              locale,
+                                          )
+                                        : formatClock(
+                                              message.created_at,
+                                              locale,
+                                          )}
+                                </time>
+                            </span>
+                        </div>
 
-                {message.files.length > 0 && (
-                    <ul className="mt-1.5 grid max-w-md gap-1">
-                        {message.files.map((file) => (
-                            <MessageFile key={file.id} file={file} />
-                        ))}
-                    </ul>
-                )}
+                        {message.tasks.length > 0 && (
+                            <div className="my-1 grid w-96 max-w-full gap-1">
+                                {message.tasks.map((task) => (
+                                    <TaskCard key={task.ref} task={task} />
+                                ))}
+                            </div>
+                        )}
 
-                {message.tasks.length > 0 && (
-                    <div className="mt-1.5 grid max-w-md gap-1">
-                        {message.tasks.map((task) => (
-                            <TaskCard key={task.ref} task={task} />
-                        ))}
+                        {message.task && (
+                            <Link
+                                href={myTasks.url(undefined, {
+                                    query: { task: message.task.ref },
+                                })}
+                                className={cn(
+                                    'my-0.5 flex w-fit items-center gap-1 text-xs hover:underline',
+                                    !solid &&
+                                        'text-primary dark:text-indigo-300',
+                                )}
+                            >
+                                <ListPlus className="size-3.5" />
+                                {t('chat.taskCreated', {
+                                    ref: message.task.ref,
+                                })}
+                            </Link>
+                        )}
+
+                        {!message.deleted && (
+                            <div
+                                className={cn(
+                                    'pointer-events-none absolute -top-6 z-10 flex items-center rounded-md border bg-background text-foreground opacity-0 shadow-sm transition-opacity @2xl:-top-px',
+                                    'group-focus-within/message:pointer-events-auto group-focus-within/message:opacity-100 group-hover/message:pointer-events-auto group-hover/message:opacity-100 has-data-[state=open]:pointer-events-auto has-data-[state=open]:opacity-100',
+                                    mine
+                                        ? 'end-0 @2xl:end-full @2xl:me-1.5'
+                                        : 'start-0 @2xl:start-full @2xl:ms-1.5',
+                                )}
+                            >
+                                <DropdownMenu>
+                                    <DropdownMenuTrigger asChild>
+                                        <Button
+                                            variant="ghost"
+                                            size="icon"
+                                            className="size-7"
+                                            aria-label={t('chat.react')}
+                                        >
+                                            <SmilePlus className="size-4" />
+                                        </Button>
+                                    </DropdownMenuTrigger>
+                                    <DropdownMenuContent
+                                        align="end"
+                                        className="flex min-w-0 gap-0.5 p-1"
+                                    >
+                                        {emojis.map((emoji) => (
+                                            <DropdownMenuItem
+                                                key={emoji}
+                                                className="px-1.5 text-base"
+                                                onSelect={() =>
+                                                    toggleReaction(emoji)
+                                                }
+                                            >
+                                                {emoji}
+                                            </DropdownMenuItem>
+                                        ))}
+                                    </DropdownMenuContent>
+                                </DropdownMenu>
+                                {onReply && (
+                                    <Button
+                                        variant="ghost"
+                                        size="icon"
+                                        className="size-7"
+                                        aria-label={t('chat.reply')}
+                                        onClick={() => onReply(message)}
+                                    >
+                                        <MessageSquareReply className="size-4" />
+                                    </Button>
+                                )}
+                                <DropdownMenu>
+                                    <DropdownMenuTrigger asChild>
+                                        <Button
+                                            variant="ghost"
+                                            size="icon"
+                                            className="size-7"
+                                            aria-label={t('chat.more')}
+                                        >
+                                            <MoreHorizontal className="size-4" />
+                                        </Button>
+                                    </DropdownMenuTrigger>
+                                    <DropdownMenuContent align="end">
+                                        {canEdit && message.body !== null && (
+                                            <DropdownMenuItem
+                                                onSelect={() => {
+                                                    setDraft(
+                                                        message.body ?? '',
+                                                    );
+                                                    setEditing(true);
+                                                }}
+                                            >
+                                                <Pencil />
+                                                {t('chat.edit')}
+                                            </DropdownMenuItem>
+                                        )}
+                                        {canPin &&
+                                            message.parent_id === null && (
+                                                <DropdownMenuItem
+                                                    onSelect={() =>
+                                                        router.post(
+                                                            pin.url({
+                                                                message:
+                                                                    message.id,
+                                                            }),
+                                                            {
+                                                                pinned: !message.pinned,
+                                                            },
+                                                            options,
+                                                        )
+                                                    }
+                                                >
+                                                    {message.pinned ? (
+                                                        <PinOff />
+                                                    ) : (
+                                                        <Pin />
+                                                    )}
+                                                    {message.pinned
+                                                        ? t('chat.unpin')
+                                                        : t('chat.pin')}
+                                                </DropdownMenuItem>
+                                            )}
+                                        {canMakeTask && !message.task && (
+                                            <DropdownMenuItem
+                                                onSelect={() =>
+                                                    onMakeTask(message)
+                                                }
+                                            >
+                                                <ListPlus />
+                                                {t('chat.makeTask')}
+                                            </DropdownMenuItem>
+                                        )}
+                                        {canDelete && (
+                                            <>
+                                                <DropdownMenuSeparator />
+                                                <DropdownMenuItem
+                                                    variant="destructive"
+                                                    onSelect={() => {
+                                                        if (
+                                                            window.confirm(
+                                                                t(
+                                                                    'chat.confirmDelete',
+                                                                ),
+                                                            )
+                                                        ) {
+                                                            router.delete(
+                                                                destroy.url({
+                                                                    message:
+                                                                        message.id,
+                                                                }),
+                                                                options,
+                                                            );
+                                                        }
+                                                    }}
+                                                >
+                                                    <Trash2 />
+                                                    {t('chat.delete')}
+                                                </DropdownMenuItem>
+                                            </>
+                                        )}
+                                    </DropdownMenuContent>
+                                </DropdownMenu>
+                            </div>
+                        )}
                     </div>
                 )}
 
-                {message.task && (
-                    <Link
-                        href={myTasks.url(undefined, {
-                            query: { task: message.task.ref },
-                        })}
-                        className="mt-1 inline-flex items-center gap-1 text-xs text-primary hover:underline"
-                    >
-                        <ListPlus className="size-3.5" />
-                        {t('chat.taskCreated', { ref: message.task.ref })}
-                    </Link>
-                )}
-
                 {(message.reactions.length > 0 || message.reply_count > 0) && (
-                    <div className="mt-1 flex flex-wrap items-center gap-1">
+                    <div className="relative -mt-1 flex flex-wrap items-center gap-1 px-2">
                         {message.reactions.map((reaction) => (
                             <button
                                 key={reaction.emoji}
                                 type="button"
+                                aria-pressed={reaction.mine}
                                 onClick={() => toggleReaction(reaction.emoji)}
                                 className={cn(
-                                    'flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs',
+                                    'flex items-center gap-1 rounded-full border bg-background px-2 py-0.5 text-xs shadow-xs',
                                     reaction.mine
-                                        ? 'border-primary/40 bg-primary/10'
+                                        ? 'border-primary/50 text-primary dark:text-indigo-300'
                                         : 'hover:bg-muted',
                                 )}
                             >
@@ -232,7 +519,7 @@ export function MessageItem({
                             <button
                                 type="button"
                                 onClick={() => onReply(message)}
-                                className="flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium text-primary hover:bg-primary/10"
+                                className="flex items-center gap-1 rounded-full border bg-background px-2 py-0.5 text-xs font-medium text-primary shadow-xs hover:bg-muted dark:text-indigo-300"
                             >
                                 <MessageSquareReply className="size-3.5" />
                                 {t('chat.replies', {
@@ -243,127 +530,6 @@ export function MessageItem({
                     </div>
                 )}
             </div>
-
-            {!message.deleted && !editing && (
-                <div
-                    className={cn(
-                        'absolute end-2 -top-3 hidden items-center rounded-md border bg-background shadow-sm group-focus-within:flex group-hover:flex',
-                        compact && 'top-0',
-                    )}
-                >
-                    <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                            <Button
-                                variant="ghost"
-                                size="icon"
-                                className="size-7"
-                                aria-label={t('chat.react')}
-                            >
-                                <SmilePlus className="size-4" />
-                            </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent
-                            align="end"
-                            className="flex min-w-0 gap-0.5 p-1"
-                        >
-                            {emojis.map((emoji) => (
-                                <DropdownMenuItem
-                                    key={emoji}
-                                    className="px-1.5 text-base"
-                                    onSelect={() => toggleReaction(emoji)}
-                                >
-                                    {emoji}
-                                </DropdownMenuItem>
-                            ))}
-                        </DropdownMenuContent>
-                    </DropdownMenu>
-                    {onReply && (
-                        <Button
-                            variant="ghost"
-                            size="icon"
-                            className="size-7"
-                            aria-label={t('chat.reply')}
-                            onClick={() => onReply(message)}
-                        >
-                            <MessageSquareReply className="size-4" />
-                        </Button>
-                    )}
-                    <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                            <Button
-                                variant="ghost"
-                                size="icon"
-                                className="size-7"
-                                aria-label={t('chat.more')}
-                            >
-                                <MoreHorizontal className="size-4" />
-                            </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                            {canEdit && message.body !== null && (
-                                <DropdownMenuItem
-                                    onSelect={() => {
-                                        setDraft(message.body ?? '');
-                                        setEditing(true);
-                                    }}
-                                >
-                                    <Pencil />
-                                    {t('chat.edit')}
-                                </DropdownMenuItem>
-                            )}
-                            {canPin && message.parent_id === null && (
-                                <DropdownMenuItem
-                                    onSelect={() =>
-                                        router.post(
-                                            pin.url({ message: message.id }),
-                                            { pinned: !message.pinned },
-                                            options,
-                                        )
-                                    }
-                                >
-                                    {message.pinned ? <PinOff /> : <Pin />}
-                                    {message.pinned
-                                        ? t('chat.unpin')
-                                        : t('chat.pin')}
-                                </DropdownMenuItem>
-                            )}
-                            {canMakeTask && !message.task && (
-                                <DropdownMenuItem
-                                    onSelect={() => onMakeTask(message)}
-                                >
-                                    <ListPlus />
-                                    {t('chat.makeTask')}
-                                </DropdownMenuItem>
-                            )}
-                            {canDelete && (
-                                <>
-                                    <DropdownMenuSeparator />
-                                    <DropdownMenuItem
-                                        variant="destructive"
-                                        onSelect={() => {
-                                            if (
-                                                window.confirm(
-                                                    t('chat.confirmDelete'),
-                                                )
-                                            ) {
-                                                router.delete(
-                                                    destroy.url({
-                                                        message: message.id,
-                                                    }),
-                                                    options,
-                                                );
-                                            }
-                                        }}
-                                    >
-                                        <Trash2 />
-                                        {t('chat.delete')}
-                                    </DropdownMenuItem>
-                                </>
-                            )}
-                        </DropdownMenuContent>
-                    </DropdownMenu>
-                </div>
-            )}
         </div>
     );
 }
@@ -372,7 +538,7 @@ function MessageFile({ file }: { file: FileItem }) {
     const { t } = useTranslation();
 
     return (
-        <li className="flex items-center gap-2 rounded-lg border px-2 py-1.5">
+        <li className="flex items-center gap-2 rounded-lg border bg-background px-2 py-1.5 text-foreground">
             <ItemIcon item={file} />
             <div className="me-auto min-w-0">
                 <p className="truncate text-sm" dir="auto">
@@ -407,7 +573,7 @@ function TaskCard({ task }: { task: ChatTaskCard }) {
     return (
         <Link
             href={myTasks.url(undefined, { query: { task: task.ref } })}
-            className="flex items-center gap-2 rounded-lg border px-2 py-1.5 text-sm hover:bg-muted"
+            className="flex items-center gap-2 rounded-lg border bg-background px-2 py-1.5 text-sm text-foreground hover:bg-muted"
         >
             {task.done ? (
                 <CheckCircle2 className="size-4 shrink-0 text-emerald-600" />

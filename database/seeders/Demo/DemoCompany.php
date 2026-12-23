@@ -699,12 +699,23 @@ class DemoCompany
             $chats[] = [$direct, [$this->owner->id, $user->id]];
         }
 
+        // When each message was sent, from the newest back: short bursts of
+        // four a few minutes apart, with hours between them, so the oldest
+        // message always comes first.
+        $minutes = [];
+        $ago = 0;
+
+        for ($n = $plan['messages'] - 1; $n >= 0; $n--) {
+            $ago += $n % 4 === 3 ? mt_rand(60, 300) : mt_rand(1, 6);
+            $minutes[$n] = $ago;
+        }
+
         $rows = [];
         $last = [];
 
         for ($n = 0; $n < $plan['messages']; $n++) {
-            [$conversation, $members] = $chats[$n % count($chats)];
-            $at = now()->subMinutes(($plan['messages'] - $n) * mt_rand(20, 90));
+            [$conversation, $members] = $chats[intdiv($n, 4) % count($chats)];
+            $at = now()->subMinutes($minutes[$n]);
             $rows[] = [
                 'company_id' => $this->company->id,
                 'conversation_id' => $conversation->id,
