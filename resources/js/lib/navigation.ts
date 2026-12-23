@@ -5,6 +5,7 @@ import {
     ChartColumn,
     ClipboardCheck,
     FolderOpen,
+    Gauge,
     LayoutGrid,
     ListChecks,
     MessagesSquare,
@@ -25,6 +26,7 @@ import { index as calendar } from '@/routes/calendar';
 import { index as chat } from '@/routes/chat';
 import { index as clients } from '@/routes/clients';
 import {
+    admin as adminPanel,
     dashboard as companyDashboard,
     edit as companySettings,
 } from '@/routes/company';
@@ -106,6 +108,12 @@ export function companyNavItems(company: CurrentCompany | null): NavItem[] {
     }
 
     const items: (NavItem & { permission: CompanyPermission })[] = [
+        {
+            title: 'nav.admin',
+            href: adminPanel(),
+            icon: Gauge,
+            permission: 'members.manage',
+        },
         {
             title: 'nav.members',
             href: members(),

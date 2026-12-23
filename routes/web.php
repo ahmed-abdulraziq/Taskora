@@ -9,9 +9,11 @@ use App\Http\Controllers\Chat\MessageController;
 use App\Http\Controllers\Clients\ClientController;
 use App\Http\Controllers\Collaboration\CommentController;
 use App\Http\Controllers\Collaboration\NotificationController;
+use App\Http\Controllers\Companies\AdminPanelController;
 use App\Http\Controllers\Companies\AuditLogController;
 use App\Http\Controllers\Companies\CompanyController;
 use App\Http\Controllers\Companies\CompanySecurityController;
+use App\Http\Controllers\Companies\CustomRoleController;
 use App\Http\Controllers\Companies\DashboardController;
 use App\Http\Controllers\Companies\DepartmentController;
 use App\Http\Controllers\Companies\DomainJoinController;
@@ -178,6 +180,12 @@ Route::prefix('{company}')
         Route::delete('departments/{department}', [DepartmentController::class, 'destroy'])->name('departments.destroy');
 
         Route::get('company', [CompanyController::class, 'edit'])->name('company.edit');
+        // The admin panel and the company's own roles (T-509).
+        Route::get('admin', [AdminPanelController::class, 'show'])->name('company.admin');
+        Route::get('roles', [CustomRoleController::class, 'index'])->name('roles.index');
+        Route::post('roles', [CustomRoleController::class, 'store'])->name('roles.store');
+        Route::put('roles/{customRole}', [CustomRoleController::class, 'update'])->name('roles.update');
+        Route::delete('roles/{customRole}', [CustomRoleController::class, 'destroy'])->name('roles.destroy');
         // Settings → Security: domain, joining, required sign-in (T-119, T-121).
         Route::get('company/security', [CompanySecurityController::class, 'edit'])->name('company.security.edit');
         Route::put('company/security', [CompanySecurityController::class, 'update'])->name('company.security.update');

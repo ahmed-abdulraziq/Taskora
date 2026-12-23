@@ -8,6 +8,7 @@ use App\Domain\Companies\Actions\TransferOwnership;
 use App\Domain\Companies\Actions\UpdateMember;
 use App\Domain\Companies\Enums\CompanyRole;
 use App\Domain\Companies\Models\Company;
+use App\Domain\Companies\Models\CustomRole;
 use App\Domain\Companies\Models\Department;
 use App\Domain\Companies\Models\Invitation;
 use App\Domain\Companies\Models\JoinRequest;
@@ -63,6 +64,10 @@ class MemberController extends Controller
             // Open tasks per person, for handing them over (T-120).
             'openTasks' => Gate::allows('manageMembers', $company) ? $this->openTasks() : (object) [],
             'seats' => $limits->usageFor($company)['members'],
+            // The company's own roles, given to Members (T-509).
+            'customRoles' => Gate::allows('manageMembers', $company)
+                ? CustomRole::query()->orderBy('name')->get(['id', 'name'])->map(fn (CustomRole $r) => ['id' => $r->id, 'name' => $r->name])
+                : [],
             // Asked to join by the verified domain (T-119).
             'joinRequests' => Gate::allows('manageMembers', $company)
                 ? JoinRequest::query()->with('user:id,name,email,avatar_url')->where('status', 'pending')->oldest()->get()
@@ -102,6 +107,7 @@ class MemberController extends Controller
 
         $data = $request->validate([
             'role' => ['sometimes', 'nullable', Rule::enum(CompanyRole::class)],
+            'custom_role_id' => ['sometimes', 'nullable', 'integer'],
             'job_title' => ['sometimes', 'nullable', 'string', 'max:100'],
             'department_id' => ['sometimes', 'nullable', 'integer'],
             'manager_id' => ['sometimes', 'nullable', 'integer'],

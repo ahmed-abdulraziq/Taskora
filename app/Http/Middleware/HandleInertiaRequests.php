@@ -183,7 +183,7 @@ class HandleInertiaRequests extends Middleware
             'slug' => $company->slug,
             'logo_url' => $company->logo_url,
             'role' => $membership->role->value,
-            'permissions' => array_map(fn ($p) => $p->value, $membership->role->permissions()),
+            'permissions' => array_map(fn ($p) => $p->value, $membership->permissions()),
         ];
     }
 }

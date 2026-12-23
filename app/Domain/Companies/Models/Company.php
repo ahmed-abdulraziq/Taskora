@@ -142,7 +142,7 @@ class Company extends Model
         return $this->belongsToMany(User::class, 'company_user')
             ->using(Membership::class)
             ->as('membership')
-            ->withPivot(['id', 'role', 'status', 'job_title', 'department_id', 'manager_id', 'joined_at'])
+            ->withPivot(['id', 'role', 'custom_role_id', 'status', 'job_title', 'department_id', 'manager_id', 'joined_at'])
             ->withTimestamps();
     }
 
@@ -168,6 +168,14 @@ class Company extends Model
     public function clients(): HasMany
     {
         return $this->hasMany(Client::class);
+    }
+
+    /**
+     * @return HasMany<CustomRole, $this>
+     */
+    public function customRoles(): HasMany
+    {
+        return $this->hasMany(CustomRole::class);
     }
 
     /**

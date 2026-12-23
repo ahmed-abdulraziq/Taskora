@@ -21,6 +21,11 @@ return [
         'project' => [
             'deleted' => 'Deleted a project',
         ],
+        'role' => [
+            'created' => 'Added a role',
+            'updated' => 'Changed a role’s permissions',
+            'deleted' => 'Deleted a role',
+        ],
         'files' => [
             'shared' => 'Shared a file or folder',
             'unshared' => 'Stopped sharing',
@@ -63,6 +68,11 @@ return [
         ],
         'project' => [
             'deleted' => ':name (:key)',
+        ],
+        'role' => [
+            'created' => ':name: :permissions permissions',
+            'updated' => ':name: :permissions permissions',
+            'deleted' => ':name (:members members)',
         ],
         'files' => [
             'shared' => '“:name” with :with, :level',

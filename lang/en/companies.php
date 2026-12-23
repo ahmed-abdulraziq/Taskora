@@ -132,4 +132,15 @@ return [
             ],
         ],
     ],
+
+    // The company's own roles (T-509).
+    'custom_roles' => [
+        'created' => 'The role “:name” was added.',
+        'updated' => 'The role “:name” was saved.',
+        'deleted' => 'The role “:name” was deleted. :n members went back to the Member role.',
+        'errors' => [
+            'taken' => 'There is already a role with this name.',
+            'limit' => 'A company can have up to :n roles.',
+        ],
+    ],
 ];

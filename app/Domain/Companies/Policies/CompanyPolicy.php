@@ -86,6 +86,16 @@ class CompanyPolicy
         return $this->allows($user, $company, CompanyPermission::ViewUsage);
     }
 
+    /**
+     * The company admin panel (T-509): people who run both the company's
+     * settings and its members, which today means Owners and Admins.
+     */
+    public function administer(User $user, Company $company): bool
+    {
+        return $this->allows($user, $company, CompanyPermission::UpdateCompany)
+            && $this->allows($user, $company, CompanyPermission::ManageMembers);
+    }
+
     private function allows(User $user, Company $company, CompanyPermission $permission): bool
     {
         return $this->membership($user, $company)?->can($permission) ?? false;

@@ -4,6 +4,7 @@ namespace App\Domain\Companies\Actions;
 
 use App\Domain\Companies\Enums\CompanyRole;
 use App\Domain\Companies\Models\AuditLog;
+use App\Domain\Companies\Models\CustomRole;
 use App\Domain\Companies\Models\Department;
 use App\Domain\Companies\Models\Membership;
 use Illuminate\Validation\ValidationException;
@@ -15,16 +16,30 @@ use Illuminate\Validation\ValidationException;
  *   edit another Admin or the Owner), and only to a role they may give.
  * - Ownership moves only through TransferOwnership.
  * - Nobody can be their own manager, directly or through a chain.
+ * - A custom role (T-509) makes the member a Member with that role's
+ *   extra permissions; any other role clears it.
  */
 class UpdateMember
 {
     /**
-     * @param  array{role?: CompanyRole|null, job_title?: string|null, department_id?: int|null, manager_id?: int|null}  $data
+     * @param  array{role?: CompanyRole|null, custom_role_id?: int|null, job_title?: string|null, department_id?: int|null, manager_id?: int|null}  $data
      */
     public function handle(Membership $member, Membership $actor, array $data): Membership
     {
         $editingSelf = $member->is($actor);
         $previousRole = null;
+        $previousName = $this->roleName($member);
+        $customRole = null;
+
+        if (array_key_exists('custom_role_id', $data) && $data['custom_role_id'] !== null) {
+            $customRole = CustomRole::query()->where('company_id', $member->company_id)->whereKey($data['custom_role_id'])->first();
+
+            if (! $customRole || (isset($data['role']) && $data['role'] !== CompanyRole::Member)) {
+                throw ValidationException::withMessages(['role' => __('companies.errors.role_not_allowed')]);
+            }
+
+            $data['role'] = CompanyRole::Member;
+        }
 
         if (! $editingSelf && ! $actor->role->outranks($member->role)) {
             throw ValidationException::withMessages(['role' => __('companies.errors.cannot_edit_member')]);
@@ -37,6 +52,15 @@ class UpdateMember
 
             $previousRole = $member->role;
             $member->role = $data['role'];
+        }
+
+        if (array_key_exists('custom_role_id', $data) || $member->role !== CompanyRole::Member) {
+            if ($editingSelf && $customRole?->id !== $member->custom_role_id) {
+                throw ValidationException::withMessages(['role' => __('companies.errors.role_not_allowed')]);
+            }
+
+            $member->custom_role_id = $member->role === CompanyRole::Member ? $customRole?->id : null;
+            $member->unsetRelation('customRole');
         }
 
         if (array_key_exists('job_title', $data)) {
@@ -59,16 +83,35 @@ class UpdateMember
 
         $member->save();
 
-        if ($previousRole !== null) {
+        $name = $this->roleName($member);
+
+        if ($previousRole !== null || $name !== $previousName) {
             AuditLog::record($actor->user_id, 'member.role_changed', $member, [
                 'member' => $member->user->name,
                 'user_id' => $member->user_id,
-                'from' => $previousRole->value,
-                'to' => $member->role->value,
+                'from' => $previousName,
+                'to' => $name,
             ]);
         }
 
         return $member;
+    }
+
+    /**
+     * The role as the audit log names it: the custom role's own name, or
+     * the built-in role's key (translated when shown).
+     */
+    private function roleName(Membership $member): string
+    {
+        if ($member->custom_role_id !== null) {
+            $name = CustomRole::query()->where('company_id', $member->company_id)->whereKey($member->custom_role_id)->value('name');
+
+            if (is_string($name)) {
+                return $name;
+            }
+        }
+
+        return $member->role->value;
     }
 
     private function validManager(Membership $member, ?int $managerId): ?int

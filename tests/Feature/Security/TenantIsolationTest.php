@@ -9,6 +9,7 @@ use App\Domain\Clients\Models\Client;
 use App\Domain\Collaboration\Models\Comment;
 use App\Domain\Companies\Enums\CompanyRole;
 use App\Domain\Companies\Models\Company;
+use App\Domain\Companies\Models\CustomRole;
 use App\Domain\Companies\Models\Department;
 use App\Domain\Companies\Models\Invitation;
 use App\Domain\Companies\Models\JoinRequest;
@@ -159,6 +160,7 @@ function isolationFixture(Company $company, User $owner, string $key): array
         ]);
         $client = Client::query()->create(['company_id' => $company->id, 'name' => 'Client '.$key]);
         $joinRequest = JoinRequest::query()->create(['company_id' => $company->id, 'user_id' => $other->id]);
+        $customRole = CustomRole::query()->create(['company_id' => $company->id, 'name' => 'Role '.$key, 'permissions' => ['reports.view']]);
         $notification = DatabaseNotification::query()->create([
             'id' => (string) Str::uuid(),
             'type' => 'task.assigned',
@@ -204,6 +206,7 @@ function isolationFixture(Company $company, User $owner, string $key): array
             'comment' => $comment->id,
             'client' => $client->id,
             'joinRequest' => $joinRequest->id,
+            'customRole' => $customRole->id,
             'milestone' => $milestone->id,
             'sprint' => $sprint->id,
             'notification' => (string) $notification->getKey(),

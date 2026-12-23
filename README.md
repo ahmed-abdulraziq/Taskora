@@ -121,6 +121,17 @@ onboarding (create a company or accept an invitation) when there is none.
   `ProjectRole` (see Projects and tasks below). Rules about a specific person (an Admin can't
   touch the Owner, a company keeps at least one Owner, no loops in the
   reporting line) live in the Actions.
+- **Company roles** (Members → Roles and permissions). A company adds its
+  own roles, such as "Accountant": a Member plus chosen permissions
+  (reports, time approval, all projects, clients, files, meetings, audit
+  log...). Settings, members and roles themselves stay with Owners and
+  Admins (`CustomRole::GRANTABLE`). The page shows every role's
+  permissions in one table; Owners and Admins give a role from the
+  Members page, and deleting one makes its people plain Members again.
+  `Membership::permissions()` is the one place permissions are worked out.
+- **Admin panel** (Owners and Admins): members by role, waiting
+  invitations and join requests, departments, security, company roles,
+  usage and the latest audit entries, each linking to its page.
 - **Invitations** are emailed, valid for 7 days, and stored as a hash.
   **Invite from a CSV file** (email, name, department, role; English or
   Arabic headers, comma or semicolon) shows every row first, with the
