@@ -5,6 +5,7 @@ namespace App\Domain\Identity\Support;
 use App\Domain\Identity\Enums\SocialProvider;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Laravel\Sanctum\PersonalAccessToken;
 
 /**
  * How the current session was signed in: with a password, or with Google
@@ -18,6 +19,9 @@ use Illuminate\Http\Request;
 final class SignInMethod
 {
     public const PASSWORD = 'password';
+
+    /** An API token won with a provider's ID token carries "via:google". */
+    public const TOKEN_PREFIX = 'via:';
 
     private const SESSION = 'auth_via';
 
@@ -64,6 +68,18 @@ final class SignInMethod
      */
     public static function current(Request $request): string
     {
+        $token = $request->user()?->currentAccessToken();
+
+        if ($token instanceof PersonalAccessToken) {
+            foreach ((array) $token->abilities as $ability) {
+                if (is_string($ability) && str_starts_with($ability, self::TOKEN_PREFIX)) {
+                    return substr($ability, strlen(self::TOKEN_PREFIX));
+                }
+            }
+
+            return self::PASSWORD;
+        }
+
         $via = $request->hasSession() ? $request->session()->get(self::SESSION) : null;
 
         return is_string($via) ? $via : self::PASSWORD;

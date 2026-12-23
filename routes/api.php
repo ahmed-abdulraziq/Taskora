@@ -37,6 +37,12 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
         ->middleware('throttle:api-token')
         ->name('auth.token.store');
 
+    // The app's own Google or Microsoft sign-in sends its ID token here.
+    Route::post('auth/{provider}', [AuthTokenController::class, 'social'])
+        ->whereIn('provider', ['google', 'microsoft'])
+        ->middleware('throttle:api-token')
+        ->name('auth.social');
+
     Route::middleware('auth:sanctum')->group(function () {
         Route::delete('auth/token', [AuthTokenController::class, 'destroy'])->name('auth.token.destroy');
         Route::get('me/devices', [AuthTokenController::class, 'index'])->name('me.devices.index');
