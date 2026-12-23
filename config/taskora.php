@@ -61,6 +61,21 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Terms and privacy (T-602)
+    |--------------------------------------------------------------------------
+    |
+    | The texts are in resources/legal. Raise the version when they change:
+    | each user's acceptance is stored with the version they accepted.
+    |
+    */
+
+    'legal' => [
+        'version' => '2026-12-23',
+        'contact' => env('TASKORA_LEGAL_CONTACT'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Company domains (T-119)
     |--------------------------------------------------------------------------
     |

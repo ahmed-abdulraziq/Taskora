@@ -42,6 +42,7 @@ use App\Http\Controllers\Projects\ProjectSettingsController;
 use App\Http\Controllers\Projects\SprintController;
 use App\Http\Controllers\Projects\TaskController;
 use App\Http\Controllers\Reports\ReportController;
+use App\Http\Controllers\Site\PublicPageController;
 use App\Http\Controllers\Time\ApprovalController;
 use App\Http\Controllers\Time\TimeEntryController;
 use App\Http\Controllers\Time\TimeTrackerController;
@@ -50,11 +51,12 @@ use App\Http\Middleware\EnforceSignInRules;
 use App\Http\Middleware\SetCurrentCompany;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\Route;
-use Laravel\Fortify\Features;
 
-Route::inertia('/', 'welcome', [
-    'canRegister' => Features::enabled(Features::registration()),
-])->name('home');
+// The public pages (T-601, T-602), each language at ?lang=ar or ?lang=en.
+Route::get('/', [PublicPageController::class, 'home'])->name('home');
+Route::get('terms', [PublicPageController::class, 'legal'])->defaults('page', 'terms')->name('terms');
+Route::get('privacy', [PublicPageController::class, 'legal'])->defaults('page', 'privacy')->name('privacy');
+Route::get('sitemap.xml', [PublicPageController::class, 'sitemap'])->name('sitemap');
 
 Route::post('locale', [LocaleController::class, 'update'])
     ->middleware('throttle:30,1')

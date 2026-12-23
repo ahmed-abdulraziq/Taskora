@@ -642,10 +642,37 @@ password from **Settings > Security**.
 
 من لوحة Cloudflare > Turnstile اعمل widget للدومين، وحط `TURNSTILE_SITE_KEY` و `TURNSTILE_SECRET_KEY` في `.env`. من غيرهم صفحة التسجيل بتشتغل من غير CAPTCHA.
 
+## Landing page, terms and privacy
+
+`/` is the public landing page (`pages/welcome.tsx`): what Taskora does, three
+screenshots of the app and the sign-up buttons. Its screenshots live in
+`public/images/landing/{ar,en}/` and the link preview in
+`public/images/landing/og.png`.
+
+Every public page has a title and description for search engines, a canonical
+address and `hreflang` links for Arabic and English (`?lang=ar` / `?lang=en`),
+and `/sitemap.xml` lists them (`app/Http/Controllers/Site/PublicPageController.php`).
+
+`/terms` and `/privacy` are written in Markdown in `resources/legal/{ar,en}/`.
+They are drafts: have a lawyer review them before launch, and add who runs the
+service and which law applies. Set the contact address in `.env`:
+
+```
+TASKORA_LEGAL_CONTACT=legal@your-domain.com
+```
+
+Sign-up asks people to accept both, and the account keeps when and which version
+they accepted (`users.terms_accepted_at`, `users.terms_version`). Signing up with
+Google or Microsoft counts as accepting, and the button says so. When the texts
+change, raise `taskora.legal.version` in `config/taskora.php`.
+
+Google's consent screen asks for the privacy policy's address: use
+`https://your-domain.com/privacy`.
+
 ## Languages and direction
 
 The server picks the language for each request (`app/Http/Middleware/SetLocale.php`):
-the user's saved choice, then the `locale` cookie, then the browser's
+a `?lang=` in the address (the public pages use it), the user's saved choice, then the `locale` cookie, then the browser's
 `Accept-Language`, then `APP_LOCALE` (Arabic by default). It renders
 `<html lang dir>` and shares `locale` and `direction` with the page.
 

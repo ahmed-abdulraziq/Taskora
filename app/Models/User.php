@@ -39,6 +39,8 @@ use Laravel\Sanctum\HasApiTokens;
  * @property Carbon|null $two_factor_confirmed_at
  * @property string|null $remember_token
  * @property string|null $last_sign_in_via password, google or microsoft (T-121)
+ * @property Carbon|null $terms_accepted_at When they accepted the terms and privacy policy (T-602)
+ * @property string|null $terms_version Which version they accepted
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read Collection<int, Membership> $memberships
@@ -61,6 +63,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     {
         return [
             'email_verified_at' => 'datetime',
+            'terms_accepted_at' => 'datetime',
             'current_company_id' => 'integer',
             'password' => 'hashed',
             'two_factor_confirmed_at' => 'datetime',
@@ -108,6 +111,19 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     public function socialAccounts(): HasMany
     {
         return $this->hasMany(SocialAccount::class);
+    }
+
+    /**
+     * Notes that they accepted the current terms and privacy policy (T-602).
+     */
+    public function recordTermsAccepted(): static
+    {
+        $this->forceFill([
+            'terms_accepted_at' => now(),
+            'terms_version' => (string) config('taskora.legal.version'),
+        ])->save();
+
+        return $this;
     }
 
     public function hasPassword(): bool

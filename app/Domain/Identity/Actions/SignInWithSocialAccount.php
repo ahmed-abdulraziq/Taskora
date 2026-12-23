@@ -81,6 +81,8 @@ class SignInWithSocialAccount
                 'password' => null,
                 'email_verified_at' => $trusted ? now() : null,
             ])->save();
+            // The sign-in buttons say that continuing accepts the terms (T-602).
+            $user->recordTermsAccepted();
 
             $this->link($user, $profile);
 

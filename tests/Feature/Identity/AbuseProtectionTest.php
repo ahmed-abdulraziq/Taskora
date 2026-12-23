@@ -5,7 +5,7 @@ use Illuminate\Support\Facades\Http;
 
 function registration(string $email, array $extra = []): array
 {
-    return ['name' => 'Test', 'email' => $email, 'password' => 'password', 'password_confirmation' => 'password', ...$extra];
+    return ['name' => 'Test', 'email' => $email, 'password' => 'password', 'password_confirmation' => 'password', 'terms' => '1', ...$extra];
 }
 
 it('limits sign-ups from one address', function () {
