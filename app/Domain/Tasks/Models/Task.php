@@ -217,6 +217,11 @@ class Task extends Model
      */
     public function isBlocked(): bool
     {
+        // withListData() asks the database instead of loading each blocker.
+        if (array_key_exists('has_open_blockers', $this->attributes)) {
+            return (bool) $this->attributes['has_open_blockers'];
+        }
+
         if ($this->relationLoaded('blockers')) {
             return $this->blockers->contains(fn (Task $t) => $t->completed_at === null);
         }
@@ -231,7 +236,8 @@ class Task extends Model
      */
     public function scopeWithListData(Builder $query): void
     {
-        $query->with(['project', 'status', 'assignees', 'labels', 'blockers'])
+        $query->with(['project', 'status', 'assignees', 'labels'])
+            ->withExists(['blockers as has_open_blockers' => fn ($q) => $q->whereNull('completed_at')])
             ->withCount([
                 'subtasks',
                 'subtasks as subtasks_done_count' => fn ($q) => $q->whereNotNull('completed_at'),

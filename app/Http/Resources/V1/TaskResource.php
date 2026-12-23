@@ -37,7 +37,10 @@ class TaskResource extends JsonResource
             'completed_at' => $this->completed_at?->toIso8601String(),
             'is_done' => $this->completed_at !== null,
             'is_overdue' => app(Workload::class)->isOverdue($this->resource),
-            'is_blocked' => $this->whenLoaded('blockers', fn () => $this->isBlocked()),
+            'is_blocked' => $this->when(
+                $this->resource->relationLoaded('blockers') || array_key_exists('has_open_blockers', $this->resource->getAttributes()),
+                fn () => $this->isBlocked(),
+            ),
             'position' => $this->position,
             'project' => $this->whenLoaded('project', fn () => $this->project->only(['id', 'key', 'name', 'color', 'icon'])),
             'status' => $this->whenLoaded('status', fn () => (new TaskStatusResource($this->status))->resolve()),

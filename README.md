@@ -614,8 +614,11 @@ unread.
   and as a Member, with their query counts (`tests/Feature/Performance`
   holds each page under 60 queries and no query run 10 times). On the demo
   data the slowest, the dashboard of a 40-person company, answers in about
-  0.35 s. Measure with `INERTIA_DEVTOOLS_ENABLED=false`: the Inertia
-  devtools, on by default in local, triple the time of the big pages.
+  0.35 s. With 50 projects and 5,000 tasks the dashboard answers in under
+  0.1 s: its project list (up to 2,000 tasks) follows as a deferred prop
+  in about 0.8 s, the same time the Projects page takes. Measure with
+  `INERTIA_DEVTOOLS_ENABLED=false`: the Inertia devtools, on by default in
+  local, triple the time of the big pages.
 - **Tests.** `tests/Feature/Security` checks every company route (web and
   API) against people from other companies, the roles' permissions, the
   headers and the sign-in rules. A new route parameter fails the

@@ -8,6 +8,8 @@ import { StatsCards } from '@/components/dashboard/stats-cards';
 import { ProjectList } from '@/components/projects/project-list';
 import { TaskDrawer } from '@/components/projects/task-drawer';
 import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
+import { useKept } from '@/hooks/use-kept';
 import { useTaskDrawer } from '@/hooks/use-task-drawer';
 import { dashboard } from '@/routes';
 import { index as calendar } from '@/routes/calendar';
@@ -23,7 +25,8 @@ import type {
 
 type Props = {
     projects: Project[];
-    tasks: Task[];
+    /** Deferred: arrives right after the page (T-208). */
+    tasks?: Task[];
     stats: DashboardStats;
     teams: TeamSummary[];
     canCreate: boolean;
@@ -48,6 +51,7 @@ export default function Dashboard({
     const { auth } = usePage().props;
     const [creating, setCreating] = useState(false);
     const taskDrawer = useTaskDrawer();
+    const listTasks = useKept(tasks);
 
     const newButton = canCreate && (
         <Button onClick={() => setCreating(true)}>
@@ -113,11 +117,24 @@ export default function Dashboard({
                     }
                 />
 
-                <ProjectList
-                    projects={projects}
-                    tasks={tasks}
-                    emptyAction={newButton}
-                />
+                {listTasks || projects.length === 0 ? (
+                    <ProjectList
+                        projects={projects}
+                        tasks={listTasks ?? []}
+                        emptyAction={newButton}
+                    />
+                ) : (
+                    <section
+                        className="grid gap-3 rounded-2xl border bg-card p-4"
+                        aria-busy="true"
+                        aria-label={t('projects.listTitle')}
+                    >
+                        <Skeleton className="h-6 w-40" />
+                        {projects.slice(0, 4).map((project) => (
+                            <Skeleton key={project.id} className="h-10" />
+                        ))}
+                    </section>
+                )}
             </div>
 
             <NewProjectDialog
