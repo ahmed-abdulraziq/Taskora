@@ -11,9 +11,10 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Picks the interface language for the request.
  *
- * Order: the signed-in user's saved choice, then the "locale" cookie (set
- * before sign-in), then the browser's or app's Accept-Language header, then
- * the default from config/app.php.
+ * Order: a ?lang= in the address (the public pages link each language
+ * that way, for search engines), the signed-in user's saved choice, then
+ * the "locale" cookie (set before sign-in), then the browser's or app's
+ * Accept-Language header, then the default from config/app.php.
  */
 class SetLocale
 {
@@ -32,6 +33,7 @@ class SetLocale
     public function resolve(Request $request): Locale
     {
         $candidates = [
+            $request->query('lang'),
             $request->user()?->locale,
             $request->cookie(self::COOKIE),
             $request->getPreferredLanguage(Locale::codes()),

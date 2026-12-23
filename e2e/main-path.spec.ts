@@ -28,6 +28,7 @@ test('a new person gets from sign-up to tracked time and a file', async ({
         await page.locator('#email').fill(email);
         await page.locator('#password').fill(password);
         await page.locator('#password_confirmation').fill(password);
+        await page.locator('#terms').click();
         await page.locator('[data-test="register-user-button"]').click();
 
         await expect(page).toHaveURL(/\/(email\/verify|verify-email)/);

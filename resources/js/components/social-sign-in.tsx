@@ -1,11 +1,17 @@
 import { usePage } from '@inertiajs/react';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 import InputError from '@/components/input-error';
+import TextLink from '@/components/text-link';
 import { Button } from '@/components/ui/button';
+import { privacy, terms } from '@/routes';
 import { redirect } from '@/routes/social';
 import type { SocialProviderOption } from '@/types';
 
-function ProviderIcon({ provider }: { provider: SocialProviderOption['key'] }) {
+export function ProviderIcon({
+    provider,
+}: {
+    provider: SocialProviderOption['key'];
+}) {
     if (provider === 'google') {
         return (
             <svg viewBox="0 0 24 24" className="size-4" aria-hidden="true">
@@ -74,6 +80,17 @@ export function SocialSignIn() {
             ))}
 
             <InputError message={errors.social} />
+
+            {/* A first sign-in this way makes an account (T-602). */}
+            <p className="text-center text-xs text-muted-foreground">
+                <Trans
+                    i18nKey="social.consent"
+                    components={{
+                        terms: <TextLink href={terms()} />,
+                        privacy: <TextLink href={privacy()} />,
+                    }}
+                />
+            </p>
 
             <div className="relative text-center text-xs text-muted-foreground">
                 <span className="absolute inset-x-0 top-1/2 h-px bg-border" />

@@ -145,7 +145,8 @@
             "title": "Create an account",
             "description": "Enter your details below to create your account",
             "submit": "Create account",
-            "haveAccount": "Already have an account?"
+            "haveAccount": "Already have an account?",
+            "terms": "I agree to the <terms>Terms of Service</terms> and the <privacy>Privacy Policy</privacy>."
         },
         "forgot": {
             "title": "Forgot password",
@@ -267,7 +268,8 @@
     "social": {
         "continueWith": "Continue with {{provider}}",
         "or": "or",
-        "connectedAccounts": "Connected accounts"
+        "connectedAccounts": "Connected accounts",
+        "consent": "By continuing, you agree to the <terms>Terms of Service</terms> and the <privacy>Privacy Policy</privacy>."
     },
     "captcha": {
         "label": "Security check"
@@ -1857,5 +1859,78 @@
         "allActivity": "The whole audit log",
         "noActivity": "Nothing recorded yet.",
         "system": "Taskora"
+    },
+    "legal": {
+        "terms": "Terms of Service",
+        "privacy": "Privacy Policy"
+    },
+    "landing": {
+        "headTitle": "Projects, tasks and time for your team",
+        "start": "Start free",
+        "free": "Free, in Arabic and English",
+        "lead": "Projects and tasks, time tracking and timesheets, meetings, chat, files and reports, for the whole company in one place.",
+        "noCard": "No credit card. Set up your company in a minute.",
+        "dashboardAlt": "The company dashboard in Taskora",
+        "featuresTitle": "Everything your team works with",
+        "featuresLead": "One place for the work, the people and the time it takes.",
+        "features": {
+            "projects": {
+                "title": "Projects and tasks",
+                "text": "Boards, lists and calendars, subtasks, sprints and milestones, with a clear owner for every task."
+            },
+            "time": {
+                "title": "Time and timesheets",
+                "text": "A timer on every task, weekly timesheets, and approval by each person’s manager."
+            },
+            "meetings": {
+                "title": "Meetings",
+                "text": "Microsoft Teams or Google Meet links made for you, minutes and action items that become tasks."
+            },
+            "chat": {
+                "title": "Chat",
+                "text": "Rooms for teams and projects, direct messages and mentions, next to the work they talk about."
+            },
+            "files": {
+                "title": "Files with permissions",
+                "text": "Company, department and project folders, versions, and sharing that you control."
+            },
+            "reports": {
+                "title": "Reports",
+                "text": "Hours by project, person and client, progress and overdue work, exported to PDF or CSV."
+            },
+            "clients": {
+                "title": "Clients and billable time",
+                "text": "Link projects to clients, mark time billable, and keep internal comments away from guests."
+            },
+            "admin": {
+                "title": "Company admin",
+                "text": "Departments, roles of your own, a verified email domain, required sign-in and an audit log."
+            },
+            "github": {
+                "title": "GitHub",
+                "text": "Pull requests and commits show on their tasks, and a merge can move the task forward."
+            }
+        },
+        "screens": {
+            "time": {
+                "title": "Know where the time goes",
+                "text": "Track time as you work, fill the week in one table, and send it for approval."
+            },
+            "reports": {
+                "title": "Reports you can send",
+                "text": "Hours by project, person, department and client, ready to export in both languages."
+            }
+        },
+        "bilingual": {
+            "title": "Arabic and English, properly",
+            "text": "Every screen works right to left and left to right. Each person picks their language, and reports export in either."
+        },
+        "secure": {
+            "title": "Safe by default",
+            "text": "Every company is kept apart, with two-factor sign-in, sign-in with Google or Microsoft, device management and an audit log."
+        },
+        "ctaTitle": "Bring your team’s work together",
+        "ctaText": "Create your company, invite your colleagues and start your first project today.",
+        "footer": "© {{year}} Taskora"
     }
 }

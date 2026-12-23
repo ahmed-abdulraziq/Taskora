@@ -30,14 +30,18 @@ class CreateNewUser implements CreatesNewUsers
         Validator::make($input, [
             ...$this->profileRules(),
             'password' => $this->passwordRules(),
+            // The terms and privacy policy (T-602).
+            'terms' => ['accepted'],
             'cf-turnstile-response' => [new Turnstile],
-        ])->validate();
+        ], ['terms.accepted' => __('auth.terms_required')])->validate();
 
-        return User::create([
+        $user = User::create([
             'name' => $input['name'],
             'email' => $input['email'],
             'password' => $input['password'],
         ]);
+
+        return $user->recordTermsAccepted();
     }
 
     private function throttle(): void
