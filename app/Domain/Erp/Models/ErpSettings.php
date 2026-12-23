@@ -22,6 +22,8 @@ use Illuminate\Database\Eloquent\Model;
  * @property array<string, string|null>|null $legal
  * @property bool $leads_see_profit
  * @property CarbonImmutable|null $locked_until
+ * @property CarbonImmutable|null $attendance_from null while attendance is off
+ * @property int $late_grace_minutes
  */
 class ErpSettings extends Model
 {
@@ -32,6 +34,7 @@ class ErpSettings extends Model
     protected $fillable = [
         'company_id', 'currency', 'tax_registered', 'tax_rate', 'payment_days', 'quote_valid_days',
         'terms', 'legal', 'leads_see_profit', 'locked_until',
+        'attendance_from', 'late_grace_minutes',
     ];
 
     protected function casts(): array
@@ -46,6 +49,8 @@ class ErpSettings extends Model
             'legal' => 'array',
             'leads_see_profit' => 'boolean',
             'locked_until' => 'immutable_date',
+            'attendance_from' => 'immutable_date',
+            'late_grace_minutes' => 'integer',
         ];
     }
 

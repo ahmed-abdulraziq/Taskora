@@ -172,6 +172,156 @@ export type ErpExpense = {
     };
 };
 
+type ErpPersonRef = { id: number; name: string; avatar_url: string | null };
+
+export type ErpPerson = ErpPersonRef & { department: string | null };
+
+export type LeaveType = {
+    id: number;
+    name: string;
+    paid: boolean;
+    /** Null when it has no limit. */
+    yearly_days: number | null;
+    counts_weekends: boolean;
+    /** The type whose balance its days also come off. */
+    parent_id: number | null;
+    archived: boolean;
+};
+
+export type LeaveBalance = {
+    type_id: number;
+    yearly: number | null;
+    adjustment: number;
+    /** Whether the person's year differs from the type's. */
+    custom: boolean;
+    total: number | null;
+    used: number;
+    waiting: number;
+    left: number | null;
+};
+
+export type LeavePart = 'full' | 'morning' | 'afternoon';
+export type LeaveStatus = 'submitted' | 'approved' | 'rejected' | 'cancelled';
+
+export type LeaveRequest = {
+    id: number;
+    user: ErpPersonRef | null;
+    type: { id: number; name: string };
+    starts_on: string;
+    ends_on: string;
+    part: LeavePart;
+    days: number;
+    reason: string | null;
+    status: LeaveStatus;
+    reviewer: { id: number; name: string } | null;
+    review_note: string | null;
+    /** On the ones to decide: what the balance has left after it. */
+    left?: number | null;
+    can: { review: boolean; cancel: boolean };
+};
+
+export type AttendanceEntry = {
+    id: number;
+    day: string;
+    in: string;
+    out: string | null;
+    in_at: string;
+    open: boolean;
+    forgotten: boolean;
+    note: string | null;
+    edited_by: string | null;
+};
+
+export type AttendanceStatus =
+    | 'present'
+    | 'late'
+    | 'leave'
+    | 'holiday'
+    | 'off'
+    | 'upcoming'
+    | 'untracked'
+    | 'absent';
+
+export type AttendanceDay = {
+    day: string;
+    status: AttendanceStatus;
+    late_minutes: number;
+    seconds: number;
+    leave: { name: string | null; days: number } | null;
+    holiday: string | null;
+    entries: AttendanceEntry[];
+};
+
+export type AttendanceTotals = {
+    present: number;
+    late: number;
+    late_minutes: number;
+    absent: number;
+    leave: number;
+    seconds: number;
+    forgotten: number;
+};
+
+export type AdvanceStatus =
+    | 'submitted'
+    | 'approved'
+    | 'rejected'
+    | 'cancelled'
+    | 'paid'
+    | 'settled';
+
+export type RepaymentMethod = 'salary' | 'cash' | 'transfer' | 'other';
+
+export type Advance = {
+    id: number;
+    user: ErpPersonRef | null;
+    currency: string;
+    amount: Amount;
+    installments: number;
+    first_month: string;
+    reason: string | null;
+    status: AdvanceStatus;
+    reviewer: { id: number; name: string } | null;
+    review_note: string | null;
+    paid_on: string | null;
+    method: PaymentMethod | null;
+    reference: string | null;
+    repaid_total: Amount;
+    balance: Amount;
+    schedule: { month: string; amount: Amount; repaid: Amount }[];
+    repayments: {
+        id: number;
+        amount: Amount;
+        repaid_on: string;
+        method: RepaymentMethod;
+        note: string | null;
+    }[];
+    can: {
+        review: boolean;
+        cancel: boolean;
+        pay: boolean;
+        repay: boolean;
+        remove_repayment: boolean;
+    };
+};
+
+export type MyErp = {
+    currency: string;
+    attendance: {
+        enabled: boolean;
+        open: AttendanceEntry | null;
+        today: AttendanceDay | null;
+        totals: AttendanceTotals;
+    };
+    leave: {
+        balances: (LeaveBalance & { name: string })[];
+        next: LeaveRequest[];
+    };
+    advances: { outstanding: Amount };
+    expenses: { waiting: number; to_reimburse: Amount };
+    review: { leave: number; advances: number; expenses: number };
+};
+
 export type ErpResult = {
     revenue: Amount;
     cost: Amount;

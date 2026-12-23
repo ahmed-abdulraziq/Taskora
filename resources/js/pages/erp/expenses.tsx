@@ -11,8 +11,10 @@ import {
     Pager,
     Pill,
     useErpFormat,
+    ViewTabs,
 } from '@/components/erp/bits';
 import {
+    ACT,
     confirmDelete,
     FormDialog,
     KEEP,
@@ -25,7 +27,6 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { isoDay } from '@/lib/erp';
-import { cn } from '@/lib/utils';
 import { index as erpHome } from '@/routes/erp';
 import {
     approve,
@@ -113,29 +114,15 @@ export default function Expenses({
             >
                 <div className="flex flex-wrap items-center gap-2">
                     {reviews && (
-                        <div className="flex gap-1 rounded-lg bg-muted p-1">
-                            {VIEWS.map((view) => (
-                                <button
-                                    key={view}
-                                    type="button"
-                                    aria-pressed={filters.view === view}
-                                    onClick={() => go({ view, status: null })}
-                                    className={cn(
-                                        'rounded-md px-3 py-1 text-sm font-medium',
-                                        filters.view === view
-                                            ? 'bg-background shadow-xs'
-                                            : 'text-muted-foreground',
-                                    )}
-                                >
-                                    {t(`erp.expenses.views.${view}`)}
-                                    {view === 'review' && waiting > 0 && (
-                                        <span className="ms-1.5 rounded-full bg-primary px-1.5 text-xs text-primary-foreground">
-                                            {waiting}
-                                        </span>
-                                    )}
-                                </button>
-                            ))}
-                        </div>
+                        <ViewTabs
+                            views={VIEWS.map((value) => ({
+                                value,
+                                label: t(`erp.expenses.views.${value}`),
+                            }))}
+                            value={filters.view}
+                            waiting={waiting}
+                            onChange={(view) => go({ view, status: null })}
+                        />
                     )}
                     {filters.view !== 'review' && (
                         <NativeSelect
@@ -229,7 +216,7 @@ function ExpenseRow({
     const { date } = useErpFormat();
     const params = { expense: expense.id };
     const category = t(`erp.expenses.categories.${expense.category}`);
-    const act = (url: string) => router.post(url, {}, KEEP);
+    const act = (url: string) => router.post(url, {}, ACT);
 
     return (
         <li className="flex flex-wrap items-start gap-x-4 gap-y-2 p-4">

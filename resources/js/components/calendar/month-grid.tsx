@@ -1,4 +1,5 @@
 import { router } from '@inertiajs/react';
+import { TreePalm } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -51,6 +52,7 @@ export function MonthGrid({
     weekStartsOn,
     workWeek,
     holidays = {},
+    leave = {},
     timezone,
     feed,
     tall = false,
@@ -68,6 +70,8 @@ export function MonthGrid({
     workWeek: number[];
     /** Company holidays in range: day => name. */
     holidays?: Record<string, string>;
+    /** People on leave (ERP): day => names. */
+    leave?: Record<string, string[]>;
     timezone: string;
     feed: CalendarFeed;
     tall?: boolean;
@@ -238,6 +242,26 @@ export function MonthGrid({
                                     </span>
                                 )}
                             </div>
+                            {leave[day] && (
+                                <p
+                                    className="flex min-w-0 items-center gap-1 px-1 text-xs text-muted-foreground"
+                                    title={t('calendar.onLeave', {
+                                        names: leave[day].join(
+                                            t('calendar.onLeaveSeparator'),
+                                        ),
+                                    })}
+                                >
+                                    <TreePalm className="size-3 shrink-0" />
+                                    <span className="truncate" dir="auto">
+                                        {leave[day].length > 1
+                                            ? t('calendar.onLeaveMore', {
+                                                  name: leave[day][0],
+                                                  count: leave[day].length - 1,
+                                              })
+                                            : leave[day][0]}
+                                    </span>
+                                </p>
+                            )}
                             {shown.map((entry) => {
                                 const meeting =
                                     entry.kind === 'meeting'

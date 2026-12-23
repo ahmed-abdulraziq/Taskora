@@ -9,8 +9,11 @@ import {
     Clock,
     FileCheck,
     FileText,
+    Fingerprint,
     FolderOpen,
     Gauge,
+    HandCoins,
+    IdCard,
     Landmark,
     LayoutGrid,
     ListChecks,
@@ -22,6 +25,7 @@ import {
     Settings,
     ShieldCheck,
     Timer,
+    TreePalm,
     UserCog,
     Users,
     Video,
@@ -39,10 +43,17 @@ import {
 } from '@/routes/company';
 import { edit as companySecurity } from '@/routes/company/security';
 import { index as departments } from '@/routes/departments';
-import { index as erpHome, settings as erpSettings } from '@/routes/erp';
+import {
+    index as erpHome,
+    me as erpMe,
+    settings as erpSettings,
+} from '@/routes/erp';
+import { index as erpAdvances } from '@/routes/erp/advances';
+import { index as erpAttendance } from '@/routes/erp/attendance';
 import { index as erpClients } from '@/routes/erp/clients';
 import { index as erpExpenses } from '@/routes/erp/expenses';
 import { index as erpItems } from '@/routes/erp/items';
+import { index as erpLeave } from '@/routes/erp/leave';
 import { index as erpProfit } from '@/routes/erp/profit';
 import { index as erpQuotes } from '@/routes/erp/quotes';
 import { index as erpRates } from '@/routes/erp/rates';
@@ -190,7 +201,8 @@ export function companyNavItems(company: CurrentCompany | null): NavItem[] {
 
 /**
  * The ERP's own menu, each page shown only to whoever may open it.
- * Everyone but Guests adds expenses.
+ * Everyone but Guests has their own page, leave, attendance, advances
+ * and expenses.
  */
 export function erpNavItems(company: CurrentCompany | null): NavItem[] {
     if (!company?.erp) {
@@ -207,6 +219,25 @@ export function erpNavItems(company: CurrentCompany | null): NavItem[] {
             icon: LayoutGrid,
             exact: true,
             show: sales,
+        },
+        { title: 'nav.erpMe', href: erpMe(), icon: IdCard, show: true },
+        {
+            title: 'nav.erpLeave',
+            href: erpLeave(),
+            icon: TreePalm,
+            show: true,
+        },
+        {
+            title: 'nav.erpAttendance',
+            href: erpAttendance(),
+            icon: Fingerprint,
+            show: true,
+        },
+        {
+            title: 'nav.erpAdvances',
+            href: erpAdvances(),
+            icon: HandCoins,
+            show: true,
         },
         {
             title: 'nav.erpQuotes',

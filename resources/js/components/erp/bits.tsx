@@ -7,15 +7,33 @@ import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { useLocale } from '@/hooks/use-locale';
+import { formatDay, formatMonth, formatTime, minutesOf } from '@/lib/calendar';
 import { formatFullDate, formatMoney } from '@/lib/erp';
 import { cn } from '@/lib/utils';
 import type { ErpDocumentState, Paginated } from '@/types';
+
+const WEEKDAY: Intl.DateTimeFormatOptions = {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'short',
+};
 
 /** Dates in the interface's language. */
 export function useErpFormat() {
     const { locale } = useLocale();
 
-    return { date: (date: string | null) => formatFullDate(date, locale) };
+    // The ERP writes its numbers in Latin digits in both languages.
+    const latin = locale === 'ar' ? 'ar-EG-u-nu-latn' : locale;
+
+    return {
+        date: (date: string | null) => formatFullDate(date, locale),
+        /** A month given as 2027-03. */
+        month: (month: string) => formatMonth(`${month}-01`, latin),
+        /** A day with its weekday, inside a month already named. */
+        weekday: (day: string) => formatDay(day, latin, WEEKDAY),
+        /** A time given as 09:05. */
+        time: (time: string) => formatTime(minutesOf(time), latin),
+    };
 }
 
 /** An amount that keeps its order inside Arabic text. */
@@ -113,6 +131,46 @@ export function Panel({
             )}
             {children}
         </section>
+    );
+}
+
+/** Mine, waiting for me, everyone's: which of a list's rows show. */
+export function ViewTabs<View extends string>({
+    views,
+    value,
+    waiting = 0,
+    onChange,
+}: {
+    views: readonly { value: View; label: string }[];
+    value: View;
+    /** How many wait for the person, next to "review". */
+    waiting?: number;
+    onChange: (view: View) => void;
+}) {
+    return (
+        <div className="flex gap-1 rounded-lg bg-muted p-1">
+            {views.map((view) => (
+                <button
+                    key={view.value}
+                    type="button"
+                    aria-pressed={value === view.value}
+                    onClick={() => onChange(view.value)}
+                    className={cn(
+                        'rounded-md px-3 py-1 text-sm font-medium',
+                        value === view.value
+                            ? 'bg-background shadow-xs'
+                            : 'text-muted-foreground',
+                    )}
+                >
+                    {view.label}
+                    {view.value === 'review' && waiting > 0 && (
+                        <span className="ms-1.5 rounded-full bg-primary px-1.5 text-xs text-primary-foreground">
+                            {waiting}
+                        </span>
+                    )}
+                </button>
+            ))}
+        </div>
     );
 }
 

@@ -531,9 +531,11 @@ it and keeps its data. The code is in `app/Domain/Erp`.
 - **Who sees what.** `erp.sales` is quotes, statements, payments, clients,
   catalogue and rates; `erp.expenses` approves the company's expenses;
   `erp.finance` sees what hours cost and the profit, and closes periods.
-  Owners have all three and Admins the first two. An **Accountant** role
-  with all three is added the first time the ERP is turned on. Everyone
-  but Guests adds their own expenses.
+  `erp.people` runs everyone's leave, attendance and advances. Owners have
+  all four and Admins all but `erp.finance`. An **Accountant** role (the
+  first three) and an **HR** role (`erp.people`) are added the first time
+  the ERP is turned on. Everyone but Guests has **My page**: their own
+  leave, attendance, advances and expenses.
 - **Quotes** are written in Arabic or English, issued, and sent as a link
   the client opens without an account to read, download, accept or
   decline. An accepted one becomes a statement in one click.
@@ -549,6 +551,23 @@ it and keeps its data. The code is in `app/Domain/Erp`.
   the 7 days before it is deleted.
 - **Expenses** take a photo or PDF of the receipt and wait for the
   person's manager or whoever has `erp.expenses`.
+- **Leave** is asked for as full days, a morning or an afternoon, and
+  decided by the person's manager, their department's head or whoever has
+  `erp.people`; nobody but an Owner decides on their own. Public holidays
+  never count, weekly days off only for a type that says so. A company
+  starts with annual (21 days), sick and unpaid leave, and in Egypt casual
+  leave (7 days, off the annual balance). These days are a starting point
+  to check against contracts and the law. A person's year can differ, with
+  days carried over. Approved leave shows by name on the calendar, without
+  its type, and comes off the time people had in Reports.
+- **Attendance** is a button for coming in and leaving, on the server's
+  clock, more than once a day. Late counts from the company's working
+  hours after a grace period; a past work day with no attendance, leave or
+  holiday is an absence. Only a manager or `erp.people` corrects times,
+  and the correction shows. It counts from the day it's turned on.
+- **Advances** go from a request to approval (maybe for less), paying out
+  and monthly repayments. Only the person and `erp.people` see them, not
+  their manager. As with payments, no money moves.
 - **Profit** is what statements bill before tax, less the cost of hours
   and approved expenses, per project and client, with a CSV. A company
   can let project leads see their own project's total.

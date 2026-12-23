@@ -2,6 +2,7 @@ import { router, useForm } from '@inertiajs/react';
 import { useEffect } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 import { Field } from '@/components/erp/bits';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -17,6 +18,14 @@ import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 
 export const KEEP = { preserveScroll: true } as const;
+
+/** For a button with no form to show an error in: it's said in a toast. */
+export const ACT = {
+    ...KEEP,
+    onError: (errors: Record<string, string>) => {
+        toast.error(Object.values(errors)[0]);
+    },
+};
 
 /** A dialog around a form, with Cancel and one button that sends it. */
 export function FormDialog({
@@ -137,7 +146,12 @@ export function ReasonDialog({
             destructive
             processing={form.processing}
             onSubmit={submit}
-            error={errors.document ?? errors.expense}
+            error={
+                errors.document ??
+                errors.expense ??
+                errors.leave ??
+                errors.advance
+            }
         >
             <Field id="reason" label={label} error={errors[field]}>
                 <Textarea
@@ -156,6 +170,6 @@ export function ReasonDialog({
 /** Asks, then deletes. */
 export function confirmDelete(question: string, url: string) {
     if (window.confirm(question)) {
-        router.delete(url, KEEP);
+        router.delete(url, ACT);
     }
 }

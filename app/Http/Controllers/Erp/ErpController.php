@@ -6,6 +6,7 @@ use App\Domain\Companies\Models\Company;
 use App\Domain\Erp\Actions\ManageErp;
 use App\Domain\Erp\Queries\ErpOverview;
 use App\Domain\Erp\Queries\ErpPresenter;
+use App\Domain\Erp\Queries\MyErp;
 use App\Domain\Erp\Support\Erp;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Erp\ErpRules;
@@ -23,12 +24,17 @@ class ErpController extends Controller
 {
     public function show(Company $company, ErpOverview $overview): Response|RedirectResponse
     {
-        // Someone who only adds their own expenses starts there.
+        // Someone who only has their own things here starts with them.
         if (! Gate::allows('erpSales', $company)) {
-            return to_route('erp.expenses.index', $company);
+            return to_route('erp.me', $company);
         }
 
         return Inertia::render('erp/index', ['overview' => $overview->for($company)]);
+    }
+
+    public function me(Request $request, Company $company, MyErp $mine): Response
+    {
+        return Inertia::render('erp/me', ['mine' => $mine->for($company, $request->user())]);
     }
 
     public function settings(Company $company, Erp $erp, ErpPresenter $present, ManageErp $manage): Response

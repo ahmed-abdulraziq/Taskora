@@ -50,6 +50,7 @@ class CustomRole extends Model
         CompanyPermission::ErpSales,
         CompanyPermission::ErpExpenses,
         CompanyPermission::ErpFinance,
+        CompanyPermission::ErpPeople,
     ];
 
     protected function casts(): array
