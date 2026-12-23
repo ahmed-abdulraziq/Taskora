@@ -1957,5 +1957,120 @@
         "dates": "Deleted {{deleted}}. Erased for good on {{purge}}.",
         "restore": "Restore",
         "back": "Back to Taskora"
+    },
+    "platform": {
+        "title": "Platform admin",
+        "description": "The companies and people on Taskora. Every change made here is logged.",
+        "nav": {
+            "overview": "Overview",
+            "companies": "Companies",
+            "users": "People",
+            "log": "Log"
+        },
+        "metrics": {
+            "people": "People",
+            "people_new_7": "Signed up this week",
+            "active_7": "Active this week",
+            "active_30": "Active in 30 days",
+            "companies": "Companies",
+            "companies_new_30": "New companies in 30 days",
+            "companies_suspended": "Suspended companies",
+            "people_suspended": "Suspended accounts",
+            "note": "{{month}} people signed up in the last 30 days. Companies waiting to be erased: {{deleting}}."
+        },
+        "recent": "Latest actions",
+        "allLog": "Whole log",
+        "logEmpty": "Nothing has been done here yet.",
+        "when": "When",
+        "admin": "By",
+        "action": "Action",
+        "subject": "About",
+        "details": "Details",
+        "commandLine": "Command line",
+        "actions": {
+            "company": {
+                "suspended": "Suspended a company",
+                "restored": "Reopened a company",
+                "limits": "Changed a company’s limits"
+            },
+            "user": {
+                "suspended": "Suspended an account",
+                "restored": "Restored an account"
+            },
+            "admin": {
+                "granted": "Gave admin access",
+                "revoked": "Took admin access away"
+            }
+        },
+        "limits": {
+            "max_members": "Members",
+            "max_projects": "Projects",
+            "max_departments": "Departments",
+            "max_storage_mb": "Storage (MB)",
+            "max_file_size_mb": "File size (MB)"
+        },
+        "planDefault": "plan",
+        "listSeparator": ", ",
+        "status": {
+            "active": "Active",
+            "suspended": "Suspended",
+            "deleting": "Being deleted",
+            "leaving": "Being deleted"
+        },
+        "filter": {
+            "all": "All",
+            "active": "Active",
+            "suspended": "Suspended",
+            "deleting": "Being deleted",
+            "leaving": "Being deleted",
+            "admins": "Platform admins"
+        },
+        "page": "Page {{current}} of {{last}} ({{total}})",
+        "previous": "Previous page",
+        "next": "Next page",
+        "searchCompanies": "Name, address or domain",
+        "searchUsers": "Name or email",
+        "statusFilter": "Status",
+        "search": "Search",
+        "company": "Company",
+        "owner": "Owner",
+        "members": "Members",
+        "projects": "Projects",
+        "created": "Created",
+        "noCompanies": "No companies match.",
+        "person": "Person",
+        "companies": "Companies",
+        "lastActive": "Last active",
+        "noUsers": "Nobody matches.",
+        "superAdmin": "Platform admin",
+        "twoFactorOn": "Two-factor sign-in is on",
+        "back": "Back to companies",
+        "address": "Address",
+        "domain": "Verified domain",
+        "none": "None",
+        "erasedOn": "Erased on",
+        "limitsTitle": "Limits",
+        "limitsHint": "Leave a box empty to keep the {{plan}} plan’s number.",
+        "usedOf": "{{used}} of {{limit}} used",
+        "planValue": "Plan: {{n}}",
+        "saveLimits": "Save limits",
+        "suspendTitle": "Suspend",
+        "suspendCompanyHint": "Nobody can open the company while it’s suspended. Nothing in it is deleted, and you can reopen it any time.",
+        "reason": "Reason (kept in the log)",
+        "suspendCompany": "Suspend company",
+        "reopenCompany": "Reopen company",
+        "suspendedBecause": "Suspended: {{reason}}",
+        "companyLog": "Actions on this company",
+        "suspendUser": "Suspend",
+        "restoreUser": "Restore",
+        "suspendUserTitle": "Suspend {{name}}?",
+        "suspendUserHint": "They’re signed out everywhere and can’t sign in until you restore the account. Nothing they did is deleted.",
+        "arrow": " → "
+    },
+    "companySuspended": {
+        "title": "This company is suspended",
+        "description": "Nobody can open it for now.",
+        "body": "{{company}} is suspended by the Taskora team. Nothing in it was deleted. Its Owners can contact us to find out why.",
+        "other": "Go to another company"
     }
 }

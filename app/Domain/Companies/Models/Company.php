@@ -63,6 +63,8 @@ use Illuminate\Validation\ValidationException;
  * @property Carbon|null $purge_at When it's erased for good, unless restored first (T-603)
  * @property int|null $deleted_by
  * @property bool $deleted_with_account Deleted because its only person deleted their account
+ * @property Carbon|null $suspended_at Suspended by a platform admin: nobody can open it (T-605)
+ * @property string|null $suspension_reason
  * @property-read string|null $logo_url
  * @property-read Membership|null $membership The pivot, when loaded through User::companies()
  */
@@ -93,6 +95,7 @@ class Company extends Model
             'limit_overrides' => 'array',
             'two_factor_required' => 'boolean',
             'purge_at' => 'datetime',
+            'suspended_at' => 'datetime',
             'deleted_with_account' => 'boolean',
         ];
     }
