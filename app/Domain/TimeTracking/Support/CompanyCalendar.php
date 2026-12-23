@@ -97,7 +97,7 @@ class CompanyCalendar
     {
         $week = $this->company()?->work_week;
 
-        return $week ? array_values($week) : self::DEFAULT_WORK_WEEK;
+        return $week ?: self::DEFAULT_WORK_WEEK;
     }
 
     /**
