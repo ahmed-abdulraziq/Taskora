@@ -14,6 +14,7 @@ class Words
         'departments' => ['الهندسة', 'التسويق', 'المبيعات', 'الموارد البشرية', 'المالية', 'خدمة العملاء', 'العمليات'],
         'teams' => ['فريق الواجهة', 'فريق الخوادم', 'فريق التصميم', 'فريق المحتوى', 'فريق الجودة'],
         'projects' => ['تطبيق الجوال', 'الموقع الجديد', 'حملة رمضان', 'بوابة العملاء', 'نظام الفواتير', 'تحسين الأداء', 'متجر إلكتروني', 'لوحة التقارير', 'تطبيق الموظفين', 'منصة التدريب', 'الهوية البصرية', 'خدمة الرسائل'],
+        'keys' => ['APP', 'WEB', 'RMD', 'PRT', 'INV', 'PRF', 'SHP', 'DSH', 'EMP', 'TRN', 'BRD', 'MSG'],
         'labels' => ['عاجل', 'واجهة', 'خادم', 'تصميم', 'عميل'],
         'jobs' => ['المدير التنفيذي', 'مدير العمليات', 'مدير مشروع', 'مطور واجهات', 'مطور خوادم', 'مصمم', 'محلل أعمال', 'مختبر جودة', 'مسوق رقمي', 'مستشار'],
         'verbs' => ['تصميم', 'مراجعة', 'إصلاح', 'تحديث', 'إضافة', 'اختبار', 'تجهيز', 'توثيق'],
@@ -22,6 +23,7 @@ class Words
         'rooms' => ['قاعة الاجتماعات الكبرى', 'غرفة النيل', 'الطابق الثالث'],
         'general' => 'عام',
         'files' => ['خطة المشروع.pdf', 'العقد.docx', 'الميزانية.xlsx', 'العرض التقديمي.pptx', 'ملاحظات الاجتماع.txt', 'الشعار.png'],
+        'notes' => ['مراجعة مع الفريق', 'إصلاحات بعد الاختبار', 'شغل على التصميم', 'مكالمة مع العميل', 'كتابة الكود', 'تجهيز النسخة'],
         'clients' => ['مجموعة النخيل', 'شركة الواحة للتجارة', 'مستشفى الأمل', 'مدارس المستقبل', 'مكتب الهندسة الحديثة', 'مطاعم السنبلة'],
         'milestones' => ['النسخة التجريبية', 'الإطلاق الأول', 'تسليم المرحلة الثانية'],
         'goals' => ['إنهاء صفحات الدفع', 'تجهيز النسخة التجريبية للعميل', 'إصلاح الأخطاء المفتوحة', 'تحسين سرعة الصفحات', 'إطلاق التقارير الجديدة', 'تسليم التصميمات النهائية'],
@@ -37,6 +39,7 @@ class Words
         'departments' => ['Engineering', 'Marketing', 'Sales', 'People', 'Finance', 'Customer Success', 'Operations'],
         'teams' => ['Frontend', 'Backend', 'Design', 'Content', 'QA'],
         'projects' => ['Mobile App', 'Website Relaunch', 'Spring Campaign', 'Customer Portal', 'Billing System', 'Performance Push', 'Online Store', 'Reporting Dashboard', 'Employee App', 'Training Platform', 'Brand Refresh', 'Messaging Service'],
+        'keys' => ['APP', 'WEB', 'CMP', 'PRT', 'BIL', 'PRF', 'SHP', 'DSH', 'EMP', 'TRN', 'BRD', 'MSG'],
         'labels' => ['urgent', 'frontend', 'backend', 'design', 'client'],
         'jobs' => ['CEO', 'Head of Operations', 'Project Manager', 'Frontend Developer', 'Backend Developer', 'Designer', 'Business Analyst', 'QA Engineer', 'Digital Marketer', 'Consultant'],
         'verbs' => ['Design', 'Review', 'Fix', 'Update', 'Add', 'Test', 'Prepare', 'Document'],
@@ -45,6 +48,7 @@ class Words
         'rooms' => ['Main boardroom', 'Nile room', 'Third floor'],
         'general' => 'general',
         'files' => ['Project plan.pdf', 'Contract.docx', 'Budget.xlsx', 'Pitch deck.pptx', 'Meeting notes.txt', 'Logo.png'],
+        'notes' => ['Review with the team', 'Fixes after testing', 'Design work', 'Call with the client', 'Coding', 'Getting the build ready'],
         'clients' => ['Palm Group', 'Oasis Trading', 'Hope Clinic', 'Future Schools', 'Modern Engineering', 'Golden Wheat Kitchens'],
         'milestones' => ['Beta', 'First launch', 'Phase two handover'],
         'goals' => ['Finish the checkout pages', 'Get the beta ready for the client', 'Close the open bugs', 'Make the pages faster', 'Ship the new reports', 'Hand over the final designs'],
@@ -128,6 +132,17 @@ class Words
     public function fileName(int $n): string
     {
         return $this->nth('files', $n);
+    }
+
+    /** A short code for the nth project, like APP. */
+    public function projectKey(int $n): string
+    {
+        return $this->nth('keys', $n);
+    }
+
+    public function timeNote(Generator $faker): string
+    {
+        return $this->any($faker, 'notes');
     }
 
     public function client(int $n): string

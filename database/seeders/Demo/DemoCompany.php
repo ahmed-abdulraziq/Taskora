@@ -157,7 +157,7 @@ class DemoCompany
             $this->clients($words);
             $this->sprints($words);
             $this->milestones($words);
-            $this->time();
+            $this->time($words);
             $this->comments($words);
             $this->files($plan, $words);
             $this->meetings($plan, $words);
@@ -295,7 +295,7 @@ class DemoCompany
             $lead = $leads[$i % count($leads)];
             $project = $this->createProject->handle($this->company, $lead, [
                 'name' => $name,
-                'key' => $this->projectKey($name, $i),
+                'key' => $words->projectKey($i),
                 'description' => $words->sentence($this->faker),
                 'icon' => self::ICONS[$i % count(self::ICONS)],
                 'color' => self::COLORS[$i % count(self::COLORS)],
@@ -345,13 +345,6 @@ class DemoCompany
                 'updated_at' => now(),
             ], $this->projects, array_keys($this->projects)));
         }
-    }
-
-    private function projectKey(string $name, int $i): string
-    {
-        $letters = strtoupper(preg_replace('/[^A-Za-z]/', '', Str::ascii($name)) ?? '');
-
-        return (strlen($letters) >= 2 ? substr($letters, 0, 3) : 'PRJ').$i;
     }
 
     /**
@@ -451,7 +444,7 @@ class DemoCompany
     /**
      * Eight weeks of time on the tasks people work on, and their timesheets.
      */
-    private function time(): void
+    private function time(Words $words): void
     {
         $rows = [];
         $weeks = [];
@@ -500,7 +493,7 @@ class DemoCompany
                         'ended_at' => $timer ? $clock->copy()->addSeconds($seconds) : null,
                         'duration_seconds' => $seconds,
                         'source' => $timer ? 'timer' : 'manual',
-                        'note' => mt_rand(0, 3) === 0 ? $this->faker->sentence(4) : null,
+                        'note' => mt_rand(0, 3) === 0 ? $words->timeNote($this->faker) : null,
                         'billable' => ($this->billable[$task->project_id] ?? false) && mt_rand(0, 5) > 0,
                         'created_at' => $day->copy()->setTime(18, 0),
                         'updated_at' => $day->copy()->setTime(18, 0),
@@ -877,9 +870,11 @@ class DemoCompany
                 $this->burn($sprint, $start, $start->addDays(13), $totals['committed_points'], $totals['committed_tasks'], $finished);
             }
 
-            // The running sprint: the work in hand, a third of it done.
+            // The running sprint: some of each column, a third of it done.
             $size = min($open->count(), $slice + 2);
-            $current = $open->take($size);
+            $step = max(1, intdiv($open->count(), max(1, $size)));
+            $current = $open->filter(fn ($task, int $n) => $n % $step === 0)->take($size)->values();
+            $rest = $open->reject(fn ($task) => $current->contains('id', $task->id))->values();
             $sprint = $this->sprint($project, ++$number, $words, SprintStatus::Active, $running, [
                 'committed_points' => (int) $current->sum('story_points'),
                 'committed_tasks' => $current->count(),
@@ -897,7 +892,7 @@ class DemoCompany
 
             // And the next one, planned.
             $next = $this->sprint($project, ++$number, $words, SprintStatus::Planned, $running->addWeeks(2));
-            $this->inSprint($open->slice($size, max(2, $slice))->pluck('id')->all(), $next);
+            $this->inSprint($rest->take(max(2, $slice))->pluck('id')->all(), $next);
 
             $this->progress->handle($project->id);
         }
