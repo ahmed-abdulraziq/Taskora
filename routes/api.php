@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\V1\ErpContractController;
 use App\Http\Controllers\Api\V1\ErpController;
 use App\Http\Controllers\Api\V1\ErpDocumentController;
 use App\Http\Controllers\Api\V1\ErpExpenseController;
+use App\Http\Controllers\Api\V1\ErpLeadController;
 use App\Http\Controllers\Api\V1\ErpLeaveController;
 use App\Http\Controllers\Api\V1\ErpPayrollController;
 use App\Http\Controllers\Api\V1\ErpSettlementController;
@@ -266,6 +267,15 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
 
                 Route::get('profit', [ErpController::class, 'profit'])->name('profit.show');
 
+                Route::get('leads', [ErpLeadController::class, 'index'])->name('leads.index');
+                Route::get('leads/summary', [ErpLeadController::class, 'summary'])->name('leads.summary');
+                Route::post('leads', [ErpLeadController::class, 'store'])->name('leads.store');
+                Route::get('leads/{lead}', [ErpLeadController::class, 'show'])->name('leads.show');
+                Route::patch('leads/{lead}', [ErpLeadController::class, 'update'])->name('leads.update');
+                Route::delete('leads/{lead}', [ErpLeadController::class, 'destroy'])->name('leads.destroy');
+                Route::post('leads/{lead}/stage', [ErpLeadController::class, 'move'])->name('leads.move');
+                Route::post('leads/{lead}/notes', [ErpLeadController::class, 'storeNote'])->name('leads.notes.store');
+                Route::post('leads/{lead}/quote', [ErpLeadController::class, 'quote'])->name('leads.quote');
                 Route::get('documents', [ErpDocumentController::class, 'index'])->name('documents.index');
                 Route::post('documents', [ErpDocumentController::class, 'store'])->name('documents.store');
                 Route::get('unbilled', [ErpDocumentController::class, 'unbilled'])->name('unbilled.show');

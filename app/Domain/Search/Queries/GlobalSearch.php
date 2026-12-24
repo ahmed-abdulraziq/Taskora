@@ -8,6 +8,7 @@ use App\Domain\Companies\Enums\MemberStatus;
 use App\Domain\Companies\Models\Membership;
 use App\Domain\Companies\Support\CurrentCompany;
 use App\Domain\Erp\Models\ErpDocument;
+use App\Domain\Erp\Models\Lead;
 use App\Domain\Erp\Support\Erp;
 use App\Domain\Files\Queries\FileBrowser;
 use App\Domain\Meetings\Models\Meeting;
@@ -57,6 +58,7 @@ class GlobalSearch
             ...$this->tasks($user, $text),
             ...$this->projects($user, $text),
             ...$this->clients($text),
+            ...$this->leads($text),
             ...$this->people($text),
             ...$this->meetings($user, $text),
             ...$this->documents($text),
@@ -123,6 +125,28 @@ class GlobalSearch
             ->limit(self::PER_KIND)
             ->get()
             ->map(fn (Client $client) => $this->result('client', $client->id, $client->name, $client->contact_name))
+            ->all();
+    }
+
+    /**
+     * Possible clients; open ones first.
+     *
+     * @return array<int, Result>
+     */
+    private function leads(string $text): array
+    {
+        if (! $this->sales()) {
+            return [];
+        }
+
+        return Lead::query()
+            ->tap(fn ($q) => $this->matching($q, ['name', 'contact_name', 'email', 'phone'], $text))
+            ->orderByRaw('closed_at IS NOT NULL')
+            ->tap(fn ($q) => $this->startingFirst($q, 'name', $text))
+            ->orderBy('name')
+            ->limit(self::PER_KIND)
+            ->get()
+            ->map(fn (Lead $lead) => $this->result('lead', $lead->id, $lead->name, $lead->contact_name, null, ! $lead->stage->isOpen()))
             ->all();
     }
 

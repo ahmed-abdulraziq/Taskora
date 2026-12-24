@@ -35,6 +35,7 @@ use App\Http\Controllers\Erp\ErpClientController;
 use App\Http\Controllers\Erp\ErpController;
 use App\Http\Controllers\Erp\ExpenseController;
 use App\Http\Controllers\Erp\JournalController;
+use App\Http\Controllers\Erp\LeadController;
 use App\Http\Controllers\Erp\LeaveController;
 use App\Http\Controllers\Erp\PayrollController;
 use App\Http\Controllers\Erp\ProfitController;
@@ -314,6 +315,16 @@ Route::prefix('{company}')
 
             Route::get('journal', [JournalController::class, 'index'])->name('journal.index');
             Route::get('journal/export', [JournalController::class, 'export'])->name('journal.export');
+
+            // Possible clients, before there is a quote.
+            Route::get('leads', [LeadController::class, 'index'])->name('leads.index');
+            Route::post('leads', [LeadController::class, 'store'])->name('leads.store');
+            Route::get('leads/{lead}', [LeadController::class, 'show'])->name('leads.show');
+            Route::patch('leads/{lead}', [LeadController::class, 'update'])->name('leads.update');
+            Route::delete('leads/{lead}', [LeadController::class, 'destroy'])->name('leads.destroy');
+            Route::post('leads/{lead}/stage', [LeadController::class, 'move'])->name('leads.move');
+            Route::post('leads/{lead}/notes', [LeadController::class, 'storeNote'])->name('leads.notes.store');
+            Route::post('leads/{lead}/quote', [LeadController::class, 'quote'])->name('leads.quote');
 
             Route::get('quotes', [DocumentController::class, 'quotes'])->name('quotes.index');
             Route::get('statements', [DocumentController::class, 'statements'])->name('statements.index');

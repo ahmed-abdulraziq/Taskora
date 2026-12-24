@@ -7,6 +7,7 @@ use App\Domain\Companies\Actions\DeleteCompany;
 use App\Domain\Companies\Jobs\ExportCompany;
 use App\Domain\Erp\Actions\RemindClients;
 use App\Domain\Erp\Actions\RemindContracts;
+use App\Domain\Erp\Actions\RemindLeads;
 use App\Domain\Files\Actions\FileLifecycle;
 use App\Domain\Files\Support\FileStorage;
 use App\Domain\Identity\Actions\DeleteAccount;
@@ -90,6 +91,10 @@ Artisan::command('erp:remind-contracts', function (RemindContracts $remind) {
 Artisan::command('erp:remind-clients', function (RemindClients $remind) {
     $this->info('Reminded '.$remind->handle().' clients of what they are late to pay.');
 })->purpose('Email clients of companies that turned it on about overdue statements');
+
+Artisan::command('erp:remind-leads', function (RemindLeads $remind) {
+    $this->info('Told people about '.$remind->handle().' possible clients to get back to.');
+})->purpose('Email people the possible clients they are to get back to today');
 
 Artisan::command('chat:digest', function (ChatHousekeeping $chat) {
     $this->info('Sent '.$chat->digest().' chat digests.');
@@ -285,6 +290,7 @@ Schedule::command('meetings:remind')->everyFiveMinutes()->withoutOverlapping();
 Schedule::command('meetings:sync-attendance')->everyFiveMinutes()->withoutOverlapping();
 Schedule::command('meetings:check-connections')->dailyAt('08:00')->withoutOverlapping();
 Schedule::command('erp:remind-contracts')->dailyAt('07:00')->withoutOverlapping();
+Schedule::command('erp:remind-leads')->dailyAt('07:00')->withoutOverlapping();
 Schedule::command('erp:remind-clients')->dailyAt('08:00')->withoutOverlapping();
 Schedule::command('files:prune')->dailyAt('03:00')->withoutOverlapping();
 Schedule::command('time:long-timers')->everyFifteenMinutes()->withoutOverlapping();

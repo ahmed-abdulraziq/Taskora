@@ -32,7 +32,7 @@ class ExportCompanyData
         'company_user', 'departments', 'teams', 'invitations', 'projects', 'task_statuses', 'labels', 'milestones', 'sprints', 'tasks', 'task_repeats', 'project_templates', 'sprint_snapshots',
         'time_entries', 'timesheets', 'meeting_series', 'meetings', 'meeting_attendees', 'meeting_agenda_items',
         'meeting_action_items', 'comments', 'activities', 'audit_logs',
-        'clients', 'erp_settings', 'erp_items', 'erp_bill_rates', 'erp_cost_rates', 'erp_documents', 'erp_document_lines',
+        'clients', 'erp_settings', 'erp_items', 'erp_bill_rates', 'erp_cost_rates', 'erp_leads', 'erp_lead_notes', 'erp_documents', 'erp_document_lines',
         'erp_billed_entries', 'erp_payments', 'erp_expenses',
         'erp_leave_types', 'erp_leave_allowances', 'erp_leave_requests', 'erp_leave_days', 'erp_attendance', 'erp_advances', 'erp_advance_repayments',
         'erp_payroll_rates', 'erp_employee_files', 'erp_contracts', 'erp_payrolls', 'erp_payslips', 'erp_payslip_lines', 'erp_settlements',

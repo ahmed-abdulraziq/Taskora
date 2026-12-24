@@ -4,6 +4,7 @@ namespace App\Domain\Erp\Support;
 
 use App\Domain\Companies\Enums\CompanyPermission;
 use App\Domain\Companies\Enums\CompanyRole;
+use App\Domain\Companies\Enums\MemberStatus;
 use App\Domain\Companies\Enums\ProjectRole;
 use App\Domain\Companies\Models\Company;
 use App\Domain\Companies\Models\Membership;
@@ -14,6 +15,7 @@ use App\Domain\Projects\Models\Project;
 use App\Domain\TimeTracking\Support\Approvers;
 use App\Models\User;
 use Carbon\CarbonInterface;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -108,6 +110,25 @@ class Erp
     public function sales(): bool
     {
         return $this->can(CompanyPermission::ErpSales);
+    }
+
+    /**
+     * Who can follow up a possible client: whoever has erp.sales.
+     *
+     * @return Collection<int, User>
+     */
+    public function sellers(): Collection
+    {
+        return Membership::query()
+            ->where('company_id', $this->current->id())
+            ->where('status', MemberStatus::Active)
+            ->with(['user', 'customRole'])
+            ->get()
+            ->filter(fn (Membership $member) => $member->can(CompanyPermission::ErpSales))
+            ->map(fn (Membership $member) => $member->user)
+            ->sortBy(fn (User $user) => mb_strtolower($user->name))
+            ->values()
+            ->toBase();
     }
 
     public function expenses(): bool

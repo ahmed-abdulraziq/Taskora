@@ -2,6 +2,7 @@ import { show as meeting } from '@/routes/meetings';
 import { index as clients } from '@/routes/clients';
 import { show as erpClient } from '@/routes/erp/clients';
 import { show as document } from '@/routes/erp/documents';
+import { show as lead } from '@/routes/erp/leads';
 import { index as files } from '@/routes/files';
 import { index as members } from '@/routes/members';
 import { show as project } from '@/routes/projects';
@@ -10,6 +11,7 @@ export const SEARCH_KINDS = [
     'task',
     'project',
     'client',
+    'lead',
     'person',
     'meeting',
     'quote',
@@ -53,6 +55,8 @@ export function searchResultUrl(result: SearchResult, sales: boolean): string {
             return sales
                 ? erpClient.url({ client: id })
                 : `${clients.url()}#client-${id}`;
+        case 'lead':
+            return lead.url({ lead: id });
         case 'person':
             return members.url(undefined, {
                 query: { q: result.detail ?? result.title },
