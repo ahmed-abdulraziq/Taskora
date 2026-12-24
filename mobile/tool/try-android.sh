@@ -64,37 +64,13 @@ adb emu geo fix 31.2357 30.0444
 ) &
 moving=$!
 
-# Google's own question about better accuracy: yes, as a person would.
-(
-    for _ in $(seq 200); do
-        adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
-        ui=$(adb shell cat /sdcard/ui.xml 2> /dev/null | tr '>' '\n' \
-            | grep 'package="com.google.android.gms"')
-
-        if [ -n "$ui" ]; then
-            echo '--- Google asks'
-            echo "$ui" | grep -oE ' text="[^"]+"'
-            read -r left top right bottom < <(
-                echo "$ui" | grep -E ' text="(OK|Turn on|Yes|Agree)"' | head -n 1 \
-                    | grep -oE 'bounds="[^"]+"' | grep -oE '[0-9]+' | tr '\n' ' '
-            )
-            [ -n "${bottom:-}" ] && adb shell input tap \
-                $(((left + right) / 2)) $(((top + bottom) / 2))
-        fi
-
-        sleep 2
-    done
-) &
-answering=$!
 flutter test integration_test/place_test.dart --reporter expanded || result=1
-kill "$moving" "$answering"
+kill "$moving"
 adb pull "$photos" ../screens
 
 if [ $result -ne 0 ]; then
     echo '--- What the app said'
-    adb logcat -d -s flutter:V AndroidRuntime:E Geolocator:V FlutterGeolocator:V | tail -n 80
-    adb shell dumpsys location | head -n 60
-    adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp'
+    adb logcat -d -s flutter:V AndroidRuntime:E | tail -n 80
 fi
 
 exit $result

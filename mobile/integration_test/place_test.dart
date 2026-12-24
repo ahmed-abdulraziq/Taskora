@@ -35,11 +35,13 @@ void main() {
         'password': 'password',
       });
       app.session.switchCompany('delta-labs');
+      // The main path leaves the member in English, and the server answers
+      // in the language it has for them.
       app.look.locale = 'ar';
+      await app.api.patch('me/locale', {'locale': 'ar'});
     }
 
-    // A phone's first position takes its time, and Google may ask to turn
-    // its better accuracy on first (tool/try-android.sh says yes).
+    // A phone's first position takes its time.
     final at = await Geolocator.getCurrentPosition(
       locationSettings: const LocationSettings(
         accuracy: LocationAccuracy.high,
