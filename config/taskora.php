@@ -275,10 +275,13 @@ return [
     |--------------------------------------------------------------------------
     |
     | How many companies the seeders make: DemoSeeder makes 3 unless this
-    | is set, LoadTestSeeder 300.
+    | is set, LoadTestSeeder 300. Everyone in them signs in with
+    | SEED_PASSWORD, or "password" when it is empty. DemoSeeder refuses to
+    | run in production without one of its own.
     |
     */
 
     'seed_companies' => env('SEED_COMPANIES'),
+    'seed_password' => env('SEED_PASSWORD'),
 
 ];
