@@ -37,13 +37,29 @@ class UploadFile
         private VirusScan $scan,
     ) {}
 
+    /**
+     * A file sent with a chat message. Whoever may write in the chat may
+     * attach to it, whatever their access to the folder it is kept in, and
+     * it never takes the place of another message's file: pasted and phone
+     * pictures often have the same name.
+     */
+    public function attach(Folder $folder, User $user, UploadedFile $upload): File
+    {
+        return $this->store($folder, $user, $upload, null, attached: true);
+    }
+
     public function handle(Folder $folder, User $user, UploadedFile $upload, ?int $taskId = null): File
+    {
+        return $this->store($folder, $user, $upload, $taskId, attached: false);
+    }
+
+    private function store(Folder $folder, User $user, UploadedFile $upload, ?int $taskId, bool $attached): File
     {
         if ($folder->trashed()) {
             throw ValidationException::withMessages(['folder_id' => __('files.errors.in_trash')]);
         }
 
-        if (! $this->access->can($user, $folder, AccessLevel::Edit)) {
+        if (! $attached && ! $this->access->can($user, $folder, AccessLevel::Edit)) {
             throw new AuthorizationException;
         }
 
@@ -51,6 +67,10 @@ class UploadFile
         $size = (int) $upload->getSize();
         $this->limits->ensureCanStore(Company::query()->findOrFail($folder->company_id), $size);
         $this->scan->check($upload);
+
+        if ($attached) {
+            $name = $this->freeName($folder, $name);
+        }
 
         $existing = File::query()->where('folder_id', $folder->id)->where('name', $name)->first();
 
@@ -107,5 +127,21 @@ class UploadFile
         $this->log->record($user, $existing ? FileAction::NewVersion : FileAction::Uploaded, $file, ['size' => $size]);
 
         return $file->refresh();
+    }
+
+    /**
+     * "photo.jpg", or "photo (2).jpg" when the folder has one already.
+     */
+    private function freeName(Folder $folder, string $name): string
+    {
+        $extension = pathinfo($name, PATHINFO_EXTENSION);
+        $base = pathinfo($name, PATHINFO_FILENAME);
+        $free = $name;
+
+        for ($i = 2; File::query()->where('folder_id', $folder->id)->where('name', $free)->exists(); $i++) {
+            $free = $base.' ('.$i.')'.($extension !== '' ? '.'.$extension : '');
+        }
+
+        return $free;
     }
 }
