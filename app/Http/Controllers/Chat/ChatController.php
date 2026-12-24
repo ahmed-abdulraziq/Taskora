@@ -59,8 +59,11 @@ class ChatController extends Controller
             $conversation = Conversation::query()->find((int) $filters['c']);
 
             if ($conversation && $this->access()->canView($user, $conversation)) {
-                // A tab in the background keeps up too, but nobody is looking.
-                $seen = ! $request->hasHeader('X-Chat-Unseen');
+                // A tab in the background keeps up too, but nobody is looking;
+                // and the bell reloads this page without its messages.
+                $only = $request->header('X-Inertia-Partial-Data');
+                $seen = ! $request->hasHeader('X-Chat-Unseen')
+                    && ($only === null || in_array('active', explode(',', $only), true));
 
                 if ($seen && ($conversation->memberFor($user) || $conversation->source_type !== null)) {
                     $messages->markRead($conversation, $user);

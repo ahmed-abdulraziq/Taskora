@@ -17,6 +17,7 @@ use App\Domain\Companies\Models\Company;
 use App\Domain\Files\Enums\FileAction;
 use App\Domain\Files\Models\FileActivity;
 use App\Domain\Tasks\Models\Task;
+use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Event;
@@ -494,7 +495,16 @@ it('marks messages delivered when the other person is on any page, and seen when
     $this->actingAs($this->member)->get($open, ['X-Chat-Unseen' => '1'])->assertOk();
     expect($receipt()[0]['read_id'])->toBe(0);
 
-    $this->actingAs($this->member)->withoutHeader('X-Chat-Unseen')->get($open)->assertOk();
+    // The bell reloads the page for its own count only.
+    $this->flushHeaders()->actingAs($this->member)->get($open, [
+        'X-Inertia' => 'true',
+        'X-Inertia-Version' => (string) app(HandleInertiaRequests::class)->version(request()),
+        'X-Inertia-Partial-Component' => 'chat/index',
+        'X-Inertia-Partial-Data' => 'notificationsUnread',
+    ])->assertOk();
+    expect($receipt()[0]['read_id'])->toBe(0);
+
+    $this->flushHeaders()->actingAs($this->member)->get($open)->assertOk();
     expect($receipt()[0])->toMatchArray(['delivered_id' => $message->id, 'read_id' => $message->id]);
     Event::assertDispatched(ReceiptsChanged::class, fn ($e) => $e->userId === $this->member->id && $e->readId === $message->id);
 });
