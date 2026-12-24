@@ -33,6 +33,7 @@ import {
     MessageFeed,
     MessageItem,
 } from '@/components/chat/message-item';
+import { PictureViewer } from '@/components/chat/pictures';
 import { AvatarStack } from '@/components/projects/bits';
 import { Button } from '@/components/ui/button';
 import {
@@ -51,6 +52,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { useLocale } from '@/hooks/use-locale';
 import { formatMessageTime } from '@/lib/chat';
+import { picturesOf } from '@/lib/chat-pictures';
 import { liveUpdates } from '@/lib/echo';
 import { cn } from '@/lib/utils';
 import { dashboard as companyDashboard } from '@/routes/company';
@@ -92,7 +94,7 @@ const TYPING_EVENT = 'typing';
 const UPDATE_EVENT = '.chat.updated';
 const MAX_BADGE = 99;
 const FEED_CLASS =
-    '@container min-h-0 flex-1 overflow-y-auto bg-muted/40 px-4 py-6 [scrollbar-width:thin] dark:bg-transparent';
+    '@container min-h-0 flex-1 overflow-x-hidden overflow-y-auto bg-muted/40 px-4 py-6 [scrollbar-width:thin] dark:bg-transparent';
 const NAME_JOINER = '، ';
 const DOT = ' · ';
 const NAME_COLON = ': ';
@@ -661,6 +663,7 @@ function useOlderMessages(chat: ActiveConversation, threadId?: number) {
     const [hasMore, setHasMore] = useState(threadId ? false : chat.has_more);
     const [loading, setLoading] = useState(false);
 
+    /** Brings the page before a message, or null when it couldn't. */
     const load = async (before: number) => {
         setLoading(true);
 
@@ -680,12 +683,21 @@ function useOlderMessages(chat: ActiveConversation, threadId?: number) {
                     credentials: 'same-origin',
                 },
             );
+
+            if (!response.ok) {
+                return null;
+            }
+
             const page = (await response.json()) as {
                 messages: ChatMessage[];
                 has_more: boolean;
             };
             setOlder((list) => [...page.messages, ...list]);
             setHasMore(page.has_more);
+
+            return page;
+        } catch {
+            return null; // Offline: the button stays, to try again.
         } finally {
             setLoading(false);
         }
@@ -718,6 +730,8 @@ function OpenChat({
     const { t } = useTranslation();
     const { older, hasMore, loading, load } = useOlderMessages(chat);
     const [showPinned, setShowPinned] = useState(false);
+    const [picture, setPicture] = useState<number | null>(null);
+    const [pinnedPicture, setPinnedPicture] = useState<number | null>(null);
     const list = useRef<HTMLDivElement>(null);
     const messages = [
         ...older.filter((m) => !chat.messages.some((n) => n.id === m.id)),
@@ -735,6 +749,26 @@ function OpenChat({
             el.scrollTop = el.scrollHeight;
         }
     }, [lastId]);
+
+    /** Goes on to the last picture before the ones already here. */
+    const showOlderPicture = async () => {
+        const from = picture;
+        let before: number | undefined = messages[0]?.id;
+
+        while (before !== undefined) {
+            const page = await load(before);
+            const found = page && picturesOf(page.messages).at(-1);
+
+            if (found) {
+                // Unless the viewer was closed or moved on meanwhile.
+                setPicture((now) => (now === from ? found.file.id : now));
+
+                return;
+            }
+
+            before = page?.has_more ? page.messages[0]?.id : undefined;
+        }
+    };
 
     const openThread = (message: ChatMessage) =>
         go({ c: chat.id, thread: message.id });
@@ -853,6 +887,7 @@ function OpenChat({
                             canPost={chat.can.post}
                             canMakeTask={canMakeTask}
                             onMakeTask={onMakeTask}
+                            onPicture={(file) => setPinnedPicture(file.id)}
                             fullTime
                         />
                     ))}
@@ -891,9 +926,23 @@ function OpenChat({
                     canMakeTask={canMakeTask}
                     onReply={openThread}
                     onMakeTask={onMakeTask}
+                    onPicture={(file) => setPicture(file.id)}
                     showName={chat.type !== 'direct'}
                 />
             </div>
+
+            <PictureViewer
+                pictures={picturesOf(messages)}
+                current={picture}
+                onChange={setPicture}
+                loading={loading}
+                onOlder={hasMore ? () => void showOlderPicture() : undefined}
+            />
+            <PictureViewer
+                pictures={picturesOf(chat.pinned)}
+                current={pinnedPicture}
+                onChange={setPinnedPicture}
+            />
 
             <footer className="relative border-t p-3">
                 {typing.length > 0 && (
@@ -941,6 +990,7 @@ function ThreadPanel({
 }) {
     const { t } = useTranslation();
     const thread = chat.thread!;
+    const [picture, setPicture] = useState<number | null>(null);
     const list = useRef<HTMLDivElement>(null);
     const lastId = thread.replies.at(-1)?.id ?? 0;
 
@@ -962,6 +1012,7 @@ function ThreadPanel({
             canPost={chat.can.post}
             canMakeTask={canMakeTask}
             onMakeTask={onMakeTask}
+            onPicture={(file) => setPicture(file.id)}
             showName={chat.type !== 'direct'}
         />
     );
@@ -990,6 +1041,11 @@ function ThreadPanel({
                 </div>
                 {feed(thread.replies)}
             </div>
+            <PictureViewer
+                pictures={picturesOf([thread.root, ...thread.replies])}
+                current={picture}
+                onChange={setPicture}
+            />
             {chat.can.post && !thread.root.deleted && (
                 <footer className="border-t p-3">
                     <Composer

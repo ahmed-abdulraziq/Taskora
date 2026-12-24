@@ -1009,7 +1009,9 @@
   "readOnly": "You can't post in this chat.",
   "writeTo": "Message {{name}}",
   "replyPlaceholder": "Reply…",
-  "thread": "Thread"
+  "thread": "Thread",
+  "previousPicture": "Previous picture",
+  "nextPicture": "Next picture"
  },
  "collaboration": {
   "comments": {

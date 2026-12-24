@@ -13,6 +13,8 @@ use App\Domain\Chat\Support\ChatChannels;
 use App\Domain\Companies\Enums\CompanyRole;
 use App\Domain\Companies\Models\AuditLog;
 use App\Domain\Companies\Models\Company;
+use App\Domain\Files\Enums\FileAction;
+use App\Domain\Files\Models\FileActivity;
 use App\Domain\Tasks\Models\Task;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
@@ -202,6 +204,33 @@ it('keeps chat files in a restricted folder only the chat can open', function ()
     expect($message->body)->toBeNull()
         ->and(levelOf($this->member, $file))->not->toBeNull()
         ->and(levelOf($this->colleague, $file))->toBeNull();
+});
+
+it('shows a picture to the people in the chat, and logs it once an hour', function () {
+    $chat = chatDirect($this->owner, $this->member, $this->company);
+    $this->actingAs($this->owner)->post(route('chat.messages.store', [$this->company, $chat]), [
+        'files' => [UploadedFile::fake()->image('photo.png')],
+    ])->assertSessionHasNoErrors();
+
+    $file = Message::query()->withoutGlobalScopes()->latest('id')->firstOrFail()->files()->withoutGlobalScopes()->sole();
+    $url = route('files.items.download', [$this->company, $file, 'inline' => 1]);
+    $views = fn () => FileActivity::query()->withoutGlobalScopes()->where('subject_id', $file->id)
+        ->where('action', FileAction::Viewed)->where('user_id', $this->member->id)->count();
+
+    $answer = $this->actingAs($this->member)->get($url)->assertRedirectContains('inline=1');
+    // The browser may keep the answer, for less than the link in it lasts.
+    expect($answer->baseResponse->getMaxAge())->toBeGreaterThan(0)->toBeLessThan(config('taskora.files.link_minutes') * 60)
+        ->and($answer->headers->get('Cache-Control'))->toContain('private');
+    $this->get($answer->headers->get('Location'))->assertOk()->assertHeader('Content-Type', 'image/png');
+
+    $this->get($url)->assertRedirect();
+    expect($views())->toBe(1);
+
+    $this->travel(61)->minutes();
+    $this->get($url)->assertRedirect();
+    expect($views())->toBe(2);
+
+    $this->actingAs($this->colleague)->get($url)->assertForbidden();
 });
 
 it('lets everyone who can write in a room send files there', function () {

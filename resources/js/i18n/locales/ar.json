@@ -1333,7 +1333,9 @@
         "readOnly": "لا يمكنك الكتابة في هذه المحادثة.",
         "writeTo": "اكتب إلى {{name}}",
         "replyPlaceholder": "اكتب ردًا…",
-        "thread": "السلسلة"
+        "thread": "السلسلة",
+        "previousPicture": "الصورة السابقة",
+        "nextPicture": "الصورة التالية"
     },
     "audit": {
         "title": "سجل المراجعة",
