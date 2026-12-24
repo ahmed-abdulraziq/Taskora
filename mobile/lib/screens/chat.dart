@@ -14,6 +14,7 @@ import '../features/comments.dart';
 import '../features/composer.dart';
 import '../features/files.dart';
 import '../features/live.dart';
+import '../features/pictures.dart';
 import '../ui/dialogs.dart';
 import '../ui/kit.dart';
 import '../ui/palette.dart';
@@ -49,6 +50,58 @@ class _ChatScreenState extends State<ChatScreen> with Serving {
 
   String get _path => 'chat/${widget.chatId}/messages';
 
+  /// Threads are kept apart from the chat they hang on.
+  String get _pagesPath =>
+      widget.thread == null ? _path : '$_path?thread=${widget.thread}';
+
+  /// What asks for the messages before a page's.
+  static String? _before(Json page) => page['has_more'] == true
+      ? 'before=${((page['messages'] as List).first as Json)['id']}'
+      : null;
+
+  /// Newest first, for a list that starts at the bottom.
+  static List<Message> _messagesOf(Json page) => [
+    for (final message in (page['messages'] as List).reversed)
+      Message(message as Json),
+  ];
+
+  /// Opens a picture among all of this chat's. Older pages are asked for
+  /// apart from the chat's own, which it would reload with every message.
+  void _showPicture(FileItem picture, List<Json> pages) {
+    final app = context.app;
+    final t = context.t;
+    final path = _pagesPath;
+    var oldest = pages.last;
+
+    List<Shot> shots(Json page) => [
+      for (final message in _messagesOf(page))
+        ...shotsOf(
+          message.files,
+          by: message.user?.name ?? t('chat.formerMember'),
+          at: message.createdAt,
+        ),
+    ];
+
+    showPictures(
+      context,
+      picture,
+      [for (final page in pages) ...shots(page)],
+      older: () async {
+        final before = _before(oldest);
+
+        if (before == null) {
+          return null;
+        }
+
+        oldest = await app.api.get(
+          '$path${path.contains('?') ? '&' : '?'}$before',
+        );
+
+        return shots(oldest);
+      },
+    );
+  }
+
   /// Tells the server how far this person has read.
   Future<void> _markRead(int newest) async {
     if (_read == newest || widget.thread != null) {
@@ -72,7 +125,7 @@ class _ChatScreenState extends State<ChatScreen> with Serving {
       'mentions': draft.mentionIds,
       if (mentionsRoom(draft.body)) 'mention_room': 1,
       'parent_id': ?widget.thread,
-    }, draft.photos),
+    }, draft.files),
     touches: ['chat'],
   );
 
@@ -151,20 +204,8 @@ class _ChatScreenState extends State<ChatScreen> with Serving {
     final company = context.session.company;
     final thread = widget.thread;
     final chat = dataOf(watch('chat/${widget.chatId}').data, Chat.new);
-    final query = watchPages(
-      // Threads are kept apart from the chat they hang on.
-      thread == null ? _path : '$_path?thread=$thread',
-      (page) => page['has_more'] == true
-          ? 'before=${((page['messages'] as List).first as Json)['id']}'
-          : null,
-      poll: Poll.live,
-    );
-    // Newest first, for a list that starts at the bottom.
-    final messages = [
-      for (final page in query.pages)
-        for (final message in (page['messages'] as List).reversed)
-          Message(message as Json),
-    ];
+    final query = watchPages(_pagesPath, _before, poll: Poll.live);
+    final messages = [for (final page in query.pages) ..._messagesOf(page)];
 
     if (messages.isNotEmpty) {
       final newest = messages.first.id;
@@ -269,6 +310,7 @@ class _ChatScreenState extends State<ChatScreen> with Serving {
                 onHold: () => _hold(messages[i]),
                 onReact: (emoji) => _react(messages[i], emoji),
                 onThread: () => _openThread(messages[i]),
+                onPicture: (picture) => _showPicture(picture, query.pages),
               ),
       ),
     );
@@ -284,6 +326,7 @@ class _Bubble extends StatelessWidget {
     required this.onHold,
     required this.onReact,
     required this.onThread,
+    required this.onPicture,
     super.key,
   });
 
@@ -294,6 +337,7 @@ class _Bubble extends StatelessWidget {
   final VoidCallback onHold;
   final ValueChanged<String> onReact;
   final VoidCallback onThread;
+  final ValueChanged<FileItem> onPicture;
 
   @override
   Widget build(BuildContext context) {
@@ -431,7 +475,13 @@ class _Bubble extends StatelessWidget {
                   names: names,
                   color: mine ? colors.onPrimary : null,
                 ),
-              if (message.files.isNotEmpty) Attachments(message.files),
+              if (message.files.isNotEmpty)
+                Attachments(
+                  message.files,
+                  by: message.user?.name ?? t('chat.formerMember'),
+                  at: message.createdAt,
+                  onPicture: onPicture,
+                ),
               Say(
                 context.format.time(message.createdAt) + edited,
                 size: TextSize.tiny,

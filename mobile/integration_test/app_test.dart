@@ -6,6 +6,7 @@ import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:taskora/core/app.dart';
 import 'package:taskora/core/settings.dart';
+import 'package:taskora/features/pictures.dart';
 import 'package:taskora/main.dart';
 
 import 'phone.dart';
@@ -85,6 +86,36 @@ void main() {
     await phone.write('Hello from the phone');
     await phone.sees(find.text('Hello from the phone'));
     await phone.shoot('09-chat');
+
+    // Pictures show in the chat; one opens over the screen, among them all.
+    await phone.attach('اختيار ملفات', [
+      await phone.draw('sea.png', Colors.teal),
+      await phone.draw('sun.png', Colors.orange),
+      await phone.note('plan.txt'),
+    ]);
+    await phone.sees(find.text('plan.txt'));
+    await phone.attach('اختيار ملفات', [
+      await phone.draw('rose.png', Colors.pink),
+    ]);
+    await phone.sees(
+      find.byWidgetPredicate(
+        (widget) => widget is PictureTile && widget.picture.name == 'rose.png',
+      ),
+    );
+    await phone.sees(
+      find.byWidgetPredicate(
+        (widget) => widget is Image && widget.semanticLabel == 'rose.png',
+      ),
+    );
+    await phone.shoot('09-chat-pictures');
+    await phone.tap(find.byType(PictureTile).hitTestable().last);
+    await phone.sees(find.byTooltip('مشاركة أو حفظ'));
+    await phone.shoot('09-picture');
+    expect(phone.pictureInFront, 'sun.png');
+    await phone.swipe();
+    expect(phone.pictureInFront, 'sea.png');
+    await phone.shoot('09-picture-before');
+    await phone.closePicture();
     await phone.back();
 
     await phone.press('الاجتماعات');

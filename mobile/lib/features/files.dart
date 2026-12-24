@@ -13,6 +13,7 @@ import '../core/format.dart';
 import '../ui/kit.dart';
 import '../ui/palette.dart';
 import '../ui/screen.dart';
+import 'pictures.dart';
 
 /// Opens a page in a browser over the app.
 Future<void> openPage(String url) =>
@@ -28,11 +29,25 @@ Future<void> openPdf(ApiClient api, String path, String name) async {
   );
 }
 
-/// Files on a comment or a message; a press opens one.
+/// Files on a comment or a message: pictures as they are, the rest by name.
+/// A press opens one.
 class Attachments extends StatefulWidget {
-  const Attachments(this.files, {super.key});
+  const Attachments(
+    this.files, {
+    required this.by,
+    required this.at,
+    this.onPicture,
+    super.key,
+  });
 
   final List<FileItem> files;
+
+  /// Who sent them, and when.
+  final String by;
+  final DateTime at;
+
+  /// Opens a picture among more than the ones here.
+  final ValueChanged<FileItem>? onPicture;
 
   @override
   State<Attachments> createState() => _AttachmentsState();
@@ -45,48 +60,76 @@ class _AttachmentsState extends State<Attachments> with Serving {
     await openPage((answer['data'] as Json)['url'] as String);
   }, what: file.id);
 
+  void _show(FileItem picture) => showPictures(
+    context,
+    picture,
+    shotsOf(widget.files, by: widget.by, at: widget.at),
+  );
+
   @override
   Widget build(BuildContext context) {
     final colors = Palette.of(context);
+    final pictures = [
+      for (final file in widget.files)
+        if (file.isPicture) file,
+    ];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       spacing: 4,
       children: [
-        for (final file in widget.files)
-          Material(
-            color: colors.surface,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
-              side: BorderSide(color: colors.border),
-            ),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(10),
-              onTap: file.can('download') && !busy(file.id)
-                  ? () => _open(file)
-                  : null,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 8,
+        if (pictures.isNotEmpty)
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final picture in pictures)
+                PictureTile(
+                  picture,
+                  size: pictures.length == 1 ? 216 : 105,
+                  onTap: () => (widget.onPicture ?? _show)(picture),
                 ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  spacing: 8,
-                  children: [
-                    Icon(LucideIcons.fileText, size: 18, color: colors.primary),
-                    Flexible(child: Say.small(file.name, lines: 1)),
-                    Say(
-                      formatBytes(file.size),
-                      size: TextSize.tiny,
-                      color: colors.muted,
-                    ),
-                  ],
+            ],
+          ),
+        for (final file in widget.files)
+          if (!file.isPicture)
+            Material(
+              color: colors.surface,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+                side: BorderSide(color: colors.border),
+              ),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(10),
+                onTap: file.can('download') && !busy(file.id)
+                    ? () => _open(file)
+                    : null,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 8,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: 8,
+                    children: [
+                      Icon(
+                        LucideIcons.fileText,
+                        size: 18,
+                        color: colors.primary,
+                      ),
+                      Flexible(child: Say.small(file.name, lines: 1)),
+                      Say(
+                        formatBytes(file.size),
+                        size: TextSize.tiny,
+                        color: colors.muted,
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
       ],
     );
   }
