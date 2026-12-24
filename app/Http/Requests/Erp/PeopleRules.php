@@ -5,6 +5,7 @@ namespace App\Http\Requests\Erp;
 use App\Domain\Calendar\Support\WorkHours;
 use App\Domain\Erp\Actions\ManageAdvance;
 use App\Domain\Erp\Enums\AdvanceStatus;
+use App\Domain\Erp\Enums\AttendanceCheck;
 use App\Domain\Erp\Enums\LeavePart;
 use App\Domain\Erp\Enums\LeaveStatus;
 use App\Domain\Erp\Enums\PaymentMethod;
@@ -129,7 +130,76 @@ class PeopleRules
         return [
             'enabled' => ['required', 'boolean'],
             'late_grace_minutes' => ['required', 'integer', 'min:0', 'max:240'],
+            'check' => ['nullable', Rule::enum(AttendanceCheck::class)],
         ];
+    }
+
+    /**
+     * Where someone clocking in says they are, if they say.
+     *
+     * @return array<string, mixed>
+     */
+    public static function clock(): array
+    {
+        return [
+            'location' => ['nullable', 'array:latitude,longitude,accuracy,mocked'],
+            'location.latitude' => ['required_with:location', 'numeric', 'between:-90,90'],
+            'location.longitude' => ['required_with:location', 'numeric', 'between:-180,180'],
+            // In metres.
+            'location.accuracy' => ['required_with:location', 'numeric', 'min:0'],
+            // A phone that knows its position comes from a fake-location app.
+            'location.mocked' => ['nullable', 'boolean'],
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function workPlace(): array
+    {
+        return [
+            'name' => ['required', 'string', 'max:100'],
+            'latitude' => ['required', 'numeric', 'between:-90,90'],
+            'longitude' => ['required', 'numeric', 'between:-180,180'],
+            'radius' => ['required', 'integer', 'min:30', 'max:5000'],
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function device(): array
+    {
+        return [
+            'name' => ['required', 'string', 'max:100'],
+            // For whoever runs attendance: everyone clocks in on it.
+            'for_everyone' => ['nullable', 'boolean'],
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function home(): array
+    {
+        return [
+            // For whoever looks after this person: written down for them.
+            'user_id' => ['nullable', 'integer'],
+            'starts_on' => ['required', ...self::DAY],
+            // Empty until further notice.
+            'ends_on' => ['nullable', ...self::DAY, 'after_or_equal:starts_on'],
+            'weekdays' => ['nullable', 'array', 'max:7'],
+            'weekdays.*' => ['integer', 'between:1,7', 'distinct'],
+            'reason' => ['nullable', 'string', 'max:500'],
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function homeFilters(): array
+    {
+        return ['view' => ['nullable', Rule::in(['mine', 'review', 'all'])]];
     }
 
     /**

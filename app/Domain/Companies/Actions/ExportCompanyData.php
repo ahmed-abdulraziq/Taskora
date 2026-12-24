@@ -34,7 +34,7 @@ class ExportCompanyData
         'meeting_action_items', 'comments', 'activities', 'audit_logs',
         'clients', 'erp_settings', 'erp_items', 'erp_bill_rates', 'erp_cost_rates', 'erp_leads', 'erp_lead_notes', 'erp_documents', 'erp_document_lines',
         'erp_billed_entries', 'erp_payments', 'erp_expenses',
-        'erp_leave_types', 'erp_leave_allowances', 'erp_leave_requests', 'erp_leave_days', 'erp_attendance', 'erp_advances', 'erp_advance_repayments',
+        'erp_leave_types', 'erp_leave_allowances', 'erp_leave_requests', 'erp_leave_days', 'erp_attendance', 'erp_work_places', 'erp_attendance_devices', 'erp_home_requests', 'erp_advances', 'erp_advance_repayments',
         'erp_payroll_rates', 'erp_employee_files', 'erp_contracts', 'erp_payrolls', 'erp_payslips', 'erp_payslip_lines', 'erp_settlements',
         'erp_suppliers', 'erp_purchases', 'erp_purchase_lines', 'erp_purchase_payments', 'erp_stock_movements',
     ];

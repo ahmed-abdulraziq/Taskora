@@ -7,6 +7,7 @@ use App\Domain\Erp\Actions\ManageErp;
 use App\Domain\Erp\Queries\ErpOverview;
 use App\Domain\Erp\Queries\ErpPresenter;
 use App\Domain\Erp\Queries\MyErp;
+use App\Domain\Erp\Support\DeviceToken;
 use App\Domain\Erp\Support\Erp;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Erp\ErpRules;
@@ -34,7 +35,7 @@ class ErpController extends Controller
 
     public function me(Request $request, Company $company, MyErp $mine): Response
     {
-        return Inertia::render('erp/me', ['mine' => $mine->for($company, $request->user())]);
+        return Inertia::render('erp/me', ['mine' => $mine->for($company, $request->user(), DeviceToken::of($request))]);
     }
 
     public function settings(Company $company, Erp $erp, ErpPresenter $present, ManageErp $manage): Response

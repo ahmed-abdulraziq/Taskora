@@ -10,7 +10,9 @@ use App\Domain\Erp\Enums\LeavePart;
 use App\Domain\Erp\Models\AttendanceEntry;
 use App\Domain\Erp\Models\LeaveType;
 use App\Domain\Erp\Support\Erp;
+use App\Domain\Erp\Support\HomeDays;
 use App\Domain\Erp\Support\LeaveDays;
+use App\Domain\Erp\Support\Whereabouts;
 use App\Domain\TimeTracking\Support\CompanyCalendar;
 use Illuminate\Support\Collection;
 
@@ -23,11 +25,15 @@ use Illuminate\Support\Collection;
  */
 class AttendanceSheet
 {
+    /** What entry() reads of each time. */
+    public const WITH = ['editor:id,name', 'place:id,company_id,name', 'device:id,company_id,name'];
+
     public function __construct(
         private CompanyCalendar $calendar,
         private WorkHours $hours,
         private LeaveDays $leave,
         private Erp $erp,
+        private HomeDays $home,
     ) {}
 
     /**
@@ -43,10 +49,11 @@ class AttendanceSheet
         $ids = $people->pluck('user_id')->map(fn ($id) => (int) $id)->values()->all();
         $entries = AttendanceEntry::query()->whereIn('user_id', $ids)
             ->where('day', '>=', $from->toDateString())->where('day', '<', $to->addDay()->toDateString())
-            ->with('editor:id,name')
+            ->with(self::WITH)
             ->orderBy('in_at')->get()
             ->groupBy(fn (AttendanceEntry $e) => $e->user_id.'|'.$e->day->toDateString());
         $leave = $this->leave->approved($from->toDateString(), $to->toDateString(), $ids);
+        $home = $this->home->approved($from->toDateString(), $to->toDateString(), $ids);
         $types = LeaveType::query()->pluck('name', 'id');
         $holidays = $this->calendar->holidays($from, $to);
         $week = $this->calendar->workWeek();
@@ -85,6 +92,8 @@ class AttendanceSheet
                     'seconds' => (int) $here->sum(fn (AttendanceEntry $e) => $e->seconds()),
                     'leave' => $away ? ['name' => $types[$away['type_id']] ?? null, 'days' => $away['halves'] / 2] : null,
                     'holiday' => $holidays[$day] ?? null,
+                    // Approved for home, on a day they'd otherwise come.
+                    'home' => $workDay && $away === null && isset($home[$person->user_id][$day]),
                     'entries' => array_values($here->map(fn (AttendanceEntry $e) => $this->entry($e))->all()),
                 ];
             }
@@ -112,12 +121,16 @@ class AttendanceSheet
             'forgotten' => $entry->isForgotten(),
             'note' => $entry->note,
             'edited_by' => $entry->editor?->name,
+            'from' => $entry->came_from,
+            'place' => $entry->place?->name,
+            'device' => $entry->device?->name,
+            'left_elsewhere' => $entry->left_elsewhere,
         ];
     }
 
     /**
      * @param  list<array<string, mixed>>  $days
-     * @return array{present: int, late: int, late_minutes: int, absent: float, leave: float, seconds: int, forgotten: int}
+     * @return array{present: int, late: int, late_minutes: int, absent: float, leave: float, seconds: int, forgotten: int, home: int}
      */
     private function totals(array $days): array
     {
@@ -131,6 +144,7 @@ class AttendanceSheet
             // Half a day's leave leaves half a day to answer for.
             'absent' => (float) $days->where('status', 'absent')->sum(fn (array $d) => 1 - ($d['leave']['days'] ?? 0)),
             'leave' => (float) $days->sum(fn (array $d) => $d['leave']['days'] ?? 0),
+            'home' => $came->filter(fn (array $d) => $d['entries'][0]['from'] === Whereabouts::HOME)->count(),
             'seconds' => (int) $days->sum('seconds'),
             'forgotten' => (int) $days->sum(fn (array $d) => count(array_filter($d['entries'], fn (array $e) => $e['forgotten']))),
         ];

@@ -290,12 +290,35 @@ extension type AttendanceEntry(Json json) {
   String? get clockedOut => json['out'] as String?;
   DateTime get inAt => _time(json['in_at']);
   bool get forgotten => json['forgotten'] as bool;
+
+  /// office or home, when it was checked.
+  String? get from => json['from'] as String?;
+  bool get leftElsewhere => json['left_elsewhere'] as bool? ?? false;
+}
+
+/// What clocking in needs from this person on this phone. A server from
+/// before it could check sends none.
+extension type ClockNeeds(Json json) {
+  String get mode => json['mode'] as String? ?? 'none';
+  bool get asksLocation => json['asks_location'] as bool? ?? false;
+  bool get usesDevice => json['uses_device'] as bool? ?? false;
+
+  /// approved, waiting, or null for a phone nobody registered.
+  String? get device => json['device'] as String?;
+
+  /// Approved to work from home today.
+  bool get home => json['home'] as bool? ?? false;
 }
 
 extension type AttendanceDay(Json json) {
   String get day => json['day'] as String;
   String get status => json['status'] as String;
   int get seconds => json['seconds'] as int;
+
+  /// Worked from home, or about to be.
+  bool get home => entries.isEmpty
+      ? status != 'absent' && (json['home'] as bool? ?? false)
+      : entries.first.from == 'home';
   List<AttendanceEntry> get entries =>
       _list(json['entries'], AttendanceEntry.new);
 }
@@ -313,6 +336,22 @@ extension type Leave(Json json) {
   String get endsOn => json['ends_on'] as String;
   String get part => json['part'] as String;
   num get days => json['days'] as num;
+  String? get reason => json['reason'] as String?;
+  String get status => json['status'] as String;
+  String? get reviewNote => json['review_note'] as String?;
+  Can get can => Can(json['can'] as Json);
+}
+
+extension type HomeRequest(Json json) {
+  int get id => json['id'] as int;
+  Person? get user => _maybe(json['user'], Person.new);
+  String get startsOn => json['starts_on'] as String;
+
+  /// Null until further notice.
+  String? get endsOn => json['ends_on'] as String?;
+
+  /// ISO days, or null for every day.
+  List<int>? get weekdays => (json['weekdays'] as List?)?.cast<int>();
   String? get reason => json['reason'] as String?;
   String get status => json['status'] as String;
   String? get reviewNote => json['review_note'] as String?;
@@ -356,7 +395,10 @@ extension type MyErp(Json json) {
       _maybe((json['attendance'] as Json)['open'], AttendanceEntry.new);
   AttendanceDay? get today =>
       _maybe((json['attendance'] as Json)['today'], AttendanceDay.new);
+  ClockNeeds get clock =>
+      ClockNeeds((json['attendance'] as Json)['check'] as Json? ?? const {});
   List<LeaveBalance> get balances =>
       _list((json['leave'] as Json)['balances'], LeaveBalance.new);
   int get leaveToReview => (json['review'] as Json)['leave'] as int;
+  int get homeToReview => (json['review'] as Json)['home'] as int? ?? 0;
 }

@@ -167,6 +167,10 @@ class Format {
 
   String weekday(String day) => DateFormat.E(_dates).format(dayToDate(day));
 
+  /// The name of an ISO day of the week: 1 is Monday.
+  String dayName(int iso) =>
+      DateFormat.EEEE(_dates).format(DateTime(2027, 1, 3 + iso));
+
   String month(String month) =>
       DateFormat.yMMMM(_dates).format(dayToDate('$month-01'));
 

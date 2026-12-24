@@ -22,6 +22,11 @@
         "files": "Choose files",
         "noCamera": "Taskora can’t use the camera. Allow it from the phone’s settings."
     },
+    "locate": {
+        "off": "Location is off on your phone. Turn it on, then try again.",
+        "denied": "Allow Taskora to see your location in the phone’s settings, then try again.",
+        "unavailable": "We couldn’t find your location. Move closer to a window, then try again."
+    },
     "push": {
         "channel": "Tasks and meetings"
     },
@@ -41,6 +46,7 @@
     "previousMonth": "Previous month",
     "nextMonth": "Next month",
     "leaveSent": "Request sent: {{days}}",
+    "homeSent": "Your request to work from home was sent.",
     "thisDevice": "This phone",
     "privacy": "Privacy policy",
     "terms": "Terms of use",

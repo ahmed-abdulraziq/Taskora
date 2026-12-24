@@ -7,15 +7,15 @@ use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
 /**
- * Tells someone what became of their leave or advance, with the
- * reviewer's note when there is one.
+ * Tells someone what became of their request, with the reviewer's
+ * note when there is one.
  */
 class PeopleRequestReviewed extends Notification
 {
     use Queueable;
 
     /**
-     * @param  'leave'|'advance'  $kind
+     * @param  'leave'|'home'|'device'|'advance'  $kind
      * @param  string  $outcome  approved, rejected, cancelled or paid
      * @param  array<string, string>  $params
      */
@@ -39,6 +39,16 @@ class PeopleRequestReviewed extends Notification
             $mail->line(__('erp.mail.note', ['note' => $this->note]));
         }
 
-        return $mail->action(__("erp.mail.{$this->kind}.open"), route($this->kind === 'leave' ? 'erp.leave.index' : 'erp.advances.index', ['company' => $this->companySlug, 'view' => 'mine']));
+        return $mail->action(__("erp.mail.{$this->kind}.open"), $this->url());
+    }
+
+    private function url(): string
+    {
+        return match ($this->kind) {
+            'leave' => route('erp.leave.index', ['company' => $this->companySlug, 'view' => 'mine']),
+            'home' => route('erp.home.index', ['company' => $this->companySlug, 'view' => 'mine']),
+            'device' => route('erp.attendance.index', ['company' => $this->companySlug]),
+            'advance' => route('erp.advances.index', ['company' => $this->companySlug, 'view' => 'mine']),
+        };
     }
 }

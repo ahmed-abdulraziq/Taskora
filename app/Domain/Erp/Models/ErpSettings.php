@@ -3,6 +3,7 @@
 namespace App\Domain\Erp\Models;
 
 use App\Domain\Companies\Support\BelongsToCompany;
+use App\Domain\Erp\Enums\AttendanceCheck;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 
@@ -27,6 +28,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property array<string, string|null>|null $account_codes the accountant's own numbers, see Accounts
  * @property CarbonImmutable|null $attendance_from null while attendance is off
  * @property int $late_grace_minutes
+ * @property AttendanceCheck $attendance_check how it makes sure people are at work, see Whereabouts
  * @property string|null $payroll_country whose insurance and tax rules it follows
  * @property string $payroll_day_basis 30 or calendar
  * @property bool $payroll_deducts_absence
@@ -44,7 +46,7 @@ class ErpSettings extends Model
     protected $fillable = [
         'company_id', 'currency', 'tax_registered', 'tax_rate', 'payment_days', 'quote_valid_days',
         'terms', 'legal', 'leads_see_profit', 'uses_stock', 'locked_until', 'remind_clients', 'account_codes',
-        'attendance_from', 'late_grace_minutes',
+        'attendance_from', 'late_grace_minutes', 'attendance_check',
         'payroll_country', 'payroll_day_basis', 'payroll_deducts_absence', 'pay_rules', 'wages_file',
     ];
 
@@ -65,6 +67,7 @@ class ErpSettings extends Model
             'locked_until' => 'immutable_date',
             'attendance_from' => 'immutable_date',
             'late_grace_minutes' => 'integer',
+            'attendance_check' => AttendanceCheck::class,
             'payroll_deducts_absence' => 'boolean',
             'pay_rules' => 'array',
             'wages_file' => 'array',

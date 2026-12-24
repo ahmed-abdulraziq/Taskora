@@ -17,6 +17,7 @@ use App\Domain\Companies\Models\JoinRequest;
 use App\Domain\Companies\Models\Team;
 use App\Domain\Erp\Actions\ManageErp;
 use App\Domain\Erp\Models\Advance;
+use App\Domain\Erp\Models\AttendanceDevice;
 use App\Domain\Erp\Models\AttendanceEntry;
 use App\Domain\Erp\Models\BillRate;
 use App\Domain\Erp\Models\CatalogItem;
@@ -25,6 +26,7 @@ use App\Domain\Erp\Models\CostRate;
 use App\Domain\Erp\Models\ErpDocument;
 use App\Domain\Erp\Models\ErpSettings;
 use App\Domain\Erp\Models\Expense;
+use App\Domain\Erp\Models\HomeRequest;
 use App\Domain\Erp\Models\Lead;
 use App\Domain\Erp\Models\LeaveRequest;
 use App\Domain\Erp\Models\LeaveType;
@@ -33,6 +35,7 @@ use App\Domain\Erp\Models\PayrollRate;
 use App\Domain\Erp\Models\Purchase;
 use App\Domain\Erp\Models\Settlement;
 use App\Domain\Erp\Models\Supplier;
+use App\Domain\Erp\Models\WorkPlace;
 use App\Domain\Files\Models\AccessGrant;
 use App\Domain\Files\Models\AccessRequest;
 use App\Domain\Files\Models\Folder;
@@ -272,6 +275,9 @@ function isolationFixture(Company $company, User $owner, string $key): array
             'leaveType' => $leaveType->id,
             'leaveRequest' => $leaveRequest->id,
             'attendanceEntry' => $attendanceEntry->id,
+            'workPlace' => WorkPlace::query()->create(['name' => 'Place '.$key, 'latitude' => 30, 'longitude' => 31, 'radius' => 100])->id,
+            'attendanceDevice' => AttendanceDevice::query()->create(['name' => 'Device '.$key, 'token_hash' => hash('sha256', $key)])->id,
+            'homeRequest' => HomeRequest::query()->create(['user_id' => $owner->id, 'starts_on' => '2027-01-05', 'status' => 'submitted'])->id,
             'advance' => $advance->id,
             'repayment' => $repayment->id,
             'contract' => $contract->id,

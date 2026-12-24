@@ -90,7 +90,7 @@ return [
     */
 
     'legal' => [
-        'version' => '2026-12-23',
+        'version' => '2026-12-24',
         'contact' => env('TASKORA_LEGAL_CONTACT'),
     ],
 

@@ -46,7 +46,7 @@ flutter run
 | `lib/api`          | The client and the API's types                                          |
 | `words`            | Words only the phone needs (`mobile.*`)                                 |
 | `assets/words`     | All the words the app uses, made by a script; don't edit                |
-| `integration_test` | The main path, against a real server                                    |
+| `integration_test` | The main path and clocking in by GPS, against a real server            |
 
 - **Words.** Both apps say the same: `npm run mobile:words`, from the
   repository's root, brings the web's words in. Run it after changing

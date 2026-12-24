@@ -2767,7 +2767,9 @@
             "review": {
                 "leave": "Leave requests",
                 "advances": "Advance requests",
-                "expenses": "Expenses"
+                "expenses": "Expenses",
+                "home": "Work from home requests",
+                "devices": "Attendance devices"
             },
             "balances": "Leave balance",
             "nextLeave": "Your next leave",
@@ -2869,7 +2871,6 @@
             "doneToday": "You worked {{time}} today.",
             "onLeaveToday": "You’re on leave today.",
             "offToday": "Today is a weekly day off.",
-            "clockHelp": "The time comes from the server’s clock.",
             "views": {
                 "mine": "Mine",
                 "team": "Team"
@@ -2908,10 +2909,100 @@
             "settingsHelp": "Late counts from the start of the working hours in the company’s settings: {{from}} to {{to}}.",
             "enabled": "People clock in and out",
             "grace": "Minutes before someone is late",
-            "graceHint": "Coming in within them isn’t late.",
             "offTitle": "Attendance is off",
             "offText": "Turn it on from the attendance settings. It counts from that day.",
-            "offTextMember": "Your company doesn’t record attendance now."
+            "offTextMember": "Your company doesn’t record attendance now.",
+            "inFromHome": "Clock in from home",
+            "atCompany": "I’m at the company",
+            "homeToday": "You’re approved to work from home today.",
+            "needs": {
+                "none": "The time comes from the server’s clock.",
+                "location": "Clock in at work. We’ll ask for your location when you press.",
+                "device": "Clock in on one of the company’s registered devices.",
+                "either": "Clock in at work or on a registered device.",
+                "both": "Clock in at work, on a registered device."
+            },
+            "locate": {
+                "insecure": "Browsers only share a location with addresses that start with https.",
+                "denied": "Allow this site to see your location in the browser’s settings, then try again.",
+                "unavailable": "We couldn’t find your location. Turn on GPS, then try again."
+            },
+            "deviceUnknown": "This device isn’t registered for attendance.",
+            "deviceWaiting": "Your request to register this device waits for approval.",
+            "askDevice": "Ask to register this device",
+            "askDeviceHelp": "Once approved, you clock in on it. Ask for a device that stays at the company.",
+            "addDevice": "Register this device",
+            "addDeviceHelp": "Everyone clocks in on the device this page is open on now, each with their own account.",
+            "deviceName": "Device name",
+            "deviceNameHint": "Such as: Reception computer.",
+            "fromHome": "From home",
+            "home": "From home",
+            "leftElsewhere": "Clocked out elsewhere",
+            "checkTitle": "How do we know someone is at the company?",
+            "checks": {
+                "none": "No check",
+                "location": "At a work place",
+                "device": "On a registered device",
+                "either": "At a work place or on a registered device",
+                "both": "At a work place, on a registered device"
+            },
+            "checksHelp": {
+                "none": "People clock in from anywhere.",
+                "location": "Asks for the person’s location, which has to be within one of the work places.",
+                "device": "People clock in only on a device the company registered.",
+                "either": "One of the two is enough.",
+                "both": "It takes both. This is the strictest."
+            },
+            "checkHomeNote": "Someone approved to work from home clocks in from anywhere on their days. Clocking out always works, and you see when it was from elsewhere.",
+            "places": "Work places",
+            "addPlace": "Add a place",
+            "editPlace": "Edit place",
+            "deletePlace": "Delete place",
+            "confirmPlace": "Delete “{{name}}”?",
+            "noPlaces": "Add the company’s office or branches, to compare people’s location with.",
+            "within": "Within {{n}} m",
+            "seeOnMap": "See on the map",
+            "placeHelp": "If you’re at the company now, use your phone’s current location.",
+            "placeName": "Name",
+            "placeNameExample": "Head office",
+            "point": "Location",
+            "pointHint": "Paste the place’s Google Maps link or its coordinates.",
+            "pointUnknown": "This link has no coordinates. Open it in the browser, then copy the full address.",
+            "useMyLocation": "Use my current location",
+            "roughPlace": "This location is only accurate to about {{n}} m. Check it on the map before saving.",
+            "radius": "Allowed distance (m)",
+            "radiusHint": "150 m suits most offices.",
+            "devices": "Registered devices",
+            "devicesHelp": "To register a fixed device, open this page on it. Clearing its browser’s data ends the registration.",
+            "thisDevice": "This device",
+            "everyone": "For everyone",
+            "lastUsed": "Last used {{date}}",
+            "removeDevice": "Remove",
+            "confirmDevice": "Remove “{{name}}”?"
+        },
+        "home": {
+            "title": "Work from home",
+            "description": "Ask for days to work from home. Once approved, you clock in from anywhere on them.",
+            "ask": "Ask to work from home",
+            "askHelp": "Your manager gets the request.",
+            "views": {
+                "mine": "My requests",
+                "review": "Waiting for approval",
+                "all": "Everyone"
+            },
+            "empty": "No requests to work from home",
+            "since": "From {{from}} until further notice",
+            "lengths": {
+                "day": "One day",
+                "range": "A period",
+                "open": "Until further notice"
+            },
+            "weekdays": "Days of the week",
+            "weekdaysHint": "Leave empty for every working day.",
+            "and": ", ",
+            "cancel": "Cancel working from home",
+            "reject": "Decline working from home",
+            "confirmCancel": "Cancel working from home on these days?"
         },
         "advances": {
             "description": "Ask for an advance and follow its repayment.",
