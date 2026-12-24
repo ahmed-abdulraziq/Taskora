@@ -500,6 +500,7 @@ class AppIconButton extends StatelessWidget {
     required this.onPressed,
     this.color,
     this.filled = false,
+    this.dot = false,
     super.key,
   });
 
@@ -511,13 +512,21 @@ class AppIconButton extends StatelessWidget {
   final Color? color;
   final bool filled;
 
+  /// Marks something new behind it, on the icon's corner.
+  final bool dot;
+
   @override
   Widget build(BuildContext context) {
     final colors = Palette.of(context);
     final color = this.color ?? colors.text;
 
     return IconButton(
-      icon: Icon(icon, size: 20),
+      icon: Badge(
+        isLabelVisible: dot,
+        smallSize: 9,
+        backgroundColor: colors.danger,
+        child: Icon(icon, size: 20),
+      ),
       tooltip: label,
       onPressed: onPressed,
       color: color,

@@ -6,6 +6,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:timezone/data/latest_all.dart' as zones;
 
 import '../api/client.dart';
+import 'alerts.dart';
 import 'cache.dart';
 import 'format.dart';
 import 'live.dart';
@@ -22,6 +23,7 @@ class App {
     : session = Session(api, cache, settings, look) {
     live = Live(api, cache, session);
     push = Push(api, session, () => look.words);
+    alerts = Alerts(cache, session, look, push);
     session.addListener(() {
       if (session.status == Status.signedOut) {
         unawaited(pictures.clear());
@@ -37,6 +39,7 @@ class App {
   final Session session;
   late final Live live;
   late final Push push;
+  late final Alerts alerts;
 
   /// [keep] holds on to the server's answers for when there is no signal.
   static Future<App> open({ApiClient? api, bool keep = true}) async {

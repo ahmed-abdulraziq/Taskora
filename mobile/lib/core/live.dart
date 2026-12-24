@@ -78,8 +78,9 @@ class Live {
     }
   }
 
+  /// A new message can be a new notification too.
   void _onOwn(String event) =>
-      _cache.refresh([event == 'chat.updated' ? 'chat' : 'notifications']);
+      _cache.refresh([if (event == 'chat.updated') 'chat', 'notifications']);
 
   void listen(String channel, Listener listener) {
     final all = _listeners[channel] ??= [];

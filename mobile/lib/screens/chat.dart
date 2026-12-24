@@ -9,6 +9,7 @@ import '../api/types.dart';
 import '../core/app.dart';
 import '../core/cache.dart';
 import '../core/format.dart';
+import '../core/push.dart';
 import '../core/text.dart';
 import '../features/comments.dart';
 import '../features/composer.dart';
@@ -47,6 +48,29 @@ class ChatScreen extends StatefulWidget {
 
 class _ChatScreenState extends State<ChatScreen> with Serving {
   int? _read;
+  late Push _push;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _push = context.app.push;
+    // Another screen can come over this one, and leave again.
+    _front(ModalRoute.of(context)?.isCurrent ?? true);
+  }
+
+  void _front(bool front) {
+    if (front) {
+      _push.reading = widget.chatId;
+    } else if (_push.reading == widget.chatId) {
+      _push.reading = null;
+    }
+  }
+
+  @override
+  void dispose() {
+    _front(false);
+    super.dispose();
+  }
 
   String get _path => 'chat/${widget.chatId}/messages';
 
@@ -113,7 +137,8 @@ class _ChatScreenState extends State<ChatScreen> with Serving {
 
     try {
       await app.api.post('chat/${widget.chatId}/read', {'message_id': newest});
-      app.cache.refresh(['chat']);
+      app.cache.refresh(['chat', 'notifications']);
+      unawaited(app.push.clearChat(widget.chatId));
     } on ApiError {
       _read = null; // With the next message, then.
     }

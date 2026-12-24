@@ -42,6 +42,20 @@ class Phone {
     fail('Never saw $finder.\nOn screen: $texts');
   }
 
+  /// For what doesn't show in the app itself.
+  Future<void> until(Future<bool> Function() check, String what) async {
+    for (var i = 0; i < 60; i++) {
+      await _wait(const Duration(seconds: 1));
+
+      if (await check()) {
+        return;
+      }
+    }
+
+    await shoot('failed');
+    fail('Never saw $what.');
+  }
+
   Future<void> tap(Finder finder) async {
     await sees(finder);
     await _tester.ensureVisible(finder.first);
