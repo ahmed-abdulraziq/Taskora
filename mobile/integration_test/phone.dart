@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -89,6 +90,57 @@ class Phone {
     await tap(find.byIcon(LucideIcons.sendHorizontalDir).hitTestable());
   }
 
+  /// Sends files, as if they were chosen in the phone's own picker.
+  Future<void> attach(String from, List<File> files) async {
+    FilePickerPlatform.instance = _Picker(files);
+    await tap(find.byIcon(LucideIcons.paperclip).hitTestable());
+    await press(from);
+    await tap(find.byIcon(LucideIcons.sendHorizontalDir).hitTestable());
+  }
+
+  Future<File> note(String name) async =>
+      File('${(await _made()).path}/$name').writeAsString('A note.');
+
+  Future<File> draw(String name, Color color) async {
+    final recorder = ui.PictureRecorder();
+    Canvas(recorder)
+      ..drawColor(color, BlendMode.src)
+      ..drawCircle(const Offset(300, 400), 160, Paint()..color = Colors.white);
+    final image = await recorder.endRecording().toImage(600, 800);
+    final png = await image.toByteData(format: ui.ImageByteFormat.png);
+
+    return File('${(await _made()).path}/$name')
+        .writeAsBytes(png!.buffer.asUint8List());
+  }
+
+  static Future<Directory> _made() =>
+      Directory('${Directory.systemTemp.path}/taskora-made').create();
+
+  /// The name of the picture that is open.
+  String? get pictureInFront => find
+      .byType(Image)
+      .hitTestable()
+      .evaluate()
+      .map((e) => (e.widget as Image).semanticLabel)
+      .nonNulls
+      .firstOrNull;
+
+  /// To the picture before this one, in Arabic: towards the past.
+  Future<void> swipe() async {
+    await _tester.fling(
+      find.byType(PageView).hitTestable(),
+      const Offset(-300, 0),
+      1200,
+    );
+    await _wait(const Duration(milliseconds: 100));
+    await _wait(const Duration(seconds: 1));
+  }
+
+  Future<void> closePicture() async {
+    await _tester.tap(find.byType(CloseButton).hitTestable());
+    await _wait(const Duration(milliseconds: 600));
+  }
+
   Future<void> back() async {
     await _tester.tap(find.byType(BackButton).hitTestable());
     await _wait(const Duration(milliseconds: 600));
@@ -116,4 +168,41 @@ class Phone {
     await File('${_folder.path}/$name.png')
         .writeAsBytes(png!.buffer.asUint8List());
   }
+}
+
+/// The phone's own picker belongs to the system, out of a test's reach.
+class _Picker extends FilePickerPlatform {
+  _Picker(this._files);
+
+  final List<File> _files;
+
+  @override
+  Future<List<PlatformFile>> pickFiles({
+    String? dialogTitle,
+    String? initialDirectory,
+    FileType type = FileType.any,
+    List<String>? allowedExtensions,
+    Function(FilePickerStatus)? onFileLoading,
+    int compressionQuality = 0,
+    AndroidOptions androidOptions = const AndroidOptions(),
+    DarwinOptions darwinOptions = const DarwinOptions(),
+    WindowsOptions windowsOptions = const WindowsOptions(),
+    LinuxOptions linuxOptions = const LinuxOptions(),
+    WebOptions webOptions = const WebOptions(),
+  }) async => [for (final file in _files) _Picked(file)];
+}
+
+base class _Picked extends PlatformFile {
+  _Picked(this._file);
+
+  final File _file;
+
+  @override
+  String get name => _file.uri.pathSegments.last;
+
+  @override
+  Uri get uri => _file.absolute.uri;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

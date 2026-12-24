@@ -34,7 +34,7 @@ class ApiClient {
   ApiClient([http.Client? http]) : _http = http ?? IOClient();
 
   static const _timeout = Duration(seconds: 20);
-  static const _uploadTimeout = Duration(minutes: 2);
+  static const _uploadTimeout = Duration(minutes: 10);
 
   final http.Client _http;
 
@@ -78,8 +78,8 @@ class ApiClient {
     return _json(await _answer(request, _timeout));
   }
 
-  /// Fields, lists and photos, for a comment or a message.
-  Future<Json> upload(String path, Json fields, List<XFile> photos) async {
+  /// Fields, lists and files, for a comment or a message.
+  Future<Json> upload(String path, Json fields, List<XFile> files) async {
     final request = http.MultipartRequest('POST', _url(path, null))
       ..headers.addAll(_headers(null));
 
@@ -93,12 +93,12 @@ class ApiClient {
       }
     });
 
-    for (final photo in photos) {
+    for (final file in files) {
       request.files.add(
         await http.MultipartFile.fromPath(
           'files[]',
-          photo.path,
-          filename: photo.name,
+          file.path,
+          filename: file.name,
         ),
       );
     }
@@ -107,9 +107,16 @@ class ApiClient {
   }
 
   /// A file only this person may see, such as a payslip's PDF.
-  Future<List<int>> bytes(String path) async {
-    final request = http.Request('GET', _url(path, null))
-      ..headers.addAll(_headers(null));
+  Future<List<int>> bytes(String path) => _bytes(
+    http.Request('GET', _url(path, null))..headers.addAll(_headers(null)),
+  );
+
+  /// What a signed link leads to. It may be on another server, so the token
+  /// stays here.
+  Future<List<int>> linked(String url) =>
+      _bytes(http.Request('GET', Uri.parse(url)));
+
+  Future<List<int>> _bytes(http.Request request) async {
     final answer = await _answer(request, _uploadTimeout);
 
     if (answer.statusCode >= 400) {

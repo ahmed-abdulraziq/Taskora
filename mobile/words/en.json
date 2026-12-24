@@ -16,8 +16,10 @@
         "tasks": "Tasks"
     },
     "photos": {
+        "share": "Share or save",
         "camera": "Take a photo",
         "library": "Choose photos",
+        "files": "Choose files",
         "noCamera": "Taskora can’t use the camera. Allow it from the phone’s settings."
     },
     "locate": {

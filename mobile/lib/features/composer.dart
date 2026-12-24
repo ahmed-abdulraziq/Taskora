@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -13,13 +14,18 @@ import '../ui/kit.dart';
 import '../ui/palette.dart';
 import '../ui/screen.dart';
 
-typedef Draft = ({String body, List<int> mentionIds, List<XFile> photos});
+typedef Draft = ({String body, List<int> mentionIds, List<XFile> files});
 
 /// The server takes this many files at a time (FileRules::MAX_FILES).
-const maxPhotos = 10;
+const maxFiles = 10;
 
-/// Where comments and messages are written: text with @mentions, and
-/// photos. What was typed stays until the server has it.
+enum _From { camera, photos, files }
+
+/// The kinds the phone draws itself.
+final _picture = RegExp(r'\.(jpe?g|png|gif|webp)$', caseSensitive: false);
+
+/// Where comments and messages are written: text with @mentions, photos
+/// and files. What was typed stays until the server has it.
 class Composer extends StatefulWidget {
   const Composer({
     required this.placeholder,
@@ -41,7 +47,7 @@ class Composer extends StatefulWidget {
 class _ComposerState extends State<Composer> {
   final _text = TextEditingController();
   final _focus = FocusNode();
-  List<XFile> _photos = const [];
+  List<XFile> _files = const [];
   bool _busy = false;
 
   @override
@@ -67,54 +73,78 @@ class _ComposerState extends State<Composer> {
 
   Future<void> _attach() async {
     final t = context.t;
-    final source = await pick(context, t('collaboration.comments.attach'), [
+    final from = await pick(context, t('collaboration.comments.attach'), [
       Option(
-        ImageSource.camera,
+        _From.camera,
         t('mobile.photos.camera'),
         lead: const Icon(LucideIcons.camera, size: 20),
       ),
       Option(
-        ImageSource.gallery,
+        _From.photos,
         t('mobile.photos.library'),
         lead: const Icon(LucideIcons.imagePlus, size: 20),
       ),
+      Option(
+        _From.files,
+        t('mobile.photos.files'),
+        lead: const Icon(LucideIcons.fileText, size: 20),
+      ),
     ]);
 
-    if (source == null) {
+    if (from == null) {
       return;
     }
 
+    final room = maxFiles - _files.length;
+
+    try {
+      final picked = from == _From.files
+          ? [
+              for (final file in await FilePicker.pickFiles())
+                XFile(file.path!, name: file.name),
+            ]
+          : await _takePhotos(from, room);
+
+      if (mounted) {
+        setState(() => _files = [..._files, ...picked.take(room)]);
+      }
+    } on PlatformException {
+      if (mounted) {
+        toast(
+          context,
+          from == _From.files
+              ? t('common.somethingWentWrong')
+              : t('mobile.photos.noCamera'),
+          wrong: true,
+        );
+      }
+    }
+  }
+
+  Future<List<XFile>> _takePhotos(_From from, int room) async {
     // Phone photos are far larger than anyone needs on a task.
     const side = 2400.0;
     const quality = 80;
     final picker = ImagePicker();
-    final room = maxPhotos - _photos.length;
 
-    try {
-      final picked = source == ImageSource.camera || room == 1
-          ? [
-              ?await picker.pickImage(
-                source: source,
-                maxWidth: side,
-                maxHeight: side,
-                imageQuality: quality,
-              ),
-            ]
-          : await picker.pickMultiImage(
+    // The picker for several doesn't take a limit of one.
+    return from == _From.camera || room == 1
+        ? [
+            ?await picker.pickImage(
+              source: from == _From.camera
+                  ? ImageSource.camera
+                  : ImageSource.gallery,
               maxWidth: side,
               maxHeight: side,
               imageQuality: quality,
-              limit: room,
-            );
-
-      if (mounted) {
-        setState(() => _photos = [..._photos, ...picked.take(room)]);
-      }
-    } on PlatformException {
-      if (mounted) {
-        toast(context, t('mobile.photos.noCamera'), wrong: true);
-      }
-    }
+            ),
+          ]
+        : picker.pickMultiImage(
+            maxWidth: side,
+            maxHeight: side,
+            imageQuality: quality,
+            limit: room,
+          );
   }
 
   Future<void> _send() async {
@@ -122,7 +152,7 @@ class _ComposerState extends State<Composer> {
     final sent = await widget.onSend((
       body: _text.text.trim(),
       mentionIds: mentionedIds(_text.text, widget.people),
-      photos: _photos,
+      files: _files,
     ));
 
     if (mounted) {
@@ -131,7 +161,7 @@ class _ComposerState extends State<Composer> {
 
         if (sent) {
           _text.clear();
-          _photos = const [];
+          _files = const [];
         }
       });
     }
@@ -145,7 +175,7 @@ class _ComposerState extends State<Composer> {
         ? _text.selection.end
         : _text.text.length;
     final mention = mentionQuery(_text.text, caret);
-    final empty = _text.text.trim() == '' && _photos.isEmpty;
+    final empty = _text.text.trim() == '' && _files.isEmpty;
 
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -180,14 +210,14 @@ class _ComposerState extends State<Composer> {
                       ),
                     ),
                   ),
-              if (_photos.isNotEmpty)
+              if (_files.isNotEmpty)
                 SizedBox(
                   height: 64,
                   child: ListView.separated(
                     scrollDirection: Axis.horizontal,
-                    itemCount: _photos.length,
+                    itemCount: _files.length,
                     separatorBuilder: (_, _) => const SizedBox(width: 8),
-                    itemBuilder: (_, i) => _photo(context, _photos[i]),
+                    itemBuilder: (_, i) => _file(context, _files[i]),
                   ),
                 ),
               Row(
@@ -195,10 +225,10 @@ class _ComposerState extends State<Composer> {
                 spacing: 4,
                 children: [
                   AppIconButton(
-                    icon: LucideIcons.imagePlus,
+                    icon: LucideIcons.paperclip,
                     label: t('collaboration.comments.attach'),
                     color: colors.muted,
-                    onPressed: _busy || _photos.length >= maxPhotos
+                    onPressed: _busy || _files.length >= maxFiles
                         ? null
                         : _attach,
                   ),
@@ -242,23 +272,32 @@ class _ComposerState extends State<Composer> {
     );
   }
 
-  Widget _photo(BuildContext context, XFile photo) => Semantics(
+  Widget _file(BuildContext context, XFile file) => Semantics(
     button: true,
-    label: '${context.t('common.remove')} ${photo.name}',
+    label: '${context.t('common.remove')} ${file.name}',
     child: GestureDetector(
-      onTap: () =>
-          setState(() => _photos = [..._photos.where((p) => p != photo)]),
+      onTap: () => setState(() => _files = [..._files.where((f) => f != file)]),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(10),
         child: Stack(
           children: [
-            Image.file(
-              File(photo.path),
-              width: 64,
-              height: 64,
-              cacheWidth: 192,
-              fit: BoxFit.cover,
-            ),
+            if (_picture.hasMatch(file.name))
+              Image.file(
+                File(file.path),
+                width: 64,
+                height: 64,
+                cacheWidth: 192,
+                fit: BoxFit.cover,
+              )
+            else
+              Container(
+                width: 150,
+                height: 64,
+                color: Palette.of(context).surface,
+                padding: const EdgeInsetsDirectional.fromSTEB(10, 8, 28, 8),
+                alignment: AlignmentDirectional.centerStart,
+                child: Say.small(file.name, lines: 2),
+              ),
             const PositionedDirectional(
               top: 4,
               end: 4,

@@ -4,7 +4,7 @@ The Android and iPhone app (Phase 7), made with Flutter. It talks to
 `/api/v1` only, so anything it can do, any other client can too.
 
 What it has: today's tasks and meetings, My Tasks, projects, tasks with
-comments and photos, the timer (the same one as on the web), chat,
+comments with pictures and files, the timer (the same one as on the web), chat,
 meetings with a Join button, notifications, the week's timesheet, and
 from the ERP attendance, leave and payslips. Arabic and English, light
 and dark.
