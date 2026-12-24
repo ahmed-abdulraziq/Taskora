@@ -129,7 +129,8 @@ class _AttendanceScreenState extends State<AttendanceScreen> with Serving {
     return RowTile(
       title: context.format.longDay(day.day),
       detail: [
-        for (final entry in day.entries)
+        if (day.home) t('erp.attendance.fromHome'),
+        for (final entry in day.entries) ...[
           t('erp.attendance.times', {
             'in': entry.clockedIn,
             'out':
@@ -140,6 +141,8 @@ class _AttendanceScreenState extends State<AttendanceScreen> with Serving {
                       : 'erp.attendance.now',
                 ),
           }),
+          if (entry.leftElsewhere) t('erp.attendance.leftElsewhere'),
+        ],
       ].join('، '),
       end: Column(
         crossAxisAlignment: CrossAxisAlignment.end,

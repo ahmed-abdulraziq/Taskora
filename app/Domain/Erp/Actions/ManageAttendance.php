@@ -4,10 +4,13 @@ namespace App\Domain\Erp\Actions;
 
 use App\Domain\Companies\Models\AuditLog;
 use App\Domain\Companies\Models\Company;
+use App\Domain\Erp\Enums\AttendanceCheck;
+use App\Domain\Erp\Models\AttendanceDevice;
 use App\Domain\Erp\Models\AttendanceEntry;
 use App\Domain\Erp\Models\ErpSettings;
 use App\Domain\Erp\Support\Erp;
 use App\Domain\Erp\Support\People;
+use App\Domain\Erp\Support\Whereabouts;
 use App\Domain\TimeTracking\Support\CompanyCalendar;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -17,23 +20,35 @@ use Illuminate\Validation\ValidationException;
 /**
  * Coming in and leaving, on the server's clock, and corrections by
  * whoever looks after the person. Nobody changes their own times.
+ *
+ * @phpstan-import-type Position from Whereabouts
  */
 class ManageAttendance
 {
-    public function __construct(private People $people, private CompanyCalendar $calendar, private Erp $erp) {}
+    public function __construct(private People $people, private CompanyCalendar $calendar, private Erp $erp, private Whereabouts $whereabouts, private ManageWorkPlaces $places) {}
 
-    public function clockIn(Company $company, User $user): AttendanceEntry
+    /**
+     * @param  Position|null  $position  where they say they are
+     * @param  string|null  $device  the token of the device they're on
+     */
+    public function clockIn(Company $company, User $user, ?array $position = null, ?string $device = null): AttendanceEntry
     {
         if ($this->erp->settings()->attendance_from === null) {
             throw ValidationException::withMessages(['attendance' => __('erp.errors.attendance_off')]);
         }
 
-        return DB::transaction(function () use ($company, $user) {
+        return DB::transaction(function () use ($company, $user, $position, $device) {
             $this->people->lock($company->id, $user->id);
             $open = $this->open($user);
 
             if ($open?->isOpen()) {
                 throw ValidationException::withMessages(['attendance' => __('erp.errors.already_in')]);
+            }
+
+            $where = $this->whereabouts->arriving($user, $position, $device);
+
+            if ($where['device_id']) {
+                AttendanceDevice::query()->whereKey($where['device_id'])->update(['last_used_at' => now()]);
             }
 
             // Forgotten: it stays without a time out until someone writes it.
@@ -45,13 +60,20 @@ class ManageAttendance
                 'day' => $this->calendar->today()->toDateString(),
                 'in_at' => now(),
                 'open_user_id' => $user->id,
+                ...$where,
             ]);
         });
     }
 
-    public function clockOut(Company $company, User $user): AttendanceEntry
+    /**
+     * Leaving always works, or a phone without a signal would keep someone
+     * at work all night. Leaving from elsewhere shows on the day instead.
+     *
+     * @param  Position|null  $position
+     */
+    public function clockOut(Company $company, User $user, ?array $position = null, ?string $device = null): AttendanceEntry
     {
-        return DB::transaction(function () use ($company, $user) {
+        return DB::transaction(function () use ($company, $user, $position, $device) {
             $this->people->lock($company->id, $user->id);
             $open = $this->open($user);
 
@@ -59,7 +81,13 @@ class ManageAttendance
                 throw ValidationException::withMessages(['attendance' => __('erp.errors.not_in')]);
             }
 
-            $open->forceFill(['out_at' => now(), 'open_user_id' => null])->save();
+            $open->forceFill([
+                'out_at' => now(),
+                'open_user_id' => null,
+                'left_elsewhere' => $open->came_from === Whereabouts::OFFICE
+                    && $this->erp->settings()->attendance_check !== AttendanceCheck::None
+                    && ! $this->whereabouts->atCompany($user, $position, $device),
+            ])->save();
 
             return $open;
         });
@@ -92,6 +120,8 @@ class ManageAttendance
                 'open_user_id' => $out === null && $entry->open_user_id !== null ? $entry->user_id : null,
                 'note' => $data['note'] ?? null,
                 'edited_by' => $actor->id,
+                // The time out is the editor's word now.
+                'left_elsewhere' => false,
             ])->save();
             AuditLog::record($actor, 'erp.attendance_saved', $entry, ['user_id' => $entry->user_id, 'day' => $data['day'], 'in' => $data['in'], 'out' => $data['out'] ?? '-']);
 
@@ -106,14 +136,22 @@ class ManageAttendance
     }
 
     /**
-     * Turns attendance on from today or off, and says how late is late.
+     * Turns attendance on from today or off, says how late is late, and
+     * how the company makes sure people are there.
      */
-    public function settings(Company $company, User $actor, bool $on, int $grace): ErpSettings
+    public function settings(Company $company, User $actor, bool $on, int $grace, ?AttendanceCheck $check = null): ErpSettings
     {
         $settings = $this->erp->settings($company);
+        $check ??= $settings->attendance_check;
+
+        if ($on) {
+            $this->places->assertPossible($check);
+        }
+
         $settings->fill([
             'attendance_from' => $on ? ($settings->attendance_from?->toDateString() ?? $this->calendar->today()->toDateString()) : null,
             'late_grace_minutes' => $grace,
+            'attendance_check' => $check,
         ]);
         $changed = array_keys($settings->getDirty());
 

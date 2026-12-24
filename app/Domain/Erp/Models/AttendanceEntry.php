@@ -21,8 +21,14 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int|null $open_user_id
  * @property string|null $note
  * @property int|null $edited_by
+ * @property string|null $came_from office or home, null when it wasn't checked
+ * @property int|null $work_place_id
+ * @property int|null $device_id
+ * @property bool $left_elsewhere clocked out without being seen at the company
  * @property-read User|null $user
  * @property-read User|null $editor
+ * @property-read WorkPlace|null $place
+ * @property-read AttendanceDevice|null $device
  */
 class AttendanceEntry extends Model
 {
@@ -33,7 +39,7 @@ class AttendanceEntry extends Model
 
     protected $table = 'erp_attendance';
 
-    protected $fillable = ['company_id', 'user_id', 'day', 'in_at', 'out_at', 'open_user_id', 'note', 'edited_by'];
+    protected $fillable = ['company_id', 'user_id', 'day', 'in_at', 'out_at', 'open_user_id', 'note', 'edited_by', 'came_from', 'work_place_id', 'device_id'];
 
     protected function casts(): array
     {
@@ -45,6 +51,9 @@ class AttendanceEntry extends Model
             'out_at' => 'immutable_datetime',
             'open_user_id' => 'integer',
             'edited_by' => 'integer',
+            'work_place_id' => 'integer',
+            'device_id' => 'integer',
+            'left_elsewhere' => 'boolean',
         ];
     }
 
@@ -83,5 +92,21 @@ class AttendanceEntry extends Model
     public function editor(): BelongsTo
     {
         return $this->belongsTo(User::class, 'edited_by');
+    }
+
+    /**
+     * @return BelongsTo<WorkPlace, $this>
+     */
+    public function place(): BelongsTo
+    {
+        return $this->belongsTo(WorkPlace::class, 'work_place_id');
+    }
+
+    /**
+     * @return BelongsTo<AttendanceDevice, $this>
+     */
+    public function device(): BelongsTo
+    {
+        return $this->belongsTo(AttendanceDevice::class, 'device_id');
     }
 }

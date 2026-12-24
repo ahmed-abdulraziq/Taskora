@@ -9,17 +9,21 @@ use App\Domain\Erp\Enums\LeavePart;
 use App\Domain\Erp\Enums\LeaveStatus;
 use App\Domain\Erp\Enums\RepaymentMethod;
 use App\Domain\Erp\Models\Advance;
+use App\Domain\Erp\Models\HomeRequest;
 use App\Domain\Erp\Models\LeaveRequest;
 use App\Domain\Erp\Models\LeaveType;
+use App\Domain\Erp\Models\WorkPlace;
 use App\Domain\Erp\Support\Erp;
+use App\Domain\Erp\Support\HomeDays;
 use App\Domain\Erp\Support\LeaveDays;
+use App\Domain\Erp\Support\Whereabouts;
 use App\Domain\TimeTracking\Support\CompanyCalendar;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
 /**
  * The people side of a demo company's ERP: a month of attendance, leave
- * in every state, and advances from a request to being paid back.
+ * in every state, days from home, and advances from a request to being paid back.
  *
  * Written straight to the tables, since the actions email people.
  */
@@ -32,7 +36,7 @@ class DemoPeople
 
     private bool $arabic;
 
-    public function __construct(private CompanyCalendar $calendar, private LeaveDays $days, private Erp $erp) {}
+    public function __construct(private CompanyCalendar $calendar, private LeaveDays $days, private Erp $erp, private HomeDays $home) {}
 
     /**
      * Runs inside the company, once its ERP is on.
@@ -47,6 +51,7 @@ class DemoPeople
         $staff = array_values(array_filter($people, fn (User $user) => $user->id !== $owner->id));
 
         $this->leave($staff);
+        $this->home($staff);
         $this->attendance($company, $staff);
         $this->advances($company, $staff);
     }
@@ -121,6 +126,30 @@ class DemoPeople
     }
 
     /**
+     * A work place, ready for the attendance settings, someone who works
+     * from home twice a week and someone who asked for a day.
+     *
+     * @param  list<User>  $staff
+     */
+    private function home(array $staff): void
+    {
+        WorkPlace::query()->create(['name' => $this->text('المقر الرئيسي', 'Head office'), 'latitude' => 30.0444, 'longitude' => 31.2357, 'radius' => 150]);
+        $today = $this->calendar->today();
+        $week = $this->calendar->workWeek();
+        // From the end of the list: the accounts people sign in with come first.
+        [$asks, $regular] = [$staff[count($staff) - 2], $staff[count($staff) - 1]];
+
+        HomeRequest::query()->create([
+            'user_id' => $regular->id, 'starts_on' => $today->subDays(self::DAYS)->toDateString(), 'weekdays' => [$week[1], $week[3]],
+            'reason' => $this->text('السكن بعيد عن المكتب', 'I live far from the office'), 'status' => LeaveStatus::Approved, 'created_by' => $regular->id,
+        ])->forceFill(['reviewed_by' => $this->owner->id, 'reviewed_at' => now()->subDays(self::DAYS)])->save();
+        HomeRequest::query()->create([
+            'user_id' => $asks->id, 'starts_on' => $today->addDays(2)->toDateString(), 'ends_on' => $today->addDays(3)->toDateString(),
+            'reason' => $this->text('صيانة في البيت', 'Repairs at home'), 'status' => LeaveStatus::Submitted, 'created_by' => $asks->id,
+        ]);
+    }
+
+    /**
      * @param  list<User>  $staff
      */
     private function attendance(Company $company, array $staff): void
@@ -129,6 +158,7 @@ class DemoPeople
         $from = $today->subDays(self::DAYS);
         $holidays = $this->calendar->holidays($from, $today);
         $leave = $this->days->approved($from->toDateString(), $today->toDateString(), array_map(fn (User $user) => $user->id, $staff));
+        $home = $this->home->approved($from->toDateString(), $today->toDateString(), array_map(fn (User $user) => $user->id, $staff));
         $rows = [];
 
         for ($day = $from; $day->lessThan($today); $day = $day->addDay()) {
@@ -153,6 +183,7 @@ class DemoPeople
                     'day' => $key,
                     'in_at' => $in->utc()->toDateTimeString(),
                     'out_at' => $n % 37 === 0 ? null : $in->addMinutes(470 + $n % 50)->utc()->toDateTimeString(),
+                    'came_from' => isset($home[$person->id][$key]) ? Whereabouts::HOME : null,
                     'created_at' => $in->utc()->toDateTimeString(),
                     'updated_at' => $in->utc()->toDateTimeString(),
                 ];

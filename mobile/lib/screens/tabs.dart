@@ -2,23 +2,17 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../api/client.dart';
 import '../api/types.dart';
+import '../core/alerts.dart';
 import '../core/app.dart';
 import '../core/cache.dart';
 import '../features/timer.dart';
 import '../ui/kit.dart';
-import '../ui/palette.dart';
 import '../ui/screen.dart';
-
-String? _older(Json page) => switch (page['next']) {
-  final String next => 'before=${Uri.encodeQueryComponent(next)}',
-  _ => null,
-};
 
 extension WatchNotices<T extends StatefulWidget> on Serving<T> {
   PagedQuery watchNotices() =>
-      watchPages('notifications', _older, poll: Poll.live);
+      watchPages('notifications', olderNotices, poll: Poll.live);
 }
 
 /// The five tabs under every main screen.
@@ -118,19 +112,13 @@ class _TabBarTopState extends State<TabBarTop> with Serving {
       centerTitle: false,
       title: Text(widget.title),
       actions: [
-        Badge(
-          isLabelVisible: unread > 0,
-          smallSize: 9,
-          alignment: AlignmentDirectional.topEnd,
-          offset: const Offset(-8, 8),
-          backgroundColor: Palette.of(context).danger,
-          child: AppIconButton(
-            icon: LucideIcons.bell,
-            label: unread > 0
-                ? t('collaboration.notifications.openUnread', {'count': unread})
-                : t('collaboration.notifications.open'),
-            onPressed: () => context.push('/notifications'),
-          ),
+        AppIconButton(
+          icon: LucideIcons.bell,
+          label: unread > 0
+              ? t('collaboration.notifications.openUnread', {'count': unread})
+              : t('collaboration.notifications.open'),
+          dot: unread > 0,
+          onPressed: () => context.push('/notifications'),
         ),
         const SizedBox(width: 8),
       ],

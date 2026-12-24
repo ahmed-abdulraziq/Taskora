@@ -19,8 +19,9 @@ import { Button } from '@/components/ui/button';
 import { formatDuration } from '@/lib/duration';
 import { index as erpHome, me } from '@/routes/erp';
 import { index as advances } from '@/routes/erp/advances';
-import { index as attendance } from '@/routes/erp/attendance';
+import { index as attendance, setup } from '@/routes/erp/attendance';
 import { index as expenses } from '@/routes/erp/expenses';
+import { index as home } from '@/routes/erp/home';
 import { index as leave } from '@/routes/erp/leave';
 import { index as payslips } from '@/routes/erp/payslips';
 import type { MyErp } from '@/types';
@@ -33,6 +34,8 @@ export default function Me({ mine }: { mine: MyErp }) {
     const { totals } = mine.attendance;
     const review = [
         ['leave', mine.review.leave, leave],
+        ['home', mine.review.home, home],
+        ['devices', mine.review.devices, setup],
         ['advances', mine.review.advances, advances],
         ['expenses', mine.review.expenses, expenses],
     ] as const;
@@ -76,6 +79,7 @@ export default function Me({ mine }: { mine: MyErp }) {
                     <ClockCard
                         open={mine.attendance.open}
                         today={mine.attendance.today}
+                        check={mine.attendance.check}
                     />
                 )}
 

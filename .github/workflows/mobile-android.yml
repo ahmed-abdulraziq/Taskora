@@ -3,7 +3,10 @@ name: mobile-android
 # Builds the phone app, and runs its main path on an Android emulator
 # against a seeded Taskora, in Arabic and English
 # (mobile/integration_test). The APK is for trying the app on a phone: it
-# is signed with the debug key. See mobile/README.md for store builds.
+# is signed with the debug key, the same one each time once the
+# ANDROID_DEBUG_KEYSTORE secret is set, and gets pushes once the
+# FIREBASE_JSON variable is. See mobile/README.md for both, and for store
+# builds.
 #
 # Run it by hand from the Actions tab for any branch.
 
@@ -57,14 +60,35 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
 
+      # A phone only takes a new build over an old one with the same key.
+      # Pull requests from forks don't get it, and build all the same.
+      - name: Sign with the same key each time
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_DEBUG_KEYSTORE }}
+        run: |
+          if [ -n "$KEYSTORE" ]; then
+            mkdir -p ~/.android
+            base64 --decode <<< "$KEYSTORE" > ~/.android/debug.keystore
+          else
+            echo '::notice::No ANDROID_DEBUG_KEYSTORE: remove the app from the phone before installing this one.'
+          fi
+
       - name: Build the app
         working-directory: mobile
         env:
           SERVER: ${{ inputs.server }}
+          FIREBASE_JSON: ${{ vars.FIREBASE_JSON }}
         run: |
           flutter pub get --enforce-lockfile
+          firebase=()
+          if [ -n "$FIREBASE_JSON" ]; then
+            printf '%s' "$FIREBASE_JSON" > firebase.json
+            firebase=(--dart-define-from-file=firebase.json)
+          fi
           # Real phones, and the emulator below.
-          flutter build apk --release --target-platform android-arm64,android-x64 --dart-define=TASKORA_SERVER="$SERVER"
+          flutter build apk --release --target-platform android-arm64,android-x64 --dart-define=TASKORA_SERVER="$SERVER" "${firebase[@]}"
+          # The test below talks to a server without pushes.
+          rm -f firebase.json
           cp build/app/outputs/flutter-apk/app-release.apk "$GITHUB_WORKSPACE/taskora.apk"
 
       - name: Keep the APK

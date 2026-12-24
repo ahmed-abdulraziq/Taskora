@@ -7,12 +7,16 @@ use App\Domain\Companies\Models\Company;
 use App\Domain\Companies\Models\Membership;
 use App\Domain\Companies\Support\CurrentCompany;
 use App\Domain\Erp\Actions\ManageAttendance;
+use App\Domain\Erp\Enums\AttendanceCheck;
 use App\Domain\Erp\Models\AttendanceEntry;
 use App\Domain\Erp\Queries\AttendanceSheet;
+use App\Domain\Erp\Queries\PeopleLists;
 use App\Domain\Erp\Queries\PeoplePresenter;
 use App\Domain\Erp\Support\AttendanceExport;
+use App\Domain\Erp\Support\DeviceToken;
 use App\Domain\Erp\Support\Erp;
 use App\Domain\Erp\Support\People;
+use App\Domain\Erp\Support\Whereabouts;
 use App\Domain\TimeTracking\Support\CompanyCalendar;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Erp\PeopleRules;
@@ -35,7 +39,7 @@ class AttendanceController extends Controller
         private AttendanceSheet $sheet,
     ) {}
 
-    public function index(Request $request, Company $company, ManageAttendance $manage, Erp $erp, WorkHours $hours, CurrentCompany $current): Response
+    public function index(Request $request, Company $company, ManageAttendance $manage, Erp $erp, WorkHours $hours, CurrentCompany $current, Whereabouts $whereabouts, PeopleLists $lists): Response
     {
         $user = $request->user();
         $filters = $request->validate(PeopleRules::attendanceFilters());
@@ -56,7 +60,9 @@ class AttendanceController extends Controller
             'runs' => $this->people->runs(),
             'today' => $this->calendar->today()->toDateString(),
             'open' => $open?->isOpen() ? $this->sheet->entry($open) : null,
-            'settings' => ['enabled' => $settings->attendance_from !== null, 'from' => $settings->attendance_from?->toDateString(), 'late_grace_minutes' => $settings->late_grace_minutes],
+            'settings' => ['enabled' => $settings->attendance_from !== null],
+            'check' => $whereabouts->needs($user, DeviceToken::of($request)),
+            'waiting' => ['home' => $lists->homeWaiting($user), 'devices' => $lists->devicesWaiting()],
             'workHours' => $hours->for($company),
             'person' => $person ? [...$this->present->person($person->loadMissing(['user:id,name,avatar_url', 'department:id,name'])), 'can_edit' => $this->people->canReview($user, $person->user_id)] : null,
             'sheet' => $person ? $sheets[$person->user_id] : null,
@@ -66,14 +72,19 @@ class AttendanceController extends Controller
 
     public function clockIn(Request $request, Company $company, ManageAttendance $manage): RedirectResponse
     {
-        $manage->clockIn($company, $request->user());
+        $device = DeviceToken::of($request);
+        $entry = $manage->clockIn($company, $request->user(), $request->validate(PeopleRules::clock())['location'] ?? null, $device);
 
-        return $this->done('clocked_in');
+        if ($device !== null && $entry->device_id !== null) {
+            DeviceToken::keep($device);
+        }
+
+        return $this->done($entry->came_from === Whereabouts::HOME ? 'clocked_in_home' : 'clocked_in');
     }
 
     public function clockOut(Request $request, Company $company, ManageAttendance $manage): RedirectResponse
     {
-        $manage->clockOut($company, $request->user());
+        $manage->clockOut($company, $request->user(), $request->validate(PeopleRules::clock())['location'] ?? null, DeviceToken::of($request));
 
         return $this->done('clocked_out');
     }
@@ -108,7 +119,7 @@ class AttendanceController extends Controller
     {
         abort_unless($this->people->runs(), 403);
         $data = $request->validate(PeopleRules::attendanceSettings());
-        $manage->settings($company, $request->user(), (bool) $data['enabled'], (int) $data['late_grace_minutes']);
+        $manage->settings($company, $request->user(), (bool) $data['enabled'], (int) $data['late_grace_minutes'], AttendanceCheck::tryFrom($data['check'] ?? ''));
 
         return $this->done('saved');
     }

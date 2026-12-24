@@ -601,6 +601,21 @@ it and keeps its data. The code is in `app/Domain/Erp`.
   hours after a grace period; a past work day with no attendance, leave or
   holiday is an absence. Only a manager or `erp.people` corrects times,
   and the correction shows. It counts from the day it's turned on.
+- **Being at work.** A company can ask for more than a press
+  (`AttendanceCheck`, Attendance settings): a location within one of its
+  places, a registered device, either, or both. The position is compared
+  and not kept, only which place it matched. Whoever has `erp.people`
+  registers a device for everyone by opening the settings on it; anyone
+  else asks for the one they're on, for themselves. A device keeps a secret
+  token (a cookie, or the `X-Attendance-Device` header from the app) and
+  the database its hash. Clocking out always works, and shows when it was
+  from elsewhere. Browsers only give a location over **https**. A
+  determined person can fake a browser's location, so `both` is the
+  strictest.
+- **Working from home** is asked for like leave: a day, a period or until
+  further notice, on some days of the week or all. Once their manager or
+  `erp.people` approves, the person clocks in from anywhere on those days,
+  and the day shows as worked from home.
 - **Advances** go from a request to approval (maybe for less), paying out
   and monthly repayments. Only the person and `erp.people` see them, not
   their manager. As with payments, no money moves.

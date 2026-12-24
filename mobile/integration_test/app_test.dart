@@ -1,9 +1,11 @@
 import 'dart:io';
 
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:taskora/api/client.dart';
 import 'package:taskora/core/app.dart';
 import 'package:taskora/core/settings.dart';
 import 'package:taskora/features/pictures.dart';
@@ -17,6 +19,27 @@ const server = String.fromEnvironment(
   'E2E_SERVER',
   defaultValue: 'http://10.0.2.2:8123',
 );
+
+/// A message and a mention from someone else, straight to the server.
+Future<void> writeAs(String email, {required int to}) async {
+  final api = ApiClient()..server = server;
+  final answer = await api.post('auth/token', {
+    'email': email,
+    'password': 'password',
+    'device_name': 'Test',
+  });
+  api
+    ..token = answer['token'] as String
+    ..company = 'delta-labs';
+  final chat = await api.post('chat/direct', {'user_id': to});
+  await api.post('chat/${(chat['data'] as Json)['id']}/messages', {
+    'body': 'Are you there?',
+  });
+  await api.post('projects/APP/comments', {
+    'body': '@Mona Member please look',
+    'mention_ids': [to],
+  });
+}
 
 /// The app's main path against a real server (see README.md). The demo
 /// member's account is in Arabic, so signing in turns the app around.
@@ -56,6 +79,21 @@ void main() {
     // Arabic from here on.
     await phone.sees(find.textContaining('أهلًا'));
     await phone.shoot('02-today');
+
+    // Someone writes: the phone says so, with no pushes set up.
+    await writeAs('manager@taskora.test', to: app.session.user!.id);
+
+    if (Platform.isAndroid) {
+      await phone.until(() async {
+        final shown = await FlutterLocalNotificationsPlugin()
+            .getActiveNotifications();
+
+        return shown.any((n) => n.body == 'Are you there?');
+      }, 'the notification of the message');
+    }
+
+    await phone.sees(find.byTooltip(RegExp('الإشعارات، .*1')));
+    await phone.shoot('02-message');
 
     await phone.press('المهام');
     await phone.sees(find.textContaining('القادمة'));

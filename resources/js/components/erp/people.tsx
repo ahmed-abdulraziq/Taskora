@@ -1,20 +1,27 @@
-import { router } from '@inertiajs/react';
-import { LogIn, LogOut } from 'lucide-react';
+import { router, useForm } from '@inertiajs/react';
+import { House, LogIn, LogOut, MonitorSmartphone } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pill, useErpFormat } from '@/components/erp/bits';
-import { ACT } from '@/components/erp/dialogs';
+import { toast } from 'sonner';
+import { Field, Pill, useErpFormat } from '@/components/erp/bits';
+import { ACT, FormDialog, KEEP } from '@/components/erp/dialogs';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Spinner } from '@/components/ui/spinner';
 import { useInitials } from '@/hooks/use-initials';
 import { formatDuration } from '@/lib/duration';
 import { daysKey } from '@/lib/leave';
+import { locate } from '@/lib/place';
+import type { LocateProblem, Whereabouts } from '@/lib/place';
 import { cn } from '@/lib/utils';
 import { inMethod as clockIn, out as clockOut } from '@/routes/erp/attendance';
+import { store as storeDevice } from '@/routes/erp/attendance/devices';
 import type {
     AttendanceDay,
     AttendanceEntry,
     AttendanceStatus,
+    ClockNeeds,
     LeaveBalance,
     LeaveStatus,
 } from '@/types';
@@ -158,72 +165,200 @@ export function BalanceBar({
 export function ClockCard({
     open,
     today,
+    check,
     className,
 }: {
     open: AttendanceEntry | null;
     today: AttendanceDay | null;
+    check: ClockNeeds;
     className?: string;
 }) {
     const { t } = useTranslation();
     const { time: clock } = useErpFormat();
     const [sending, setSending] = useState(false);
-    const press = () =>
+    const [registering, setRegistering] = useState(false);
+    const done = today?.entries.filter((entry) => entry.out) ?? [];
+
+    const press = async (fromHome: boolean) => {
+        setSending(true);
+        let location: Whereabouts | null = null;
+        // Leaving works without one, and coming in from home needs none.
+        const asks =
+            check.asks_location && (open ? open.from === 'office' : !fromHome);
+
+        if (asks) {
+            try {
+                location = await locate();
+            } catch (why) {
+                if (!open) {
+                    toast.error(
+                        t(`erp.attendance.locate.${why as LocateProblem}`),
+                    );
+                    setSending(false);
+
+                    return;
+                }
+            }
+        }
+
         router.post(
             open ? clockOut.url() : clockIn.url(),
-            {},
-            {
-                ...ACT,
-                onStart: () => setSending(true),
-                onFinish: () => setSending(false),
-            },
+            location ? { location } : {},
+            { ...ACT, onFinish: () => setSending(false) },
         );
-    const done = today?.entries.filter((entry) => entry.out) ?? [];
+    };
 
     return (
         <section
             className={cn(
-                'flex flex-wrap items-center gap-4 rounded-2xl border bg-card p-4',
+                'space-y-3 rounded-2xl border bg-card p-4',
                 className,
             )}
         >
-            <div className="me-auto space-y-1">
-                <h2 className="text-base font-semibold">
-                    {open
-                        ? t('erp.attendance.inSince', { time: clock(open.in) })
-                        : t(
-                              done.length > 0
-                                  ? 'erp.attendance.outNow'
-                                  : 'erp.attendance.notYet',
-                          )}
-                </h2>
-                <p className="text-sm text-muted-foreground">
-                    {done.length > 0
-                        ? t('erp.attendance.doneToday', {
-                              time: formatDuration(today?.seconds ?? 0),
-                          })
-                        : today?.leave
-                          ? t('erp.attendance.onLeaveToday')
-                          : (today?.holiday ??
-                            t(
-                                today?.status === 'off'
-                                    ? 'erp.attendance.offToday'
-                                    : 'erp.attendance.clockHelp',
-                            ))}
-                </p>
-            </div>
-            <Button
-                size="lg"
-                variant={open ? 'outline' : 'default'}
-                disabled={sending}
-                onClick={press}
-            >
-                {open ? (
-                    <LogOut className="rtl:rotate-180" />
-                ) : (
-                    <LogIn className="rtl:rotate-180" />
+            <div className="flex flex-wrap items-center gap-4">
+                <div className="me-auto space-y-1">
+                    <h2 className="text-base font-semibold">
+                        {open
+                            ? t('erp.attendance.inSince', {
+                                  time: clock(open.in),
+                              })
+                            : t(
+                                  done.length > 0
+                                      ? 'erp.attendance.outNow'
+                                      : 'erp.attendance.notYet',
+                              )}
+                    </h2>
+                    <p className="text-sm text-muted-foreground">
+                        {done.length > 0
+                            ? t('erp.attendance.doneToday', {
+                                  time: formatDuration(today?.seconds ?? 0),
+                              })
+                            : today?.leave
+                              ? t('erp.attendance.onLeaveToday')
+                              : (today?.holiday ??
+                                t(
+                                    today?.status === 'off'
+                                        ? 'erp.attendance.offToday'
+                                        : check.home
+                                          ? 'erp.attendance.homeToday'
+                                          : `erp.attendance.needs.${open ? 'none' : check.mode}`,
+                                ))}
+                    </p>
+                </div>
+                {!open && check.home && check.asks_location && (
+                    <Button
+                        size="lg"
+                        variant="ghost"
+                        disabled={sending}
+                        onClick={() => press(false)}
+                    >
+                        {t('erp.attendance.atCompany')}
+                    </Button>
                 )}
-                {t(open ? 'erp.attendance.out' : 'erp.attendance.in')}
-            </Button>
+                <Button
+                    size="lg"
+                    variant={open ? 'outline' : 'default'}
+                    disabled={sending}
+                    onClick={() => press(check.home)}
+                >
+                    {sending ? (
+                        <Spinner />
+                    ) : open ? (
+                        <LogOut className="rtl:rotate-180" />
+                    ) : check.home ? (
+                        <House />
+                    ) : (
+                        <LogIn className="rtl:rotate-180" />
+                    )}
+                    {t(
+                        open
+                            ? 'erp.attendance.out'
+                            : check.home
+                              ? 'erp.attendance.inFromHome'
+                              : 'erp.attendance.in',
+                    )}
+                </Button>
+            </div>
+            {!open &&
+                !check.home &&
+                check.uses_device &&
+                check.device !== 'approved' && (
+                    <p className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg bg-muted px-3 py-2 text-sm">
+                        <MonitorSmartphone className="size-4 shrink-0 text-muted-foreground" />
+                        <span className="me-auto">
+                            {t(
+                                check.device === 'waiting'
+                                    ? 'erp.attendance.deviceWaiting'
+                                    : 'erp.attendance.deviceUnknown',
+                            )}
+                        </span>
+                        {check.device === null && (
+                            <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => setRegistering(true)}
+                            >
+                                {t('erp.attendance.askDevice')}
+                            </Button>
+                        )}
+                    </p>
+                )}
+            {registering && (
+                <DeviceDialog
+                    forEveryone={false}
+                    onClose={() => setRegistering(false)}
+                />
+            )}
         </section>
+    );
+}
+
+/** Registers the device this page is open on, or asks for it. */
+export function DeviceDialog({
+    forEveryone,
+    onClose,
+}: {
+    forEveryone: boolean;
+    onClose: () => void;
+}) {
+    const { t } = useTranslation();
+    const form = useForm({ name: '', for_everyone: forEveryone });
+
+    return (
+        <FormDialog
+            open
+            onClose={onClose}
+            title={t(
+                forEveryone
+                    ? 'erp.attendance.addDevice'
+                    : 'erp.attendance.askDevice',
+            )}
+            description={t(
+                forEveryone
+                    ? 'erp.attendance.addDeviceHelp'
+                    : 'erp.attendance.askDeviceHelp',
+            )}
+            submitLabel={forEveryone ? undefined : t('erp.people.send')}
+            processing={form.processing}
+            onSubmit={() =>
+                form.post(storeDevice.url(), { ...KEEP, onSuccess: onClose })
+            }
+        >
+            <Field
+                id="dv-name"
+                label={t('erp.attendance.deviceName')}
+                error={form.errors.name}
+                hint={t('erp.attendance.deviceNameHint')}
+            >
+                <Input
+                    id="dv-name"
+                    dir="auto"
+                    required
+                    maxLength={100}
+                    value={form.data.name}
+                    onChange={(e) => form.setData('name', e.target.value)}
+                />
+            </Field>
+        </FormDialog>
     );
 }

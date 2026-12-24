@@ -22,6 +22,9 @@ node mobile/store/images.mjs
 - Collected, linked to the person, never used for tracking or ads: name
   and email, photos and files they attach, messages, and what they do at
   work (tasks, time, attendance, leave, pay).
+- Precise location, only at the moment someone clocks in or out at a
+  company that checks where. It is compared on the server and not kept, so
+  it is used for the app to work and not collected for anything else.
 - Sent over HTTPS. People can delete their account from Settings in the
   app, or from the web.
 - A demo account goes in the review notes: the reviewer needs a server
