@@ -25,6 +25,7 @@ use App\Domain\Erp\Models\CostRate;
 use App\Domain\Erp\Models\ErpDocument;
 use App\Domain\Erp\Models\ErpSettings;
 use App\Domain\Erp\Models\Expense;
+use App\Domain\Erp\Models\Lead;
 use App\Domain\Erp\Models\LeaveRequest;
 use App\Domain\Erp\Models\LeaveType;
 use App\Domain\Erp\Models\Payroll;
@@ -279,6 +280,7 @@ function isolationFixture(Company $company, User $owner, string $key): array
             'line' => $payslipLine->id,
             'payrollRate' => $payrollRate->id,
             'settlement' => $settlement->id,
+            'lead' => Lead::query()->create(['name' => 'Lead '.$key, 'stage' => 'new'])->id,
             'supplier' => $supplier->id,
             'purchase' => $purchase->id,
             'notification' => (string) $notification->getKey(),

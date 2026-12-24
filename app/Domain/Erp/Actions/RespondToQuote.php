@@ -5,7 +5,9 @@ namespace App\Domain\Erp\Actions;
 use App\Domain\Companies\Models\Company;
 use App\Domain\Companies\Support\CurrentCompany;
 use App\Domain\Erp\Enums\DocumentStatus;
+use App\Domain\Erp\Enums\LeadStage;
 use App\Domain\Erp\Models\ErpDocument;
+use App\Domain\Erp\Models\Lead;
 use App\Domain\Erp\Notifications\QuoteAnswered;
 use App\Domain\TimeTracking\Support\CompanyCalendar;
 use App\Models\User;
@@ -18,7 +20,7 @@ use Illuminate\Validation\ValidationException;
  */
 class RespondToQuote
 {
-    public function __construct(private CurrentCompany $current, private CompanyCalendar $calendar) {}
+    public function __construct(private CurrentCompany $current, private CompanyCalendar $calendar, private ManageLead $leads) {}
 
     public function handle(Company $company, ErpDocument $quote, bool $accept, string $name, ?string $note, ?string $ip): ErpDocument
     {
@@ -41,6 +43,10 @@ class RespondToQuote
                     'response_note' => $note,
                     'response_ip' => $ip,
                 ])->save();
+
+                if ($accept && $quote->lead_id && $lead = Lead::query()->find($quote->lead_id)) {
+                    $this->leads->move($lead, LeadStage::Won, null);
+                }
 
                 return $quote;
             });

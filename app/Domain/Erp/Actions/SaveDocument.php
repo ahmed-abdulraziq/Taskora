@@ -43,6 +43,7 @@ class SaveDocument
                 'terms' => $settings->terms,
                 'language' => app()->getLocale() === 'en' ? 'en' : 'ar',
                 'source_id' => $data['source_id'] ?? null,
+                'lead_id' => $data['lead_id'] ?? null,
                 'created_by' => $actor->id,
             ]);
 

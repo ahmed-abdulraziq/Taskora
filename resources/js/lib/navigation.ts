@@ -17,6 +17,7 @@ import {
     FolderOpen,
     Gauge,
     HandCoins,
+    Handshake,
     IdCard,
     Landmark,
     LayoutGrid,
@@ -62,6 +63,7 @@ import { index as erpContracts } from '@/routes/erp/contracts';
 import { index as erpExpenses } from '@/routes/erp/expenses';
 import { index as erpJournal } from '@/routes/erp/journal';
 import { index as erpItems } from '@/routes/erp/items';
+import { index as erpLeads } from '@/routes/erp/leads';
 import { index as erpLeave } from '@/routes/erp/leave';
 import { index as erpPayroll } from '@/routes/erp/payroll';
 import { index as erpPayslips } from '@/routes/erp/payslips';
@@ -271,6 +273,12 @@ export function erpNavItems(company: CurrentCompany | null): NavItem[] {
             href: erpContracts(),
             icon: FileSignature,
             show: payroll,
+        },
+        {
+            title: 'nav.erpLeads',
+            href: erpLeads(),
+            icon: Handshake,
+            show: sales,
         },
         {
             title: 'nav.erpQuotes',

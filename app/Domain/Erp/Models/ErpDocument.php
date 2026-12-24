@@ -26,6 +26,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int|null $client_id
  * @property int|null $project_id
  * @property int|null $source_id
+ * @property int|null $lead_id the possible client a quote is for
  * @property string|null $title
  * @property string $language
  * @property string $currency
@@ -73,7 +74,7 @@ class ErpDocument extends Model
     protected $table = 'erp_documents';
 
     protected $fillable = [
-        'company_id', 'type', 'status', 'client_id', 'project_id', 'source_id', 'title', 'language', 'currency',
+        'company_id', 'type', 'status', 'client_id', 'project_id', 'source_id', 'lead_id', 'title', 'language', 'currency',
         'issued_on', 'due_on', 'period_from', 'period_to', 'discount_percent', 'notes', 'terms', 'created_by',
     ];
 

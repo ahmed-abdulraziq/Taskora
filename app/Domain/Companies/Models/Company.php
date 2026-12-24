@@ -16,6 +16,7 @@ use App\Domain\Erp\Models\Contract;
 use App\Domain\Erp\Models\CostRate;
 use App\Domain\Erp\Models\ErpDocument;
 use App\Domain\Erp\Models\Expense;
+use App\Domain\Erp\Models\Lead;
 use App\Domain\Erp\Models\LeaveRequest;
 use App\Domain\Erp\Models\LeaveType;
 use App\Domain\Erp\Models\Payroll;
@@ -323,6 +324,16 @@ class Company extends Model
     public function settlements(): HasMany
     {
         return $this->hasMany(Settlement::class);
+    }
+
+    /**
+     * Named for the {lead} route parameter (ERP).
+     *
+     * @return HasMany<Lead, $this>
+     */
+    public function leads(): HasMany
+    {
+        return $this->hasMany(Lead::class);
     }
 
     /**

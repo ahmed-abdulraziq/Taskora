@@ -554,6 +554,14 @@ it and keeps its data. The code is in `app/Domain/Erp`.
   role (`erp.people`) are added the first time the ERP is turned on; an
   Owner adds `erp.payroll` to a role by hand. Everyone but Guests has **My
   page**: their own leave, attendance, advances, salary and expenses.
+- **Potential clients** are a board of who may become a client: new,
+  contacted, interested, quote, won, not going ahead. Each has someone who
+  follows them up, a next step and its day (`erp:remind-leads` emails that
+  person in the morning, once per day set), and what was said each time. A
+  quote made from one, or winning it, makes the client or takes the one of
+  the same name; a client accepting the quote wins it. Closing one as not
+  going ahead asks why. Won and lost ones leave the board after 30 days,
+  and a search still finds them. `erp.sales` runs them.
 - **Quotes** are written in Arabic or English, issued, and sent as a link
   the client opens without an account to read, download, accept or
   decline. An accepted one becomes a statement in one click.
@@ -643,8 +651,8 @@ once all are done or someone hides it (`companies.settings`).
 ## Search
 
 The search box at the top of the sidebar (Ctrl+K) finds tasks by title or
-number (`WEB-12`), projects, clients, people, meetings, files, quotes and
-statements, besides the app's pages. Every word typed has to be there, in
+number (`WEB-12`), projects, clients, potential clients, people, meetings,
+files, quotes and statements, besides the app's pages. Every word typed has to be there, in
 any order; up to five of each kind show, open ones before finished ones.
 
 `App\Domain\Search\Queries\GlobalSearch` asks each part of the app by that
