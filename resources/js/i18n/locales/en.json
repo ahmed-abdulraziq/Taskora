@@ -2116,6 +2116,13 @@
         "description": "Get a copy of what Taskora holds about you: your profile, the companies you’re in, and the time, tasks, comments, meetings and messages you added there. We email you a link when it’s ready.",
         "button": "Request my data"
     },
+    "appSignIn": {
+        "title": "Sign in to the phone app",
+        "description": "Continue with this account in Taskora on your phone.",
+        "continue": "Continue in the app",
+        "change": "Use another account",
+        "warning": "Continue only if you opened this page from the app."
+    },
     "accountLeaving": {
         "title": "Your account is being deleted",
         "description": "Keep it, or let it go.",

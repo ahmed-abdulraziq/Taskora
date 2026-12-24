@@ -2,6 +2,7 @@
 
 namespace App\Domain\Collaboration\Notifications;
 
+use App\Domain\Collaboration\Support\NotificationText;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -36,7 +37,7 @@ class NotificationDigest extends Notification implements ShouldQueue
         $count = count($this->items);
         $first = $this->items[0];
         $mail = (new MailMessage)->subject($count === 1
-            ? $this->line($first)
+            ? NotificationText::line($first['type'], $first['data'])
             : trans_choice('collaboration.mail.subject', $count, ['count' => $count]));
 
         if ($count > 1) {
@@ -44,7 +45,7 @@ class NotificationDigest extends Notification implements ShouldQueue
         }
 
         foreach (array_slice($this->items, 0, self::SHOWN) as $item) {
-            $mail->line('['.$this->line($item).']('.$this->url($item).')');
+            $mail->line('['.NotificationText::line($item['type'], $item['data']).']('.$this->url($item).')');
 
             if (is_string($item['data']['excerpt'] ?? null) && $item['data']['excerpt'] !== '') {
                 $mail->line('> '.$item['data']['excerpt']);
@@ -56,26 +57,6 @@ class NotificationDigest extends Notification implements ShouldQueue
         }
 
         return $mail->action(__('collaboration.mail.open'), url($first['company'].'/notifications'));
-    }
-
-    /**
-     * @param  array{type: string, company: string, data: array<string, mixed>}  $item
-     */
-    private function line(array $item): string
-    {
-        $data = $item['data'];
-        $ref = isset($data['project_key'], $data['number']) ? $data['project_key'].'-'.$data['number'] : ($data['project_key'] ?? '');
-
-        $line = $item['type'] === 'task.assigned' && ($data['count'] ?? 1) > 1 ? 'task.assigned_many' : $item['type'];
-
-        return (string) __('collaboration.mail.lines.'.$line, [
-            'count' => $data['count'] ?? '',
-            'by' => $data['by'] ?? __('collaboration.someone'),
-            'ref' => $ref,
-            'title' => $data['title'] ?? $data['ref'] ?? '',
-            'date' => $data['due_on'] ?? '',
-            'repository' => $data['repository'] ?? '',
-        ]);
     }
 
     /**

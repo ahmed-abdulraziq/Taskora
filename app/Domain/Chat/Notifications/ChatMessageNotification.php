@@ -4,6 +4,7 @@ namespace App\Domain\Chat\Notifications;
 
 use App\Domain\Chat\Enums\ConversationType;
 use App\Domain\Chat\Models\Message;
+use App\Domain\Collaboration\Support\PushChannel;
 use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Notification;
 use Illuminate\Support\Str;
@@ -23,7 +24,15 @@ class ChatMessageNotification extends Notification
      */
     public function via(object $notifiable): array
     {
-        return ['database'];
+        return PushChannel::enabled() ? ['database', PushChannel::class] : ['database'];
+    }
+
+    /**
+     * @return array{type: string, data: array<string, mixed>}
+     */
+    public function toPush(object $notifiable): array
+    {
+        return ['type' => 'chat.message', 'data' => $this->toArray($notifiable)];
     }
 
     /**

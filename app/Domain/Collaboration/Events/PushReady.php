@@ -5,8 +5,8 @@ namespace App\Domain\Collaboration\Events;
 use Illuminate\Foundation\Events\Dispatchable;
 
 /**
- * A notification ready to go to someone's phone, once a push sender
- * listens for it (T-403).
+ * A notification ready to go to someone's phones (T-403); SendPush
+ * listens for it.
  */
 class PushReady
 {

@@ -7,6 +7,7 @@ use App\Domain\Identity\Enums\SecurityEventType;
 use App\Domain\Identity\Enums\SocialProvider;
 use App\Domain\Identity\Exceptions\SocialSignInException;
 use App\Domain\Identity\Models\SecurityEvent;
+use App\Domain\Identity\Support\AppSignIn;
 use App\Domain\Identity\Support\IdTokens;
 use App\Domain\Identity\Support\InvalidIdToken;
 use App\Domain\Identity\Support\SignInMethod;
@@ -88,11 +89,36 @@ class AuthTokenController extends Controller
     }
 
     /**
-     * The checks every sign-in passes, then the token.
+     * Signing in through the browser (T-702): the app opens
+     * `/app/sign-in?challenge=…&state=…&redirect=taskora://signed-in`,
+     * where any way of signing in works, and sends back the `code` it is
+     * given with the `verifier` whose SHA-256 (base64url) was the challenge.
+     */
+    public function browser(Request $request): JsonResponse
+    {
+        /** @var array{code: string, verifier: string, device_name: string} $validated */
+        $validated = $request->validate([
+            'code' => ['required', 'string', 'max:128'],
+            'verifier' => ['required', 'string', 'min:43', 'max:128'],
+            'device_name' => ['required', 'string', 'max:255'],
+        ]);
+        $signedIn = AppSignIn::redeem($validated['code'], $validated['verifier']);
+
+        if ($signedIn === null) {
+            throw ValidationException::withMessages(['code' => __('identity.app_sign_in_expired')]);
+        }
+
+        // Two-factor was asked for on the web, where it applies.
+        return $this->issue($signedIn['user'], ['device_name' => $validated['device_name']], null, 'code', SocialProvider::tryFrom($signedIn['via']));
+    }
+
+    /**
+     * The checks every sign-in passes, then the token. No $twoFactor when
+     * the second step is already behind them.
      *
      * @param  array{device_name: string, code?: string|null, recovery_code?: string|null}  $validated
      */
-    private function issue(User $user, array $validated, TwoFactorAuthenticationProvider $twoFactor, string $field, ?SocialProvider $via = null): JsonResponse
+    private function issue(User $user, array $validated, ?TwoFactorAuthenticationProvider $twoFactor, string $field, ?SocialProvider $via = null): JsonResponse
     {
         if ($user->suspended_at !== null) {
             throw ValidationException::withMessages([
@@ -113,7 +139,7 @@ class AuthTokenController extends Controller
             ]);
         }
 
-        if ($user->hasEnabledTwoFactorAuthentication()) {
+        if ($twoFactor && $user->hasEnabledTwoFactorAuthentication()) {
             $this->checkSecondFactor($user, $validated, $twoFactor);
         }
 

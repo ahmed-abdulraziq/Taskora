@@ -11,7 +11,8 @@
         "types:check": "tsc --noEmit",
         "test": "vp test run",
         "e2e": "playwright test",
-        "check:rtl": "node scripts/check-rtl-classes.mjs"
+        "check:rtl": "node scripts/check-rtl-classes.mjs",
+        "mobile:words": "node mobile/tool/words.mjs"
     },
     "dependencies": {
         "@dnd-kit/core": "^6.3.1",

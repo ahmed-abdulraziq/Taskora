@@ -6,9 +6,9 @@ use App\Domain\Collaboration\Events\PushReady;
 use Illuminate\Notifications\Notification;
 
 /**
- * Where notifications will go to the mobile app (T-403). Off until
+ * Where notifications go to the mobile app (T-403, T-705). Off until
  * TASKORA_PUSH is set; then each notification becomes a PushReady event,
- * for the sender to the phone (FCM or APNs) to pick up when it is built.
+ * which SendPush delivers to the person's phones from the queue.
  */
 class PushChannel
 {

@@ -6,6 +6,7 @@ return [
     'already_linked_elsewhere' => 'This :provider account is already connected to another Taskora account.',
     'provider_already_linked' => 'You already have a :provider account connected. Disconnect it first.',
     'last_method' => 'You can’t disconnect :provider: it’s your only way to sign in. Set a password first.',
+    'app_sign_in_expired' => 'This sign-in has expired. Try again from the app.',
     'id_token_invalid' => 'This :provider sign-in couldn’t be checked. Sign in again in the app.',
     'provider_error' => 'Signing in with :provider didn’t work. Please try again.',
     'linked' => ':provider account connected.',

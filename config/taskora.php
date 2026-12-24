@@ -192,8 +192,8 @@ return [
     |--------------------------------------------------------------------------
     |
     | In-app notifications still unread after digest_minutes are emailed
-    | together, one email per person. Push goes to the mobile app once a
-    | sender for it exists: until then leave it off.
+    | together, one email per person. Push goes to the mobile app when
+    | TASKORA_PUSH is on (it needs the queue worker).
     |
     */
 
@@ -210,8 +210,15 @@ return [
         'timeout' => 10,
     ],
 
+    // T-705: pushes to the mobile app go through Firebase Cloud Messaging,
+    // which hands the iPhones' on to Apple. The credentials are the path of
+    // the Firebase project's service account key file.
     'push' => [
         'enabled' => (bool) env('TASKORA_PUSH', false),
+        'credentials' => env('FIREBASE_CREDENTIALS'),
+        'url' => 'https://fcm.googleapis.com',
+        'sign_in_url' => 'https://oauth2.googleapis.com/token',
+        'timeout' => 10,
     ],
 
     /*

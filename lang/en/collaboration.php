@@ -31,4 +31,10 @@ return [
             ],
         ],
     ],
+
+    // Notifications on the phone (T-705); the rest use mail.lines.
+    'push' => [
+        'meeting_reminder' => 'Starts in :minutes minutes',
+        'sent_files' => 'Sent a file',
+    ],
 ];

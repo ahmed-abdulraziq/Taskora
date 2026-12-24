@@ -4,6 +4,7 @@ namespace App\Domain\Meetings\Notifications;
 
 use App\Domain\Collaboration\Notifications\WorkNotification;
 use App\Domain\Collaboration\Support\NotificationPreferences;
+use App\Domain\Collaboration\Support\PushChannel;
 use App\Domain\Meetings\Models\Meeting;
 use App\Domain\Meetings\Models\MeetingAttendee;
 use App\Domain\Meetings\Support\IcsCalendar;
@@ -44,7 +45,19 @@ class MeetingInvitation extends Notification
             && $notifiable->id !== $this->meeting->organizer_id
             && app(NotificationPreferences::class)->inApp($notifiable, NotificationPreferences::MEETING);
 
-        return $inApp ? ['mail', 'database'] : ['mail'];
+        return match (true) {
+            ! $inApp => ['mail'],
+            PushChannel::enabled() => ['mail', 'database', PushChannel::class],
+            default => ['mail', 'database'],
+        };
+    }
+
+    /**
+     * @return array{type: string, data: array<string, mixed>}
+     */
+    public function toPush(object $notifiable): array
+    {
+        return ['type' => $this->databaseType($notifiable), 'data' => $this->toDatabase($notifiable)];
     }
 
     public function databaseType(object $notifiable): string

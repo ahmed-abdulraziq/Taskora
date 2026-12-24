@@ -4,6 +4,8 @@ namespace App\Providers;
 
 use App\Domain\Chat\Support\ChatAccess;
 use App\Domain\Collaboration\Events\NotificationsChanged;
+use App\Domain\Collaboration\Events\PushReady;
+use App\Domain\Collaboration\Listeners\SendPush;
 use App\Domain\Collaboration\Models\Comment;
 use App\Domain\Collaboration\Notifications\WorkNotification;
 use App\Domain\Collaboration\Observers\ProjectObserver;
@@ -187,6 +189,7 @@ class AppServiceProvider extends ServiceProvider
                 NotificationsChanged::dispatch($companyId, $event->notifiable->id);
             }
         });
+        Event::listen(PushReady::class, SendPush::class);
         Event::subscribe(RecordSecurityEvents::class);
 
         // A verified email can join companies that let its domain in (T-119).

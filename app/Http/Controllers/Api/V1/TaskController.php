@@ -73,7 +73,8 @@ class TaskController extends Controller
     }
 
     /**
-     * By id, or by reference: /api/v1/tasks/VTX-123.
+     * By id, or by reference: /api/v1/tasks/VTX-123. `can` says what the
+     * person may do with it.
      */
     public function show(string $task): TaskResource
     {
@@ -83,7 +84,11 @@ class TaskController extends Controller
 
         Gate::authorize('view', $model);
 
-        return $this->resource($model);
+        return $this->resource($model)->additional(['can' => [
+            'edit' => Gate::allows('update', $model),
+            'comment' => Gate::allows('comment', $model->project),
+            'log_time' => Gate::allows('logTime', $model),
+        ]]);
     }
 
     public function update(Request $request, Task $task, UpdateTask $update): TaskResource
