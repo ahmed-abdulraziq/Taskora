@@ -96,7 +96,8 @@
   "erpStock": "Stock",
   "erpPurchases": "Purchases",
   "erpSuppliers": "Suppliers",
-  "erpJournal": "Journal"
+  "erpJournal": "Journal",
+  "storage": "File storage"
  },
  "auth": {
   "login": {
@@ -744,7 +745,8 @@
    "item": "Item",
    "ip": "IP",
    "more": "Load more"
-  }
+  },
+  "ownStorage": "Files are kept in your {{service}}"
  },
  "meetings": {
   "title": "Meetings",
