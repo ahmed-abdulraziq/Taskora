@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleState, WidgetsBinding;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 import '../api/client.dart';
@@ -178,6 +179,58 @@ class Push {
     }
   }
 
+  /// The chat on screen, which needs no notifications of its messages.
+  String? reading;
+
+  /// Whether the server's pushes reach this phone.
+  bool get _pushed => _registeredFor != null;
+
+  /// Asks to notify, while someone is there to answer.
+  Future<void> prepare() async {
+    if (_phone) {
+      await _ask();
+    }
+  }
+
+  /// Shows a notification the app heard of by itself, when pushes don't
+  /// bring it.
+  Future<void> alert({
+    required String id,
+    required String title,
+    required String body,
+    required Json data,
+  }) async {
+    final chat = data['conversation_id'];
+    final front =
+        WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
+
+    if (!_phone ||
+        _pushed ||
+        (front && chat != null && '$chat' == reading) ||
+        !await _ask()) {
+      return;
+    }
+
+    await _show(
+      chat == null ? _number(id) : _chatNumber('$chat'),
+      title,
+      body,
+      data,
+    );
+  }
+
+  static int _number(String id) => id.hashCode & 0x7fffffff;
+
+  /// One for each chat: its last message.
+  static int _chatNumber(String chat) => _number('chat-$chat');
+
+  /// Its messages are read now.
+  Future<void> clearChat(String chat) async {
+    if (_phone) {
+      await _plugin.cancel(id: _chatNumber(chat));
+    }
+  }
+
   /// Android leaves showing a push to the app while it is open.
   Future<void> _showPushed(RemoteMessage message) async {
     final said = message.notification;
@@ -186,25 +239,38 @@ class Push {
       return;
     }
 
-    await _plugin.show(
-      id: message.messageId.hashCode & 0x7fffffff,
-      title: said.title,
-      body: said.body,
-      payload: jsonEncode(message.data),
-      notificationDetails: NotificationDetails(
-        android: message.data['type'] == 'chat.message'
-            ? AndroidNotificationDetails(
-                'chat',
-                _words()('chat.title'),
-                importance: Importance.high,
-              )
-            : AndroidNotificationDetails(
-                'default',
-                _words()('mobile.push.channel'),
-              ),
-      ),
-    );
+    final chat = message.data['conversation_id'];
+
+    if (chat == null || chat != reading) {
+      await _show(
+        chat == null ? _number('${message.messageId}') : _chatNumber('$chat'),
+        said.title,
+        said.body,
+        message.data,
+      );
+    }
   }
+
+  Future<void> _show(int id, String? title, String? body, Json data) =>
+      _plugin.show(
+        id: id,
+        title: title,
+        body: body,
+        payload: jsonEncode(data),
+        notificationDetails: NotificationDetails(
+          android: data['type'] == 'chat.message'
+              ? AndroidNotificationDetails(
+                  'chat',
+                  _words()('chat.title'),
+                  importance: Importance.high,
+                  priority: Priority.high,
+                )
+              : AndroidNotificationDetails(
+                  'default',
+                  _words()('mobile.push.channel'),
+                ),
+        ),
+      );
 
   /// Asks the person once, however many wait for the answer: pushes and
   /// the timer can both want it while the question is still on screen.
@@ -219,9 +285,12 @@ class Push {
         >();
 
     if (android == null) {
-      final settings = await FirebaseMessaging.instance.requestPermission();
-
-      return settings.authorizationStatus != AuthorizationStatus.denied;
+      return await _plugin
+              .resolvePlatformSpecificImplementation<
+                IOSFlutterLocalNotificationsPlugin
+              >()
+              ?.requestPermissions(alert: true, sound: true) ??
+          false;
     }
 
     if (_allowed == null) {

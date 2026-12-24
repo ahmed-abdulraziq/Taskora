@@ -90,7 +90,10 @@ flutter test integration_test/app_test.dart
 
 ## Push notifications
 
-Off until these are done once:
+While the app runs it shows new messages, mentions and reminders itself:
+at once with live updates on (Reverb), and otherwise within 20 seconds,
+or a minute with another app in front. Once the phone has closed the app
+only pushes can, and they are off until these are done once:
 
 1. Make a project in the [Firebase console](https://console.firebase.google.com)
    (free), and add an Android app and an iPhone app, both named
@@ -98,7 +101,9 @@ Off until these are done once:
 2. Copy `firebase.example.json` to `firebase.json` and fill it in from
    Project settings > General. Then build with
    `--dart-define-from-file=firebase.json`. These values are public ones,
-   but the file stays out of git.
+   but the file stays out of git. For the builds on GitHub, put the
+   file's text in a repository variable named `FIREBASE_JSON`
+   (Settings > Secrets and variables > Actions > Variables).
 3. iPhone: in Project settings > Cloud Messaging, upload an APNs key from
    the Apple Developer account.
 4. On the server: Project settings > Service accounts > Generate new
@@ -108,6 +113,23 @@ Off until these are done once:
 
 What is sent is the title, a line of text and the ids the app needs to
 open the right screen. A phone without the app is forgotten by itself.
+
+## Trying new builds without signing in again
+
+Android only installs a build over another one signed with the same key,
+and GitHub makes a new debug key for every run unless it is given one.
+Once, on your own computer:
+
+```bash
+keytool -genkeypair -keystore debug.keystore -storepass android -keypass android \
+  -alias androiddebugkey -dname "CN=Android Debug,O=Android,C=US" \
+  -keyalg RSA -keysize 2048 -validity 10000
+base64 -w0 debug.keystore
+```
+
+Put that line in a repository secret named `ANDROID_DEBUG_KEYSTORE`, and
+keep the file. It is only for trying the app; the stores' key below is
+another one.
 
 ## Stores
 

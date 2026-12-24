@@ -32,6 +32,10 @@ class Query extends ChangeNotifier {
   /// Something changed since, so [at] says nothing.
   bool stale = false;
 
+  /// Asked for with the app behind others too, once a minute, for as long
+  /// as the phone lets it run.
+  bool behind = false;
+
   /// How many screens show it.
   int watchers = 0;
 
@@ -230,14 +234,12 @@ class QueryCache with WidgetsBindingObserver {
   void _tick() {
     final state = WidgetsBinding.instance.lifecycleState;
 
-    if (state != null && state != AppLifecycleState.resumed) {
-      return;
-    }
-
+    final front = state == null || state == AppLifecycleState.resumed;
     _ticks++;
 
     for (final query in _queries.values) {
       final due = switch (query.poll) {
+        _ when !front => query.behind && !live && _ticks % 3 == 0,
         Poll.never => false,
         Poll.live => !live,
         Poll.always => !live || _ticks % 3 == 0,
