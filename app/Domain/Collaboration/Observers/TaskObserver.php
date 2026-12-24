@@ -9,6 +9,7 @@ use App\Domain\Projects\Models\Milestone;
 use App\Domain\Projects\Models\TaskStatus;
 use App\Domain\Sprints\Models\Sprint;
 use App\Domain\Tasks\Models\Task;
+use App\Domain\Tasks\Support\BulkTasks;
 use BackedEnum;
 use DateTimeInterface;
 
@@ -22,15 +23,16 @@ class TaskObserver
     /** Fields whose old and new values are logged. */
     private const FIELDS = ['title', 'type', 'priority', 'story_points', 'estimate_minutes', 'starts_on', 'due_on'];
 
-    public function __construct(private ActivityLog $log, private LiveUpdates $live, private PostToChannel $channel) {}
+    public function __construct(private ActivityLog $log, private LiveUpdates $live, private PostToChannel $channel, private BulkTasks $bulk) {}
 
     public function created(Task $task): void
     {
         $this->log->task($task, ActivityLog::TASK_CREATED, ['parent_id' => $task->parent_id], $task->created_by);
         $this->live->project($task->company_id, $task->project_id, 'task', $task->id);
 
-        // The project's Teams channel hears about tasks, not subtasks (T-506).
-        if ($task->parent_id === null) {
+        // The project's Teams channel hears about tasks, not subtasks (T-506),
+        // nor about each of many added at once.
+        if ($task->parent_id === null && ! $this->bulk->running()) {
             $this->channel->task($task, 'created');
         }
     }

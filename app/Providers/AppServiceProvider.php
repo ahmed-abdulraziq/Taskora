@@ -35,6 +35,7 @@ use App\Domain\Tasks\Events\TaskChanged;
 use App\Domain\Tasks\Listeners\UpdateProjectProgress;
 use App\Domain\Tasks\Models\Task;
 use App\Domain\Tasks\Policies\TaskPolicy;
+use App\Domain\Tasks\Support\BulkTasks;
 use App\Domain\Tasks\Support\Workload;
 use App\Domain\TimeTracking\Events\TimeEntryChanged;
 use App\Domain\TimeTracking\Models\TimeEntry;
@@ -91,6 +92,7 @@ class AppServiceProvider extends ServiceProvider
         // Live updates are gathered per request or job and sent once.
         $this->app->scoped(LiveUpdates::class);
         $this->app->scoped(ActivityLog::class);
+        $this->app->scoped(BulkTasks::class);
         // Online meeting services, each on the company's own account. The
         // fake keeps what it was asked for while the process runs.
         $this->app->bind('meetings.providers.teams', TeamsProvider::class);

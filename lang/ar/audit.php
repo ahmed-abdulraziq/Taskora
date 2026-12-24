@@ -2,6 +2,11 @@
 
 return [
     'actions' => [
+        'import' => [
+            'clients' => 'استيراد عملاء',
+            'items' => 'استيراد أصناف',
+            'tasks' => 'استيراد مهام',
+        ],
         'member' => [
             'role_changed' => 'تغيير دور',
             'removed' => 'إزالة عضو',
@@ -123,6 +128,11 @@ return [
     ],
 
     'details' => [
+        'import' => [
+            'clients' => 'العدد: :count',
+            'items' => 'العدد: :count',
+            'tasks' => 'العدد: :count',
+        ],
         'member' => [
             'role_changed' => ':member: من :from إلى :to',
             'removed' => ':member (:role)',

@@ -17,6 +17,7 @@ return [
         'lines' => [
             'task' => [
                 'assigned' => 'أسند :by إليك المهمة :ref: :title',
+                'assigned_many' => 'أسند :by إليك :count مهام في :title',
                 'due_soon' => 'موعد تسليم :ref هو :date: :title',
             ],
             'comment' => [

@@ -66,7 +66,10 @@ class NotificationDigest extends Notification implements ShouldQueue
         $data = $item['data'];
         $ref = isset($data['project_key'], $data['number']) ? $data['project_key'].'-'.$data['number'] : ($data['project_key'] ?? '');
 
-        return (string) __('collaboration.mail.lines.'.$item['type'], [
+        $line = $item['type'] === 'task.assigned' && ($data['count'] ?? 1) > 1 ? 'task.assigned_many' : $item['type'];
+
+        return (string) __('collaboration.mail.lines.'.$line, [
+            'count' => $data['count'] ?? '',
             'by' => $data['by'] ?? __('collaboration.someone'),
             'ref' => $ref,
             'title' => $data['title'] ?? $data['ref'] ?? '',

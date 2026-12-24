@@ -152,8 +152,8 @@ onboarding (create a company or accept an invitation) when there is none.
   invitations and join requests, departments, security, company roles,
   usage and the latest audit entries, each linking to its page.
 - **Invitations** are emailed, valid for 7 days, and stored as a hash.
-  **Invite from a CSV file** (email, name, department, role; English or
-  Arabic headers, comma or semicolon) shows every row first, with the
+  **Invite from an Excel or CSV file** (email, name, department, role;
+  English or Arabic headers) shows every row first, with the
   reason a row can't be sent (bad email, twice in the file, already a
   member, unknown department or role, over the member limit); sending
   checks the rows again.
@@ -616,6 +616,32 @@ it and keeps its data. The code is in `app/Domain/Erp`.
   and approved expenses, per project and client, with a CSV. A company
   can let project leads see their own project's total.
 - **API.** The same under `/api/v1/erp`, see `/docs/api`.
+
+## Importing from Excel
+
+**Import from Excel** on the clients page, the ERP's services and products,
+and a project's page adds many at once from an `.xlsx` or CSV file (up to
+500 rows and 2 MB). `app/Domain/Import` has one class per kind of thing,
+all on `SheetImport`.
+
+- **Template.** Each has one to download, in the person's language, with
+  two example rows. A person's own file works too: any line of the first
+  ten can name the columns, in Arabic or English and by common names
+  ("Customer", "المسؤول"); the words are in `lang/*/imports.php`. Columns
+  that mean nothing are named and left out.
+- **Every row is shown first** with the reason it can't be added; adding
+  checks the rows again and adds the good ones together. A client, item or
+  task whose name is already there is left out, so importing a file twice
+  doesn't double anything.
+- **Clients** bring their registered details when the ERP is on and the
+  person may change them. **Items** can start their stock: a quantity and
+  what one cost. **Tasks** name people by email or full name; statuses and
+  labels must be the project's already. Each person gets one notification
+  for all the tasks they were given, and the Teams channel gets none.
+- Dates are day/month/year or year-month-day, and Arabic digits work.
+- Files are read by `SheetReader`, a small reader with limits on every
+  part (no spreadsheet package; `.xls` isn't read). Importing is on the
+  web only; the API adds things one by one.
 
 ## Calendar, timeline and milestones
 

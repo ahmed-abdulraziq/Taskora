@@ -17,6 +17,7 @@ return [
         'lines' => [
             'task' => [
                 'assigned' => ':by assigned you to :ref: :title',
+                'assigned_many' => ':by assigned you to :count tasks in :title',
                 'due_soon' => ':ref is due on :date: :title',
             ],
             'comment' => [

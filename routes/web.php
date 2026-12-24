@@ -50,6 +50,7 @@ use App\Http\Controllers\Files\FileBlobController;
 use App\Http\Controllers\Files\FileController;
 use App\Http\Controllers\Files\SharedLinkController;
 use App\Http\Controllers\Files\TaskAttachmentController;
+use App\Http\Controllers\Import\ImportController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\Meetings\MeetingController;
 use App\Http\Controllers\Meetings\MeetingWorkController;
@@ -271,6 +272,14 @@ Route::prefix('{company}')
         Route::patch('clients/{client}', [ClientController::class, 'update'])->name('clients.update');
         Route::post('clients/{client}/archive', [ClientController::class, 'archive'])->name('clients.archive');
         Route::delete('clients/{client}', [ClientController::class, 'destroy'])->name('clients.destroy');
+
+        // Clients, catalogue items and a project's tasks from an Excel file
+        // or a CSV: check the file, then add its rows.
+        Route::prefix('imports')->whereIn('target', ['clients', 'items', 'tasks'])->name('imports.')->group(function () {
+            Route::get('template/{target}/{project?}', [ImportController::class, 'template'])->name('template');
+            Route::post('check/{target}/{project?}', [ImportController::class, 'preview'])->middleware('throttle:20,1')->name('preview');
+            Route::post('add/{target}/{project?}', [ImportController::class, 'store'])->middleware('throttle:10,1')->name('store');
+        });
 
         // The ERP section: its settings page is where it's turned on, and
         // the rest is there only while it is.

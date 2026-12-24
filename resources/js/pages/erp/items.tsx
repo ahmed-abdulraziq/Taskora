@@ -12,6 +12,7 @@ import {
     Pill,
 } from '@/components/erp/bits';
 import { confirmDelete, FormDialog, KEEP } from '@/components/erp/dialogs';
+import { SheetImportButton } from '@/components/imports/sheet-import';
 import InputError from '@/components/input-error';
 import { NativeSelect } from '@/components/native-select';
 import { Button } from '@/components/ui/button';
@@ -51,10 +52,13 @@ export default function Items({ items, settings }: Props) {
                 title={t('nav.erpItems')}
                 description={t('erp.items.description')}
                 actions={
-                    <Button onClick={() => setEditing('new')}>
-                        <Plus />
-                        {t('erp.items.add')}
-                    </Button>
+                    <>
+                        <SheetImportButton target="items" />
+                        <Button onClick={() => setEditing('new')}>
+                            <Plus />
+                            {t('erp.items.add')}
+                        </Button>
+                    </>
                 }
             >
                 {items.length === 0 ? (
