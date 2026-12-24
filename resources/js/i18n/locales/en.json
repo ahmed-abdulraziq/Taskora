@@ -1335,7 +1335,8 @@
         "replyPlaceholder": "Reply…",
         "thread": "Thread",
         "previousPicture": "Previous picture",
-        "nextPicture": "Next picture"
+        "nextPicture": "Next picture",
+        "openUnread": "Chat, {{count}} unread"
     },
     "audit": {
         "title": "Audit log",
