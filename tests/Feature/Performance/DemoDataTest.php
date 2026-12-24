@@ -9,6 +9,7 @@ use App\Domain\Sprints\Enums\SprintStatus;
 use App\Models\User;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 
@@ -94,6 +95,22 @@ it('refuses to seed demo accounts in production', function () {
     $this->artisan('db:seed', ['--class' => DemoSeeder::class, '--force' => true])->assertSuccessful();
 
     expect(User::query()->where('email', 'owner@taskora.test')->exists())->toBeFalse();
+});
+
+it('seeds an online demo with a password of its own', function () {
+    app()->detectEnvironment(fn () => 'production');
+    config(['taskora.seed_password' => 'Only-Here-42']);
+
+    foreach ([1, 2] as $time) {
+        $this->artisan('db:seed', ['--class' => DemoSeeder::class, '--force' => true])->assertSuccessful();
+    }
+
+    $users = User::query()->pluck('password')->unique();
+
+    expect(User::query()->where('email', 'owner@taskora.test')->count())->toBe(1)
+        ->and($users)->toHaveCount(1)
+        ->and(Hash::check('Only-Here-42', $users->first()))->toBeTrue()
+        ->and(Hash::check('password', $users->first()))->toBeFalse();
 });
 
 it('has ERP books that agree with its records', function () {

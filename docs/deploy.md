@@ -2,7 +2,8 @@
 
 How to run Taskora on a Linux server: the processes it needs, how to know
 it is up, and how to get it back from a backup. Commands assume the app
-lives in `/var/www/taskora` and runs as `www-data`.
+lives in `/var/www/taskora` and runs as `www-data`. For an online demo on
+Railway, see [railway.md](railway.md).
 
 ## What the server needs
 
