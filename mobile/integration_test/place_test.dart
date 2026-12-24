@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -36,6 +37,18 @@ void main() {
       app.session.switchCompany('delta-labs');
       app.look.locale = 'ar';
     }
+
+    // A phone's first position takes its time, and Google may ask to turn
+    // its better accuracy on first (tool/try-android.sh says yes).
+    final at = await Geolocator.getCurrentPosition(
+      locationSettings: const LocationSettings(
+        accuracy: LocationAccuracy.high,
+        timeLimit: Duration(minutes: 2),
+      ),
+    );
+    debugPrint('The phone is at $at');
+    expect(at.latitude, closeTo(here.latitude, 0.001));
+    expect(at.longitude, closeTo(here.longitude, 0.001));
 
     // The owner's side: the company is a kilometre or so away.
     await signIn('owner');

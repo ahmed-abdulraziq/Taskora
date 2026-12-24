@@ -44,25 +44,51 @@ adb pull "$photos" ../screens
 # Stands in Cairo, where the test looks for it. The phone hears of its
 # place again and again, as from a real GPS.
 adb reverse tcp:8000 tcp:8123
-adb shell settings put secure location_mode 3
+adb shell cmd location set-location-enabled true
+adb emu geo fix 31.2357 30.0444
 (
     for _ in $(seq 600); do
-        adb shell pm grant "$app" android.permission.ACCESS_FINE_LOCATION \
-            > /dev/null 2>&1
-        adb shell pm grant "$app" android.permission.POST_NOTIFICATIONS \
-            > /dev/null 2>&1
+        for permission in POST_NOTIFICATIONS ACCESS_COARSE_LOCATION ACCESS_FINE_LOCATION; do
+            adb shell pm grant "$app" "android.permission.$permission" \
+                > /dev/null 2>&1
+        done
         adb emu geo fix 31.2357 30.0444 > /dev/null 2>&1
         sleep 1
     done
 ) &
 moving=$!
+
+# Google's own question about better accuracy: yes, as a person would.
+(
+    for _ in $(seq 200); do
+        adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
+        ui=$(adb shell cat /sdcard/ui.xml 2> /dev/null | tr '>' '\n' \
+            | grep 'package="com.google.android.gms"')
+
+        if [ -n "$ui" ]; then
+            echo '--- Google asks'
+            echo "$ui" | grep -oE ' text="[^"]+"'
+            read -r left top right bottom < <(
+                echo "$ui" | grep -E ' text="(OK|Turn on|Yes|Agree)"' | head -n 1 \
+                    | grep -oE 'bounds="[^"]+"' | grep -oE '[0-9]+' | tr '\n' ' '
+            )
+            [ -n "${bottom:-}" ] && adb shell input tap \
+                $(((left + right) / 2)) $(((top + bottom) / 2))
+        fi
+
+        sleep 2
+    done
+) &
+answering=$!
 flutter test integration_test/place_test.dart --reporter expanded || result=1
-kill "$moving"
+kill "$moving" "$answering"
 adb pull "$photos" ../screens
 
 if [ $result -ne 0 ]; then
     echo '--- What the app said'
-    adb logcat -d -s flutter:V AndroidRuntime:E | tail -n 80
+    adb logcat -d -s flutter:V AndroidRuntime:E Geolocator:V FlutterGeolocator:V | tail -n 80
+    adb shell dumpsys location | head -n 60
+    adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp'
 fi
 
 exit $result
