@@ -81,7 +81,7 @@ class SendMessage
                 $ids = [];
 
                 foreach ($uploads as $file) {
-                    $ids[] = $this->upload->handle($folder, $actor, $file)->id;
+                    $ids[] = $this->upload->attach($folder, $actor, $file)->id;
                 }
 
                 $message->files()->attach($ids);
