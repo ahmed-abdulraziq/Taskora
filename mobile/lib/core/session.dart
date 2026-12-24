@@ -56,7 +56,9 @@ class Session extends ChangeNotifier {
   AppInfo? get info => _info;
 
   Future<void> open() async {
-    _api.token = await _settings.token();
+    _api
+      ..token = await _settings.token()
+      ..device = await _settings.device(server);
 
     if (_api.token == null) {
       _become(Status.signedOut);
@@ -83,7 +85,9 @@ class Session extends ChangeNotifier {
   /// Checks that there is a Taskora at an address before keeping it.
   Future<void> setServer(String next) async {
     _info = dataOf(await _api.get('app', server: next), AppInfo.new);
-    _api.server = next;
+    _api
+      ..server = next
+      ..device = await _settings.device(next);
     await _settings.set('server', next);
     notifyListeners();
   }
@@ -169,6 +173,16 @@ class Session extends ChangeNotifier {
     await _resume();
   }
 
+  /// Asks the company to let the person clock in on this phone.
+  Future<void> registerDevice() async {
+    final answer = await _api.post('erp/attendance/devices', {
+      'name': await _model(),
+    });
+    final token = (answer['data'] as Json)['token'] as String;
+    _api.device = token;
+    await _settings.setDevice(server, token);
+  }
+
   void switchCompany(String slug) {
     _api.company = slug;
     unawaited(_settings.set('company', slug));
@@ -209,7 +223,9 @@ class Session extends ChangeNotifier {
   }
 
   /// How this phone shows in Settings > Devices.
-  static Future<String> _deviceName() async {
+  static Future<String> _deviceName() async => 'Taskora · ${await _model()}';
+
+  static Future<String> _model() async {
     Object? model;
 
     try {
@@ -219,6 +235,6 @@ class Session extends ChangeNotifier {
       // Only a name: not worth failing the sign-in for.
     }
 
-    return 'Taskora · ${model ?? defaultTargetPlatform.name}';
+    return '${model ?? defaultTargetPlatform.name}';
   }
 }

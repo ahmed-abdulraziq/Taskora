@@ -12,7 +12,7 @@ use RuntimeException;
  */
 class AttendanceExport
 {
-    private const COLUMNS = ['person', 'department', 'present', 'late', 'late_minutes', 'absent', 'leave', 'hours', 'forgotten'];
+    private const COLUMNS = ['person', 'department', 'present', 'late', 'late_minutes', 'absent', 'leave', 'hours', 'forgotten', 'home'];
 
     /**
      * @param  Collection<int, Membership>  $people
@@ -37,6 +37,7 @@ class AttendanceExport
                 $totals['present'], $totals['late'], $totals['late_minutes'], $totals['absent'], $totals['leave'],
                 Money::hours((int) $totals['seconds']),
                 $totals['forgotten'],
+                $totals['home'],
             ], escape: '');
         }
 

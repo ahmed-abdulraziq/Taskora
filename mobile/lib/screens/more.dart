@@ -91,6 +91,13 @@ class _MoreScreenState extends State<MoreScreen> with Serving {
                     onTap: () => context.push('/leave'),
                   ),
                   RowTile(
+                    icon: LucideIcons.house,
+                    title: t('erp.home.title'),
+                    end: Count(erp.homeToReview),
+                    chevron: true,
+                    onTap: () => context.push('/home-work'),
+                  ),
+                  RowTile(
                     icon: LucideIcons.wallet,
                     title: t('nav.erpPayslips'),
                     chevron: true,

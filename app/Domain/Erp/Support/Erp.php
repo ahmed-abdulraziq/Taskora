@@ -9,6 +9,7 @@ use App\Domain\Companies\Enums\ProjectRole;
 use App\Domain\Companies\Models\Company;
 use App\Domain\Companies\Models\Membership;
 use App\Domain\Companies\Support\CurrentCompany;
+use App\Domain\Erp\Enums\AttendanceCheck;
 use App\Domain\Erp\Models\ErpSettings;
 use App\Domain\Erp\Models\Expense;
 use App\Domain\Projects\Models\Project;
@@ -84,6 +85,7 @@ class Erp
             'uses_stock' => false,
             'remind_clients' => false,
             'late_grace_minutes' => 15,
+            'attendance_check' => AttendanceCheck::None,
             'payroll_day_basis' => '30',
             'payroll_deducts_absence' => true,
         ]);

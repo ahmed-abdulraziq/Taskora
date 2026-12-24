@@ -5,6 +5,8 @@ namespace App\Domain\Erp\Queries;
 use App\Domain\Erp\Enums\AdvanceStatus;
 use App\Domain\Erp\Enums\LeaveStatus;
 use App\Domain\Erp\Models\Advance;
+use App\Domain\Erp\Models\AttendanceDevice;
+use App\Domain\Erp\Models\HomeRequest;
 use App\Domain\Erp\Models\LeaveRequest;
 use App\Domain\Erp\Support\Money;
 use App\Domain\Erp\Support\People;
@@ -14,7 +16,7 @@ use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 
 /**
- * Leave requests and advances, each as "mine", "waiting for me" and
+ * Leave requests, days from home and advances, each as "mine", "waiting for me" and
  * "everyone I look after".
  */
 class PeopleLists
@@ -70,6 +72,31 @@ class PeopleLists
     /**
      * @return LengthAwarePaginator<int, array<string, mixed>>
      */
+    public function home(User $user, string $view): LengthAwarePaginator
+    {
+        /** @var LengthAwarePaginator<int, array<string, mixed>> $rows */
+        $rows = $this->scoped(HomeRequest::query(), $user, $view)
+            ->with(['user', 'reviewer:id,name'])
+            ->orderByDesc('starts_on')->orderByDesc('id')
+            ->paginate(30)->withQueryString()
+            ->through(fn (HomeRequest $request) => $this->present->home($request, $user));
+
+        return $rows;
+    }
+
+    public function homeWaiting(User $user): int
+    {
+        return $this->people->reviews($user) ? $this->scoped(HomeRequest::query(), $user, 'review')->count() : 0;
+    }
+
+    public function devicesWaiting(): int
+    {
+        return $this->people->runs() ? AttendanceDevice::query()->whereNull('approved_at')->count() : 0;
+    }
+
+    /**
+     * @return LengthAwarePaginator<int, array<string, mixed>>
+     */
     public function advances(User $user, string $view, ?string $status = null): LengthAwarePaginator
     {
         /** @var LengthAwarePaginator<int, array<string, mixed>> $rows */
@@ -107,7 +134,20 @@ class PeopleLists
      */
     private function leaveQuery(User $user, string $view): Builder
     {
-        $query = LeaveRequest::query();
+        return $this->scoped(LeaveRequest::query(), $user, $view);
+    }
+
+    /**
+     * Requests a manager decides on: the user's own, those that wait for
+     * them, or everyone's they look after.
+     *
+     * @template TRequest of LeaveRequest|HomeRequest
+     *
+     * @param  Builder<TRequest>  $query
+     * @return Builder<TRequest>
+     */
+    private function scoped(Builder $query, User $user, string $view): Builder
+    {
         $ids = $view === 'mine' ? [] : $this->people->reviewedIds($user);
 
         return match ($view) {

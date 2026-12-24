@@ -10,6 +10,7 @@ use App\Domain\Erp\Models\AttendanceEntry;
 use App\Domain\Erp\Queries\AttendanceSheet;
 use App\Domain\Erp\Queries\MyErp;
 use App\Domain\Erp\Queries\PeoplePresenter;
+use App\Domain\Erp\Support\DeviceToken;
 use App\Domain\Erp\Support\People;
 use App\Domain\TimeTracking\Support\CompanyCalendar;
 use App\Http\Controllers\Controller;
@@ -20,7 +21,8 @@ use Illuminate\Http\Response;
 
 /**
  * Attendance: the clock, a month day by day, and corrections by whoever
- * looks after the person. Times are HH:MM on the company's clock.
+ * looks after the person. Times are HH:MM on the company's clock. The
+ * phone's token, once registered, goes in the X-Attendance-Device header.
  */
 class ErpAttendanceController extends Controller
 {
@@ -36,7 +38,7 @@ class ErpAttendanceController extends Controller
      */
     public function me(Request $request, MyErp $mine): JsonResponse
     {
-        return response()->json(['data' => $mine->for($this->company(), $request->user())]);
+        return response()->json(['data' => $mine->for($this->company(), $request->user(), DeviceToken::of($request))]);
     }
 
     /**
@@ -65,12 +67,12 @@ class ErpAttendanceController extends Controller
 
     public function clockIn(Request $request, ManageAttendance $manage): JsonResponse
     {
-        return $this->answer($manage->clockIn($this->company(), $request->user()), 201);
+        return $this->answer($manage->clockIn($this->company(), $request->user(), $request->validate(PeopleRules::clock())['location'] ?? null, DeviceToken::of($request)), 201);
     }
 
     public function clockOut(Request $request, ManageAttendance $manage): JsonResponse
     {
-        return $this->answer($manage->clockOut($this->company(), $request->user()));
+        return $this->answer($manage->clockOut($this->company(), $request->user(), $request->validate(PeopleRules::clock())['location'] ?? null, DeviceToken::of($request)));
     }
 
     public function store(Request $request, ManageAttendance $manage): JsonResponse
@@ -104,6 +106,6 @@ class ErpAttendanceController extends Controller
 
     private function answer(AttendanceEntry $entry, int $status = 200): JsonResponse
     {
-        return response()->json(['data' => $this->sheet->entry($entry->load('editor:id,name'))], $status);
+        return response()->json(['data' => $this->sheet->entry($entry->load(AttendanceSheet::WITH))], $status);
     }
 }

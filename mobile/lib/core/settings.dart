@@ -29,6 +29,19 @@ class Settings {
     }
   }
 
+  /// What this phone clocks in with at a server. It stays after signing
+  /// out: the phone is still the same one.
+  Future<String?> device(String server) async {
+    try {
+      return await _keychain.read(key: 'taskora.device.$server');
+    } on Exception {
+      return null;
+    }
+  }
+
+  Future<void> setDevice(String server, String token) =>
+      _keychain.write(key: 'taskora.device.$server', value: token);
+
   Future<void> setToken(String? token) => token == null
       ? _keychain.delete(key: _token)
       : _keychain.write(key: _token, value: token);

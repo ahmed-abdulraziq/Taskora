@@ -9,6 +9,7 @@ use App\Domain\Collaboration\Models\Comment;
 use App\Domain\Companies\Enums\CompanyRole;
 use App\Domain\Companies\Enums\MemberStatus;
 use App\Domain\Erp\Models\Advance;
+use App\Domain\Erp\Models\AttendanceDevice;
 use App\Domain\Erp\Models\AttendanceEntry;
 use App\Domain\Erp\Models\BillRate;
 use App\Domain\Erp\Models\CatalogItem;
@@ -16,6 +17,7 @@ use App\Domain\Erp\Models\Contract;
 use App\Domain\Erp\Models\CostRate;
 use App\Domain\Erp\Models\ErpDocument;
 use App\Domain\Erp\Models\Expense;
+use App\Domain\Erp\Models\HomeRequest;
 use App\Domain\Erp\Models\Lead;
 use App\Domain\Erp\Models\LeaveRequest;
 use App\Domain\Erp\Models\LeaveType;
@@ -25,6 +27,7 @@ use App\Domain\Erp\Models\Payslip;
 use App\Domain\Erp\Models\Purchase;
 use App\Domain\Erp\Models\Settlement;
 use App\Domain\Erp\Models\Supplier;
+use App\Domain\Erp\Models\WorkPlace;
 use App\Domain\Files\Models\AccessGrant;
 use App\Domain\Files\Models\AccessRequest;
 use App\Domain\Files\Models\File;
@@ -264,6 +267,36 @@ class Company extends Model
     public function leaveRequests(): HasMany
     {
         return $this->hasMany(LeaveRequest::class);
+    }
+
+    /**
+     * Named for the {homeRequest} route parameter (ERP).
+     *
+     * @return HasMany<HomeRequest, $this>
+     */
+    public function homeRequests(): HasMany
+    {
+        return $this->hasMany(HomeRequest::class);
+    }
+
+    /**
+     * Named for the {workPlace} route parameter (ERP).
+     *
+     * @return HasMany<WorkPlace, $this>
+     */
+    public function workPlaces(): HasMany
+    {
+        return $this->hasMany(WorkPlace::class);
+    }
+
+    /**
+     * Named for the {attendanceDevice} route parameter (ERP).
+     *
+     * @return HasMany<AttendanceDevice, $this>
+     */
+    public function attendanceDevices(): HasMany
+    {
+        return $this->hasMany(AttendanceDevice::class);
     }
 
     /**

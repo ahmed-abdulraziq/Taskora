@@ -342,6 +342,62 @@ export type AttendanceEntry = {
     forgotten: boolean;
     note: string | null;
     edited_by: string | null;
+    /** Null when it wasn't checked. */
+    from: 'office' | 'home' | null;
+    place: string | null;
+    device: string | null;
+    /** They clocked out without being seen at the company. */
+    left_elsewhere: boolean;
+};
+
+export type AttendanceCheck =
+    | 'none'
+    | 'location'
+    | 'device'
+    | 'either'
+    | 'both';
+
+/** What the clock needs from this person on this device. */
+export type ClockNeeds = {
+    mode: AttendanceCheck;
+    uses_location: boolean;
+    uses_device: boolean;
+    asks_location: boolean;
+    device: 'approved' | 'waiting' | null;
+    home: boolean;
+};
+
+export type WorkPlace = {
+    id: number;
+    name: string;
+    latitude: number;
+    longitude: number;
+    radius: number;
+};
+
+export type AttendanceDevice = {
+    id: number;
+    name: string;
+    /** Whose it is; everyone's when null. */
+    user: ErpPersonRef | null;
+    approved: boolean;
+    last_used_at: string | null;
+    this_one: boolean;
+};
+
+export type HomeRequest = {
+    id: number;
+    user: ErpPersonRef | null;
+    starts_on: string;
+    /** Null until further notice. */
+    ends_on: string | null;
+    /** ISO days, null for every day. */
+    weekdays: number[] | null;
+    reason: string | null;
+    status: LeaveStatus;
+    reviewer: { id: number; name: string } | null;
+    review_note: string | null;
+    can: { review: boolean; cancel: boolean };
 };
 
 export type AttendanceStatus =
@@ -361,6 +417,8 @@ export type AttendanceDay = {
     seconds: number;
     leave: { name: string | null; days: number } | null;
     holiday: string | null;
+    /** Approved to work from home. */
+    home: boolean;
     entries: AttendanceEntry[];
 };
 
@@ -372,6 +430,7 @@ export type AttendanceTotals = {
     leave: number;
     seconds: number;
     forgotten: number;
+    home: number;
 };
 
 export type AdvanceStatus =
@@ -694,6 +753,7 @@ export type MyErp = {
         open: AttendanceEntry | null;
         today: AttendanceDay | null;
         totals: AttendanceTotals;
+        check: ClockNeeds;
     };
     leave: {
         balances: (LeaveBalance & { name: string })[];
@@ -703,7 +763,13 @@ export type MyErp = {
     /** Their last approved one. */
     payslip: Payslip | null;
     expenses: { waiting: number; to_reimburse: Amount };
-    review: { leave: number; advances: number; expenses: number };
+    review: {
+        leave: number;
+        home: number;
+        devices: number;
+        advances: number;
+        expenses: number;
+    };
 };
 
 export type ErpResult = {

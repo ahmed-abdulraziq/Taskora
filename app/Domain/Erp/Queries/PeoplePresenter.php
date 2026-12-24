@@ -8,15 +8,18 @@ use App\Domain\Erp\Enums\AdvanceStatus;
 use App\Domain\Erp\Enums\LeaveStatus;
 use App\Domain\Erp\Models\Advance;
 use App\Domain\Erp\Models\AdvanceRepayment;
+use App\Domain\Erp\Models\AttendanceDevice;
+use App\Domain\Erp\Models\HomeRequest;
 use App\Domain\Erp\Models\LeaveRequest;
 use App\Domain\Erp\Models\LeaveType;
+use App\Domain\Erp\Models\WorkPlace;
 use App\Domain\Erp\Support\Money;
 use App\Domain\Erp\Support\People;
 use App\Domain\TimeTracking\Support\CompanyCalendar;
 use App\Models\User;
 
 /**
- * Leave and advances the way the web pages and the API both send them.
+ * Leave, days from home, places, devices and advances the way the web pages and the API both send them.
  */
 class PeoplePresenter
 {
@@ -65,6 +68,55 @@ class PeoplePresenter
                 'review' => $reviews && $waiting,
                 'cancel' => ($request->user_id === $viewer->id && ($waiting || ($approved && $ahead))) || ($reviews && $approved),
             ],
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function home(HomeRequest $request, User $viewer): array
+    {
+        $reviews = $this->people->canReview($viewer, $request->user_id);
+        $waiting = $request->status === LeaveStatus::Submitted;
+        $going = $request->status === LeaveStatus::Approved
+            && ($request->ends_on === null || $request->ends_on->toDateString() >= $this->calendar->today()->toDateString());
+
+        return [
+            'id' => $request->id,
+            'user' => $request->user?->only(['id', 'name', 'avatar_url']),
+            'starts_on' => $request->starts_on->toDateString(),
+            'ends_on' => $request->ends_on?->toDateString(),
+            'weekdays' => $request->weekdays,
+            'reason' => $request->reason,
+            'status' => $request->status->value,
+            'reviewer' => $request->reviewer?->only(['id', 'name']),
+            'review_note' => $request->review_note,
+            'can' => [
+                'review' => $reviews && $waiting,
+                'cancel' => ($request->user_id === $viewer->id && ($waiting || $going)) || ($reviews && $going),
+            ],
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function place(WorkPlace $place): array
+    {
+        return $place->only(['id', 'name', 'latitude', 'longitude', 'radius']);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function device(AttendanceDevice $device): array
+    {
+        return [
+            'id' => $device->id,
+            'name' => $device->name,
+            'user' => $device->user?->only(['id', 'name', 'avatar_url']),
+            'approved' => $device->approved_at !== null,
+            'last_used_at' => $device->last_used_at?->toIso8601String(),
         ];
     }
 

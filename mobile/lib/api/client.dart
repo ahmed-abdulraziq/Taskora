@@ -42,6 +42,9 @@ class ApiClient {
   String? token;
   String? company;
   String locale = 'ar';
+
+  /// What tells this phone from others when clocking in, once registered.
+  String? device;
   void Function() onSignedOut = () {};
 
   Future<Json> get(String path, {String? server}) =>
@@ -126,6 +129,7 @@ class ApiClient {
     if (token != null && server == null) ...{
       'Authorization': 'Bearer $token',
       'X-Company': ?company,
+      'X-Attendance-Device': ?device,
     },
   };
 

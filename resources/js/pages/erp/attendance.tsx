@@ -3,6 +3,7 @@ import {
     ChevronLeft,
     ChevronRight,
     Download,
+    House,
     Pencil,
     Plus,
     Settings2,
@@ -15,6 +16,7 @@ import {
     DataTable,
     Empty,
     ErpPage,
+    Facts,
     Field,
     Pill,
     useErpFormat,
@@ -28,9 +30,7 @@ import {
     useDays,
 } from '@/components/erp/people';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { addMonths } from '@/lib/calendar';
 import { formatDuration } from '@/lib/duration';
 import { index as erpHome } from '@/routes/erp';
@@ -38,14 +38,16 @@ import {
     destroy,
     exportMethod,
     index as attendanceIndex,
-    settings as saveSettings,
+    setup,
     store,
     update,
 } from '@/routes/erp/attendance';
+import { index as homeWork } from '@/routes/erp/home';
 import type {
     AttendanceDay,
     AttendanceEntry,
     AttendanceTotals,
+    ClockNeeds,
     ErpPerson,
 } from '@/types';
 
@@ -56,11 +58,10 @@ type Props = {
     runs: boolean;
     today: string;
     open: AttendanceEntry | null;
-    settings: {
-        enabled: boolean;
-        from: string | null;
-        late_grace_minutes: number;
-    };
+    settings: { enabled: boolean };
+    check: ClockNeeds;
+    /** What waits for the person's answer. */
+    waiting: { home: number; devices: number };
     workHours: { start: string; end: string };
     person: (ErpPerson & { can_edit: boolean }) | null;
     sheet: { days: AttendanceDay[]; totals: AttendanceTotals } | null;
@@ -79,7 +80,6 @@ export default function Attendance(props: Props) {
         props;
     const { t } = useTranslation();
     const { month } = useErpFormat();
-    const [setting, setSetting] = useState(false);
     const [editing, setEditing] = useState<{
         day: string;
         entry: AttendanceEntry | null;
@@ -102,15 +102,24 @@ export default function Attendance(props: Props) {
                 title={t('nav.erpAttendance')}
                 description={t('erp.attendance.description')}
                 actions={
-                    runs && (
-                        <Button
-                            variant="outline"
-                            onClick={() => setSetting(true)}
-                        >
-                            <Settings2 />
-                            {t('erp.attendance.settings')}
+                    <>
+                        <Button variant="outline" asChild>
+                            <Link href={homeWork()}>
+                                <House />
+                                {t('erp.home.title')}
+                                <Waiting n={props.waiting.home} />
+                            </Link>
                         </Button>
-                    )
+                        {runs && (
+                            <Button variant="outline" asChild>
+                                <Link href={setup()}>
+                                    <Settings2 />
+                                    {t('erp.attendance.settings')}
+                                    <Waiting n={props.waiting.devices} />
+                                </Link>
+                            </Button>
+                        )}
+                    </>
                 }
             >
                 {!settings.enabled && (
@@ -132,6 +141,7 @@ export default function Attendance(props: Props) {
                             today={
                                 sheet.days.find((d) => d.day === today) ?? null
                             }
+                            check={props.check}
                         />
                     )}
 
@@ -241,9 +251,6 @@ export default function Attendance(props: Props) {
                 )}
             </ErpPage>
 
-            {setting && (
-                <SettingsDialog {...props} onClose={() => setSetting(false)} />
-            )}
             {editing && person && (
                 <TimesDialog
                     {...editing}
@@ -257,6 +264,20 @@ export default function Attendance(props: Props) {
     );
 }
 
+function Waiting({ n }: { n: number }) {
+    return n > 0 ? (
+        <span className="rounded-full bg-primary px-1.5 text-xs text-primary-foreground">
+            {n}
+        </span>
+    ) : null;
+}
+
+/** Whether a day was worked from home, or will be. */
+const atHome = (day: AttendanceDay) =>
+    day.entries.length > 0
+        ? day.entries[0].from === 'home'
+        : day.home && day.status !== 'absent';
+
 function Totals({ totals }: { totals: AttendanceTotals }) {
     const { t } = useTranslation();
     const figures = [
@@ -264,11 +285,12 @@ function Totals({ totals }: { totals: AttendanceTotals }) {
         ['late', totals.late],
         ['absent', totals.absent],
         ['onLeave', totals.leave],
+        ...(totals.home > 0 ? [['home', totals.home] as const] : []),
         ['hours', formatDuration(totals.seconds)],
     ] as const;
 
     return (
-        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+        <dl className="grid grid-cols-2 gap-3 sm:auto-cols-fr sm:grid-flow-col sm:grid-cols-none">
             {figures.map(([key, value]) => (
                 <div key={key} className="rounded-2xl border bg-card p-3">
                     <dt className="text-xs text-muted-foreground">
@@ -333,7 +355,14 @@ function Team({
                     </Cell>
                     <Cell>
                         {today && today.status !== 'untracked' ? (
-                            <DayPill status={today.status} />
+                            <span className="flex flex-wrap gap-1">
+                                <DayPill status={today.status} />
+                                {atHome(today) && (
+                                    <Pill tone="info">
+                                        {t('erp.attendance.fromHome')}
+                                    </Pill>
+                                )}
+                            </span>
                         ) : (
                             '—'
                         )}
@@ -410,6 +439,11 @@ function Days({
                         {day.status !== 'upcoming' && (
                             <DayPill status={day.status} />
                         )}
+                        {atHome(day) && (
+                            <Pill tone="info">
+                                {t('erp.attendance.fromHome')}
+                            </Pill>
+                        )}
                         {day.late_minutes > 0 && (
                             <span className="text-xs text-muted-foreground">
                                 {t('erp.attendance.lateBy', {
@@ -458,6 +492,18 @@ function Days({
                                         entry={entry}
                                         onEdit={() => onEdit(entry)}
                                     />
+                                )}
+                                {entry.left_elsewhere && (
+                                    <Pill tone="warn">
+                                        {t('erp.attendance.leftElsewhere')}
+                                    </Pill>
+                                )}
+                                {(entry.place || entry.device) && (
+                                    <span className="basis-full text-xs text-muted-foreground">
+                                        <Facts
+                                            of={[entry.place, entry.device]}
+                                        />
+                                    </span>
                                 )}
                                 {(entry.note || entry.edited_by) && (
                                     <span
@@ -623,65 +669,6 @@ function TimesDialog({
                     maxLength={300}
                     value={form.data.note}
                     onChange={(e) => form.setData('note', e.target.value)}
-                />
-            </Field>
-        </FormDialog>
-    );
-}
-
-function SettingsDialog({
-    settings,
-    workHours,
-    onClose,
-}: Props & { onClose: () => void }) {
-    const { t } = useTranslation();
-    const { time: clock } = useErpFormat();
-    const form = useForm({
-        enabled: settings.enabled,
-        late_grace_minutes: String(settings.late_grace_minutes),
-    });
-
-    return (
-        <FormDialog
-            open
-            onClose={onClose}
-            title={t('erp.attendance.settings')}
-            description={t('erp.attendance.settingsHelp', {
-                from: clock(workHours.start),
-                to: clock(workHours.end),
-            })}
-            processing={form.processing}
-            onSubmit={() =>
-                form.put(saveSettings.url(), { ...KEEP, onSuccess: onClose })
-            }
-        >
-            <div className="flex items-center gap-2.5">
-                <Checkbox
-                    id="as-on"
-                    checked={form.data.enabled}
-                    onCheckedChange={(on) =>
-                        form.setData('enabled', on === true)
-                    }
-                />
-                <Label htmlFor="as-on">{t('erp.attendance.enabled')}</Label>
-            </div>
-            <Field
-                id="as-grace"
-                label={t('erp.attendance.grace')}
-                error={form.errors.late_grace_minutes}
-                hint={t('erp.attendance.graceHint')}
-            >
-                <Input
-                    id="as-grace"
-                    type="number"
-                    min={0}
-                    max={240}
-                    required
-                    className="max-w-32"
-                    value={form.data.late_grace_minutes}
-                    onChange={(e) =>
-                        form.setData('late_grace_minutes', e.target.value)
-                    }
                 />
             </Field>
         </FormDialog>

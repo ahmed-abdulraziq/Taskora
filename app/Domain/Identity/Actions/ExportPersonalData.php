@@ -15,7 +15,7 @@ use ZipArchive;
 /**
  * Packs what Taskora holds about one person into a ZIP (T-603): their
  * profile and sign-in methods, the companies they're in, and what they did
- * there (time, timesheets, leave, attendance, advances, contracts, payslips, tasks, comments, meetings, messages, uploads),
+ * there (time, timesheets, leave, attendance, days from home, advances, contracts, payslips, tasks, comments, meetings, messages, uploads),
  * each as JSON and as CSV.
  *
  * The files themselves belong to their companies and come with the
@@ -150,7 +150,13 @@ class ExportPersonalData
                 ->join('companies', 'companies.id', '=', 'x.company_id')
                 ->where('x.user_id', $user->id)
                 ->orderBy('x.in_at')
-                ->select(['companies.name as company', 'x.day', 'x.in_at', 'x.out_at', 'x.note']),
+                ->select(['companies.name as company', 'x.day', 'x.in_at', 'x.out_at', 'x.came_from', 'x.note']),
+
+            'home_requests' => DB::table('erp_home_requests as x')
+                ->join('companies', 'companies.id', '=', 'x.company_id')
+                ->where('x.user_id', $user->id)
+                ->orderBy('x.starts_on')->orderBy('x.id')
+                ->select(['companies.name as company', 'x.starts_on', 'x.ends_on', 'x.weekdays', 'x.reason', 'x.status', 'x.reviewed_at', 'x.review_note', 'x.created_at']),
 
             'advances' => DB::table('erp_advances as x')
                 ->join('companies', 'companies.id', '=', 'x.company_id')
@@ -299,6 +305,7 @@ class ExportPersonalData
             'timesheets            Your weekly timesheets and their reviews.',
             'leave                 Leave you asked for.',
             'attendance            When you came in and left.',
+            'home_requests         Days you asked to work from home.',
             'advances              Salary advances and what you paid back.',
             'contracts             Your contracts and what they pay.',
             'payslips              Your approved payslips.',

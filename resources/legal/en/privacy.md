@@ -12,6 +12,8 @@ This policy explains what Taskora ("we", "us") collects, why, how long we keep i
 
 **Integrations a company connects.** If a company connects Microsoft Teams, Google Meet or GitHub with its own account, we store the details it enters (encrypted) and receive what is needed for the feature: meeting links and attendance, or pull requests and commits that mention a task, and the activity of the repositories linked to a project.
 
+**Location when you clock in.** If your company checks where people clock in, we ask for your location only at the moment you clock in or out, compare it with the company's work places and don't keep it. We keep the name of the work place and of the device you used.
+
 **Security and usage records.** Sign-ins, failed attempts, devices and IP addresses, and the company audit log (who changed what and when).
 
 **Cookies.** Only the cookies the app needs: your session, your sign-in protection token, your language and your theme. We don't use advertising or tracking cookies.

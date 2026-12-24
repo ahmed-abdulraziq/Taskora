@@ -5,6 +5,7 @@ import 'core/session.dart';
 import 'screens/attendance.dart';
 import 'screens/chat.dart';
 import 'screens/chats.dart';
+import 'screens/home_work.dart';
 import 'screens/leave.dart';
 import 'screens/meetings.dart';
 import 'screens/more.dart';
@@ -100,6 +101,11 @@ GoRouter makeRouter(Session session) => GoRouter(
     GoRoute(path: '/attendance', builder: (_, _) => const AttendanceScreen()),
     GoRoute(path: '/leave', builder: (_, _) => const LeaveScreen()),
     GoRoute(path: '/leave/new', builder: (_, _) => const NewLeaveScreen()),
+    GoRoute(path: '/home-work', builder: (_, _) => const HomeWorkScreen()),
+    GoRoute(
+      path: '/home-work/new',
+      builder: (_, _) => const NewHomeWorkScreen(),
+    ),
     GoRoute(path: '/payslips', builder: (_, _) => const PayslipsScreen()),
     GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen()),
     GoRoute(

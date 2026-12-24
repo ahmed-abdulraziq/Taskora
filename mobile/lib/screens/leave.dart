@@ -11,13 +11,6 @@ import '../ui/kit.dart';
 import '../ui/palette.dart';
 import '../ui/screen.dart';
 
-const _statusColors = {
-  'submitted': 'amber',
-  'approved': 'green',
-  'rejected': 'red',
-  'cancelled': 'gray',
-};
-
 /// My leave, and what waits for my answer.
 class LeaveScreen extends StatefulWidget {
   const LeaveScreen({super.key});
@@ -150,7 +143,7 @@ class _LeaveCardState extends State<_LeaveCard> with Serving {
     final note = await showPanel<String>(
       context,
       context.t('erp.leave.rejectTitle'),
-      (_) => const _RejectForm(),
+      (_) => const RejectForm(),
     );
 
     if (note != null && mounted) {
@@ -195,7 +188,7 @@ class _LeaveCardState extends State<_LeaveCard> with Serving {
               ),
             ),
             Pill(
-              color: _statusColors[leave.status]!,
+              color: requestColors[leave.status]!,
               label: t('erp.leave.states.${leave.status}'),
             ),
           ],
@@ -235,46 +228,6 @@ class _LeaveCardState extends State<_LeaveCard> with Serving {
       ],
     );
   }
-}
-
-/// Why not; the person asking sees it.
-class _RejectForm extends StatefulWidget {
-  const _RejectForm();
-
-  @override
-  State<_RejectForm> createState() => _RejectFormState();
-}
-
-class _RejectFormState extends State<_RejectForm> {
-  final _note = TextEditingController();
-
-  @override
-  void dispose() {
-    _note.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => ListenableBuilder(
-    listenable: _note,
-    builder: (context, _) => Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 14,
-      children: [
-        Field(
-          label: context.t('erp.people.note'),
-          hint: context.t('erp.people.noteHelp'),
-          controller: _note,
-          multiline: true,
-        ),
-        AppButton.danger(
-          label: context.t('erp.people.reject'),
-          enabled: _note.text.trim() != '',
-          onPressed: () => Navigator.pop(context, _note.text.trim()),
-        ),
-      ],
-    ),
-  );
 }
 
 class NewLeaveScreen extends StatefulWidget {

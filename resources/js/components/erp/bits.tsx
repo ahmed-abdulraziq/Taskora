@@ -31,6 +31,11 @@ export function useErpFormat() {
         month: (month: string) => formatMonth(`${month}-01`, latin),
         /** A day with its weekday, inside a month already named. */
         weekday: (day: string) => formatDay(day, latin, WEEKDAY),
+        /** The name of an ISO day of the week: 1 is Monday. */
+        dayName: (iso: number) =>
+            formatDay(`2027-01-${String(iso + 3).padStart(2, '0')}`, latin, {
+                weekday: 'long',
+            }),
         /** A time given as 09:05. */
         time: (time: string) => formatTime(minutesOf(time), latin),
     };

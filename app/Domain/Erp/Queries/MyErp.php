@@ -12,6 +12,7 @@ use App\Domain\Erp\Models\LeaveRequest;
 use App\Domain\Erp\Models\LeaveType;
 use App\Domain\Erp\Support\Erp;
 use App\Domain\Erp\Support\Money;
+use App\Domain\Erp\Support\Whereabouts;
 use App\Domain\TimeTracking\Support\CompanyCalendar;
 use App\Models\User;
 
@@ -33,12 +34,14 @@ class MyErp
         private ExpenseList $expenses,
         private PayrollList $payrolls,
         private Erp $erp,
+        private Whereabouts $whereabouts,
     ) {}
 
     /**
+     * @param  string|null  $device  the token of the device they're on
      * @return array<string, mixed>
      */
-    public function for(Company $company, User $user): array
+    public function for(Company $company, User $user, ?string $device = null): array
     {
         $today = $this->calendar->today();
         $membership = $this->current->membership() ?? abort(404);
@@ -60,6 +63,7 @@ class MyErp
                 'open' => $open?->isOpen() ? $this->sheet->entry($open) : null,
                 'today' => collect($sheet['days'])->firstWhere('day', $today->toDateString()),
                 'totals' => $sheet['totals'],
+                'check' => $this->whereabouts->needs($user, $device),
             ],
             'leave' => [
                 'balances' => array_values($types->map(fn (LeaveType $type) => ['name' => $type->name, ...$balances[$type->id]])->all()),
@@ -74,6 +78,8 @@ class MyErp
             ],
             'review' => [
                 'leave' => $this->lists->leaveWaiting($user),
+                'home' => $this->lists->homeWaiting($user),
+                'devices' => $this->lists->devicesWaiting(),
                 'advances' => $this->lists->advancesWaiting($user),
                 'expenses' => $this->expenses->waiting($user),
             ],
