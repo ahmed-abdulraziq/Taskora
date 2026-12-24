@@ -5,6 +5,7 @@ namespace App\Http\Requests\Projects;
 use App\Domain\Companies\Enums\ProjectRole;
 use App\Domain\Projects\Enums\ProjectStatus;
 use App\Domain\Shared\Enums\Color;
+use App\Domain\Tasks\Enums\RepeatFrequency;
 use App\Domain\Tasks\Enums\StatusCategory;
 use App\Domain\Tasks\Enums\TaskPriority;
 use App\Domain\Tasks\Enums\TaskType;
@@ -38,6 +39,8 @@ class ProjectRules
             'team_ids' => ['nullable', 'array', 'max:50'],
             'team_ids.*' => ['integer'],
             'client_id' => ['nullable', 'integer'],
+            // Only read when a project is made.
+            'template_id' => ['nullable', 'integer'],
             'billable' => ['sometimes', 'boolean'],
             'github_merge_status_id' => ['nullable', 'integer'],
         ];
@@ -146,6 +149,25 @@ class ProjectRules
             'lead_user_id' => ['nullable', 'integer'],
             'member_ids' => ['nullable', 'array', 'max:200'],
             'member_ids.*' => ['integer'],
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function template(): array
+    {
+        return ['name' => ['required', 'string', 'max:100']];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function repeat(): array
+    {
+        return [
+            'frequency' => ['required', Rule::enum(RepeatFrequency::class)],
+            'ends_on' => ['nullable', 'date_format:Y-m-d'],
         ];
     }
 }

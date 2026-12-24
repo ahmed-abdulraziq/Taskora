@@ -29,7 +29,9 @@ use App\Domain\Meetings\Providers\FakeMeetingProvider;
 use App\Domain\Meetings\Providers\Google\GoogleMeetProvider;
 use App\Domain\Meetings\Providers\Teams\TeamsProvider;
 use App\Domain\Projects\Models\Project;
+use App\Domain\Projects\Models\ProjectTemplate;
 use App\Domain\Projects\Policies\ProjectPolicy;
+use App\Domain\Projects\Policies\ProjectTemplatePolicy;
 use App\Domain\Reports\Support\DashboardCache;
 use App\Domain\Tasks\Events\TaskChanged;
 use App\Domain\Tasks\Listeners\UpdateProjectProgress;
@@ -139,6 +141,7 @@ class AppServiceProvider extends ServiceProvider
     {
         Gate::policy(Company::class, CompanyPolicy::class);
         Gate::policy(Project::class, ProjectPolicy::class);
+        Gate::policy(ProjectTemplate::class, ProjectTemplatePolicy::class);
         Gate::policy(Task::class, TaskPolicy::class);
         Gate::policy(TimeEntry::class, TimeEntryPolicy::class);
         Gate::policy(Timesheet::class, TimesheetPolicy::class);

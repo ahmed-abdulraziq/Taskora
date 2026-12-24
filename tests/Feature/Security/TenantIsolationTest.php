@@ -40,6 +40,7 @@ use App\Domain\Meetings\Models\Meeting;
 use App\Domain\Meetings\Models\MeetingActionItem;
 use App\Domain\Projects\Models\Label;
 use App\Domain\Projects\Models\Milestone;
+use App\Domain\Projects\Models\ProjectTemplate;
 use App\Domain\Reports\Jobs\ExportReport;
 use App\Domain\Sprints\Models\Sprint;
 use App\Domain\TimeTracking\Models\TimeEntry;
@@ -242,6 +243,7 @@ function isolationFixture(Company $company, User $owner, string $key): array
             'version' => (int) $file->versions()->value('id'),
             'type' => Folder::MORPH,
             'target' => 'tasks',
+            'projectTemplate' => ProjectTemplate::query()->create(['name' => 'Template '.$key, 'content' => [], 'tasks_count' => 0])->id,
             'id' => $folder->id,
             'grant' => $grant->id,
             'accessRequest' => $request->id,

@@ -684,6 +684,19 @@
             "confirmRemove": "Disconnect this project from its Teams channel?",
             "turnOn": "Save and turn on",
             "placeholder": "https://…logic.azure.com/workflows/…"
+        },
+        "templates": {
+            "pick": "Start from a template",
+            "none": "An empty project",
+            "option": "{{name}} ({{n}} tasks)",
+            "pickHelp": "Copies its statuses, labels, milestones and tasks. Dates count from the project’s start date, or from today.",
+            "title": "Templates",
+            "help": "Save this project to start new ones from it. It keeps the statuses, labels, milestones and tasks, without people, comments or files.",
+            "name": "Template name",
+            "save": "Save as a template",
+            "replaces": "There is a template with this name. It will be replaced.",
+            "delete": "Delete the template {{name}}",
+            "confirmDelete": "Delete the template “{{name}}”? Projects started from it stay as they are."
         }
     },
     "colors": {
@@ -729,7 +742,8 @@
             "description": "Description",
             "project": "Project",
             "milestone": "Milestone",
-            "sprint": "Sprint"
+            "sprint": "Sprint",
+            "repeat": "Repeats"
         },
         "assign": "Assign",
         "addLabel": "Add label",
@@ -761,7 +775,21 @@
             "anyLabel": "Any label",
             "anyType": "Any type"
         },
-        "dragOffWhileFiltered": "Clear the filters to drag tasks."
+        "dragOffWhileFiltered": "Clear the filters to drag tasks.",
+        "repeat": {
+            "none": "Doesn’t repeat",
+            "frequencies": {
+                "daily": "Every work day",
+                "weekly": "Every week",
+                "biweekly": "Every two weeks",
+                "monthly": "Every month",
+                "quarterly": "Every 3 months",
+                "yearly": "Every year"
+            },
+            "next": "The next one is made on {{date}}, with the same people and subtasks.",
+            "endsOn": "Ends on (optional)",
+            "badge": "Repeating task"
+        }
     },
     "teams": {
         "title": "Teams",

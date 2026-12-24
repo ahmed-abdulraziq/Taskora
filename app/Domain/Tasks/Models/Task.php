@@ -23,6 +23,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * A task or, with a parent, a subtask. Numbered per project: VTX-123.
@@ -55,6 +56,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property-read Milestone|null $milestone
  * @property-read Sprint|null $sprint
  * @property-read Collection<int, Task> $subtasks
+ * @property-read TaskRepeat|null $repeat
  * @property-read Collection<int, User> $assignees
  * @property-read Collection<int, Label> $labels
  * @property-read Collection<int, Task> $blockers
@@ -167,6 +169,16 @@ class Task extends Model
     }
 
     /**
+     * How it comes back, on the latest task of a series.
+     *
+     * @return HasOne<TaskRepeat, $this>
+     */
+    public function repeat(): HasOne
+    {
+        return $this->hasOne(TaskRepeat::class);
+    }
+
+    /**
      * @return BelongsToMany<User, $this>
      */
     public function assignees(): BelongsToMany
@@ -236,7 +248,7 @@ class Task extends Model
      */
     public function scopeWithListData(Builder $query): void
     {
-        $query->with(['project', 'status', 'assignees', 'labels'])
+        $query->with(['project', 'status', 'assignees', 'labels', 'repeat'])
             ->withExists(['blockers as has_open_blockers' => fn ($q) => $q->whereNull('completed_at')])
             ->withCount([
                 'subtasks',

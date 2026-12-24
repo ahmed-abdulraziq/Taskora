@@ -225,6 +225,21 @@ them takes `?task=VTX-12` to open that task in the side drawer.
   The Teams page shows each member's open and overdue tasks.
 - File attachments (T-115) wait for file storage; comments come later.
 
+**Repeating tasks.** A task's drawer sets how often it comes back: every
+work day, week, two weeks, month, quarter or year, until a day if wanted.
+`tasks:repeat` (hourly) makes the next one on its start day, or its due day
+when it has no start, in the company's time zone: a copy of the latest with
+its people, labels and subtasks, not done, and its dates moved on
+(`App\Domain\Tasks\Actions\RepeatTask`). Changing the latest task changes the
+ones after it, and deleting it ends the series. After missed days only the
+latest is made, and an archived project's tasks wait.
+
+**Project templates.** A project's settings page saves it as a template,
+and the New project window starts from one: its look, statuses, labels,
+milestones and tasks with subtasks, none done, dates counted from the new
+project's start day (`ManageProjectTemplate`). People, comments and files
+aren't kept. Up to 50 templates of 300 tasks.
+
 ## Time tracking and approvals
 
 Pages: `/acme/time-tracker` (the timer, your week and its entries;
@@ -1012,6 +1027,10 @@ Time tracking (all need a token and `X-Company`):
 | GET             | `/api/v1/approvals`                             | Weeks waiting for you, and recently reviewed   |
 | POST            | `/api/v1/timesheets/{id}/approve`, `.../reject` | Approve / send back with a `note`              |
 | POST            | `/api/v1/timesheets/{id}/reopen`                | Reopen a reviewed week (Owners and Admins)     |
+| PUT/DELETE      | `/api/v1/tasks/{ref}/repeat`                    | Make a task come back (`frequency`, `ends_on`) |
+| GET             | `/api/v1/project-templates`                     | Templates: `template_id` when making a project |
+| POST            | `/api/v1/projects/{key}/template`               | Save a project as a template (`name`)          |
+| DELETE          | `/api/v1/project-templates/{id}`                | Delete a template                              |
 | GET             | `/api/v1/dashboard`                             | The dashboard numbers (`project_id`, `months`) |
 | GET             | `/api/v1/search?q=`                             | Up to five of each kind the person can open    |
 

@@ -13,6 +13,7 @@ import {
     ProjectFields,
     toPayload,
 } from '@/components/projects/project-fields';
+import { ProjectTemplates } from '@/components/projects/project-templates';
 import type { ProjectFormData } from '@/components/projects/project-fields';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -32,6 +33,7 @@ import type {
     Project,
     ProjectRepository,
     ProjectRole,
+    ProjectTemplate,
     StatusCategory,
     TaskStatus,
     TeamSummary,
@@ -54,6 +56,8 @@ type Props = {
     repositories: ProjectRepository[];
     canLinkRepositories: boolean;
     channel: TeamsChannel | null;
+    /** Null for whoever can't make projects. */
+    templates: (ProjectTemplate & { can_delete: boolean })[] | null;
     canDelete: boolean;
 };
 
@@ -102,6 +106,7 @@ export default function ProjectSettings({
     repositories,
     canLinkRepositories,
     channel,
+    templates,
     canDelete,
 }: Props) {
     const { t } = useTranslation();
@@ -685,6 +690,18 @@ export default function ProjectSettings({
                         <InputError message={errors.name} />
                     </form>
                 </Section>
+
+                {templates && (
+                    <Section
+                        title={t('projects.templates.title')}
+                        description={t('projects.templates.help')}
+                    >
+                        <ProjectTemplates
+                            project={project}
+                            templates={templates}
+                        />
+                    </Section>
+                )}
 
                 <Section title={t('projects.sections.danger')}>
                     <div className="flex flex-wrap gap-2">

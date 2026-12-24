@@ -10,7 +10,13 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { dashboard } from '@/routes';
 import { index, show } from '@/routes/projects';
-import type { Project, Task, TaskDrawerData, TeamSummary } from '@/types';
+import type {
+    Project,
+    ProjectTemplate,
+    Task,
+    TaskDrawerData,
+    TeamSummary,
+} from '@/types';
 
 type Props = {
     projects: Project[];
@@ -19,6 +25,7 @@ type Props = {
     archivedCount: number;
     teams: TeamSummary[];
     canCreate: boolean;
+    templates: ProjectTemplate[];
     drawer: TaskDrawerData | null;
 };
 
@@ -29,6 +36,7 @@ export default function Projects({
     archivedCount,
     teams,
     canCreate,
+    templates,
     drawer,
 }: Props) {
     const { t } = useTranslation();
@@ -133,6 +141,7 @@ export default function Projects({
                 open={creating}
                 onOpenChange={setCreating}
                 teams={teams}
+                templates={templates}
             />
             <TaskDrawer data={drawer} />
         </>

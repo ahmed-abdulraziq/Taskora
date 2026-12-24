@@ -19,6 +19,7 @@ import type {
     DashboardStats,
     GettingStartedData,
     Project,
+    ProjectTemplate,
     Task,
     TaskDrawerData,
     TeamSummary,
@@ -32,6 +33,7 @@ type Props = {
     stats: DashboardStats;
     teams: TeamSummary[];
     canCreate: boolean;
+    templates: ProjectTemplate[];
     /** Until the steps are done or hidden, for Owners and Admins. */
     gettingStarted: GettingStartedData | null;
     drawer: TaskDrawerData | null;
@@ -48,6 +50,7 @@ export default function Dashboard({
     stats,
     teams,
     canCreate,
+    templates,
     gettingStarted,
     drawer,
     timeline,
@@ -153,6 +156,7 @@ export default function Dashboard({
                 open={creating}
                 onOpenChange={setCreating}
                 teams={teams}
+                templates={templates}
             />
             <TaskDrawer data={drawer} />
         </>
