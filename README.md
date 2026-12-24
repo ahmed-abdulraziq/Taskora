@@ -617,6 +617,14 @@ it and keeps its data. The code is in `app/Domain/Erp`.
   can let project leads see their own project's total.
 - **API.** The same under `/api/v1/erp`, see `/docs/api`.
 
+## Getting started
+
+A new company's dashboard opens with its first steps: a project, tasks,
+people, clients, the logo and the ERP, each with a button to its place.
+Owners and Admins see it. A step ticks itself when the company has the
+thing (`App\Domain\Companies\Queries\GettingStarted`), and the card goes away
+once all are done or someone hides it (`companies.settings`).
+
 ## Search
 
 The search box at the top of the sidebar (Ctrl+K) finds tasks by title or

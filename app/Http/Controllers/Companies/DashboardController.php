@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Companies;
 use App\Domain\Calendar\Queries\TimelineData;
 use App\Domain\Companies\Models\Company;
 use App\Domain\Companies\Models\Team;
+use App\Domain\Companies\Queries\GettingStarted;
 use App\Domain\Projects\Models\Project;
 use App\Domain\Reports\Queries\DashboardStats;
 use App\Http\Controllers\Controller;
@@ -39,7 +40,7 @@ class DashboardController extends Controller
      * project's sprint velocity) pick what the Project track card shows;
      * ?timeline_date= the Timeline's day.
      */
-    public function show(Request $request, Company $company, ProjectList $list, TaskDrawer $drawer, DashboardStats $stats, TimelineData $timeline): Response
+    public function show(Request $request, Company $company, ProjectList $list, TaskDrawer $drawer, DashboardStats $stats, TimelineData $timeline, GettingStarted $started): Response
     {
         $filters = $request->validate([
             'track_project' => ['nullable', 'integer'],
@@ -59,11 +60,24 @@ class DashboardController extends Controller
                 (int) ($filters['track_months'] ?? 6),
                 $filters['track_metric'] ?? 'tasks',
             ),
+            // A new company's first steps, for whoever sets it up.
+            'gettingStarted' => fn () => Gate::allows('update', $company) ? $started->for($company) : null,
             'canCreate' => Gate::allows('create', Project::class),
             'teams' => fn () => Team::query()->orderBy('name')->get(['id', 'name', 'color']),
             'drawer' => fn () => $drawer->forRequest($request),
             // The person's own day: their meetings and their tasks.
             'timeline' => fn () => $timeline->for($request->user(), $company, null, 'day', $filters['timeline_date'] ?? null, mine: true),
         ]);
+    }
+
+    /**
+     * Hides the first steps for the whole company.
+     */
+    public function hideGettingStarted(Company $company, GettingStarted $started): RedirectResponse
+    {
+        Gate::authorize('update', $company);
+        $started->hide($company);
+
+        return back();
     }
 }

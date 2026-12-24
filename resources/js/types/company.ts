@@ -56,3 +56,17 @@ export type Usage = {
     used: number;
     limit: number;
 };
+
+export type GettingStartedStep =
+    | 'project'
+    | 'tasks'
+    | 'people'
+    | 'client'
+    | 'logo'
+    | 'erp';
+
+export type GettingStartedData = {
+    steps: { key: GettingStartedStep; done: boolean }[];
+    /** The key of the project to add tasks to. */
+    project: string | null;
+};
