@@ -32,6 +32,7 @@ use App\Domain\Files\Models\AccessGrant;
 use App\Domain\Files\Models\AccessRequest;
 use App\Domain\Files\Models\File;
 use App\Domain\Files\Models\Folder;
+use App\Domain\Files\Models\StorageConnection;
 use App\Domain\Meetings\Models\Meeting;
 use App\Domain\Projects\Models\Project;
 use App\Domain\Projects\Models\ProjectTemplate;
@@ -584,5 +585,15 @@ class Company extends Model
     public function projectTemplates(): HasMany
     {
         return $this->hasMany(ProjectTemplate::class);
+    }
+
+    /**
+     * The company's own online storage.
+     *
+     * @return HasMany<StorageConnection, $this>
+     */
+    public function storageConnections(): HasMany
+    {
+        return $this->hasMany(StorageConnection::class);
     }
 }

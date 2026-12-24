@@ -9,6 +9,7 @@ use App\Domain\Companies\Models\PlanLimit;
 use App\Domain\Erp\Models\Contract;
 use App\Domain\Erp\Models\Expense;
 use App\Domain\Files\Models\FileVersion;
+use App\Domain\Files\Models\StorageConnection;
 use App\Domain\Projects\Models\Project;
 use App\Models\User;
 use Illuminate\Validation\ValidationException;
@@ -114,19 +115,26 @@ class UsageLimits
         }
     }
 
+    /**
+     * What the company keeps on the platform. Files in its own storage
+     * take none of the plan's space.
+     */
     public function storageBytesUsed(Company $company): int
     {
+        $own = StorageConnection::DISK_PREFIX.'%';
+
         return (int) FileVersion::withoutGlobalScopes()
             ->where('company_id', $company->id)
             ->whereNull('copy_of_id')
+            ->where('disk', 'not like', $own)
             ->sum('size')
-            + (int) Expense::withoutGlobalScopes()->where('company_id', $company->id)->sum('receipt_size')
-            + (int) Contract::withoutGlobalScopes()->where('company_id', $company->id)->sum('file_size');
+            + (int) Expense::withoutGlobalScopes()->where('company_id', $company->id)->where('receipt_disk', 'not like', $own)->sum('receipt_size')
+            + (int) Contract::withoutGlobalScopes()->where('company_id', $company->id)->where('file_disk', 'not like', $own)->sum('file_size');
     }
 
     /**
      * Checks one upload against the file size limit and what's left of the
-     * company's storage.
+     * company's storage, unless it goes to storage of its own.
      */
     public function ensureCanStore(Company $company, int $bytes, string $field = 'file'): void
     {
@@ -136,6 +144,10 @@ class UsageLimits
             throw ValidationException::withMessages([
                 $field => __('files.errors.too_big', ['limit' => $limits['max_file_size_mb']]),
             ]);
+        }
+
+        if (StorageConnection::activeFor($company->id)) {
+            return;
         }
 
         if ($this->storageBytesUsed($company) + $bytes > $limits['max_storage_mb'] * 1048576) {

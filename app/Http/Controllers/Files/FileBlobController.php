@@ -9,10 +9,10 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * Sends a file's bytes from the local disk. Only reachable through a
+ * Sends a file's bytes from the local disk or the company's own storage. Only reachable through a
  * signed link that works for a few minutes, made right after a permission
  * check (FileStorage::temporaryUrl). Disks with their own temporary links
- * (R2, S3) never come here.
+ * (the platform's R2 or S3) never come here.
  */
 class FileBlobController extends Controller
 {
@@ -21,11 +21,8 @@ class FileBlobController extends Controller
         $stored = FileVersion::withoutGlobalScopes()->findOrFail($version);
         $inline = $request->boolean('inline');
         $name = (string) $request->query('name', 'file');
-        $disk = $storage->disk($stored->disk);
 
-        abort_unless($disk->exists($stored->path), 404);
-
-        return $disk->response($stored->path, $name, [
+        return $storage->response($stored->disk, $stored->path, $name, [
             'Content-Type' => $inline ? (string) $stored->mime_type : 'application/octet-stream',
             'Content-Disposition' => $storage->disposition($name, $inline),
             'X-Content-Type-Options' => 'nosniff',

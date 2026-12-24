@@ -9,7 +9,6 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File as Disk;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use RuntimeException;
 use stdClass;
@@ -250,7 +249,7 @@ class ExportCompanyData
      */
     private function addBlob(ZipArchive $zip, string $copy, string $disk, string $path, string $name): bool
     {
-        $in = Storage::disk($disk)->readStream($path);
+        $in = $this->storage->open($disk, $path);
 
         if (! is_resource($in)) {
             return false;

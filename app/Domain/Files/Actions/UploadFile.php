@@ -87,7 +87,15 @@ class UploadFile
             'uploaded_by' => $user->id,
         ]);
 
-        $stored = $this->storage->put($file, $upload);
+        try {
+            $stored = $this->storage->put($file, $upload);
+        } catch (Throwable $e) {
+            if (! $existing) {
+                $file->forceDelete();
+            }
+
+            throw $e;
+        }
 
         try {
             DB::transaction(function () use ($file, $user, $upload, $size, $stored) {
@@ -96,6 +104,10 @@ class UploadFile
                 // was left for one (H9).
                 $company = Company::query()->lockForUpdate()->findOrFail($file->company_id);
                 $this->limits->ensureCanStore($company, $size);
+
+                if (! $this->storage->knows($stored['disk'])) {
+                    throw ValidationException::withMessages(['file' => __('storage.changed')]);
+                }
 
                 $version = FileVersion::create([
                     'company_id' => $file->company_id,
@@ -115,7 +127,7 @@ class UploadFile
                 ])->save();
             });
         } catch (Throwable $e) {
-            $this->storage->disk($stored['disk'])->delete($stored['path']);
+            $this->storage->forget($stored['disk'], $stored['path']);
 
             if (! $existing) {
                 $file->forceDelete();

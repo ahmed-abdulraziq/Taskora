@@ -18,6 +18,7 @@ import {
     Gauge,
     HandCoins,
     Handshake,
+    HardDrive,
     IdCard,
     Landmark,
     LayoutGrid,
@@ -50,6 +51,7 @@ import {
     edit as companySettings,
 } from '@/routes/company';
 import { edit as companySecurity } from '@/routes/company/security';
+import { show as companyStorage } from '@/routes/company/storage';
 import { index as departments } from '@/routes/departments';
 import {
     index as erpHome,
@@ -190,6 +192,12 @@ export function companyNavItems(company: CurrentCompany | null): NavItem[] {
             title: 'nav.integrations',
             href: integrations(),
             icon: PlugZap,
+            permission: 'company.update',
+        },
+        {
+            title: 'nav.storage',
+            href: companyStorage(),
+            icon: HardDrive,
             permission: 'company.update',
         },
         {

@@ -96,7 +96,8 @@
         "erpStock": "المخزون",
         "erpPurchases": "المشتريات",
         "erpSuppliers": "الموردون",
-        "erpJournal": "القيود المحاسبية"
+        "erpJournal": "القيود المحاسبية",
+        "storage": "مساحة التخزين"
     },
     "welcome": {
         "title": "مرحبًا",
@@ -1068,7 +1069,8 @@
             "item": "العنصر",
             "ip": "IP",
             "more": "تحميل المزيد"
-        }
+        },
+        "ownStorage": "الملفات محفوظة في {{service}} الخاص بشركتك"
     },
     "meetings": {
         "title": "الاجتماعات",
@@ -3659,6 +3661,68 @@
                 "text": "عروض الأسعار وكشوف المستحقات والمصروفات والمرتبات. اختياري.",
                 "action": "إعدادات الـ ERP"
             }
+        }
+    },
+    "companyStorage": {
+        "title": "مساحة التخزين",
+        "description": "احفظ ملفات شركتك في مساحة تملكها على الإنترنت، بدلًا من مساحة Taskora.",
+        "now": "أين تُحفظ الملفات الجديدة",
+        "platform": "مساحة Taskora",
+        "platformUse": "المستخدم {{used}} من {{limit}}",
+        "count": "الملفات: {{files}} ({{size}})",
+        "inUse": "المستخدمة الآن",
+        "use": "استخدمها للملفات الجديدة",
+        "useConfirm": "ستُحفظ الملفات الجديدة في {{service}}. الملفات الموجودة تبقى في مكانها حتى تنقلها.",
+        "test": "اختبار",
+        "reconnect": "ربط من جديد",
+        "remove": "إزالة",
+        "removeConfirm": "إزالة {{service}} ({{account}})؟ لا توجد فيها ملفات لشركتك.",
+        "hasFiles": "فيها ملفات، لذلك لا يمكن إزالتها. اختر مكانًا آخر للملفات الجديدة وانقل ملفاتها أولًا.",
+        "elsewhere": "ملفات محفوظة في مكان آخر: {{files}}. تُفتح كالمعتاد، ويمكنك نقلها كلها إلى {{service}}.",
+        "move": "نقل الملفات",
+        "moveConfirm": "نقل {{files}} من الملفات إلى {{service}}؟ يُنسخ كل ملف قبل حذفه من مكانه القديم، ويستطيع الجميع متابعة العمل.",
+        "moving": "جارٍ نقل الملفات إلى {{service}}. المتبقي: {{files}}. يمكنك إغلاق هذه الصفحة.",
+        "choose": "ربط مساحة",
+        "chooseHint": "اختر الخدمة التي تستخدمها شركتك، وسينشئ Taskora مجلدًا خاصًا به فيها.",
+        "soon": "قريبًا",
+        "signIn": "تسجيل الدخول إلى {{service}}",
+        "signInHint": "تسجّل الدخول على موقع {{service}} نفسه، ولا يرى Taskora كلمة مرورك.",
+        "connect": "ربط",
+        "cancel": "إلغاء",
+        "testing": "جارٍ التجربة…",
+        "note": "انتبه",
+        "notes": {
+            "count": "الملفات المحفوظة في مساحتك لا تُحسب من مساحة خطتك في Taskora.",
+            "direct": "لا تغيّر أسماء الملفات في مجلد Taskora ولا تنقلها أو تحذفها من خارج المنصة، فالملف المحذوف لن يُفتح هنا مرة أخرى.",
+            "open": "من يستطيع فتح تلك المساحة يستطيع فتح الملفات التي فيها، مهما كانت صلاحياته في Taskora.",
+            "backup": "النسخ الاحتياطي لهذه الملفات مسؤولية خدمة التخزين. وإذا حذفت شركتك من Taskora تبقى الملفات عندك."
+        },
+        "fields": {
+            "bucket": "اسم الـ Bucket",
+            "container": "اسم الـ Container",
+            "region": "المنطقة (Region)",
+            "account": "رقم الحساب (Account ID)",
+            "storageAccount": "اسم الـ Storage account",
+            "key": "Access key ID",
+            "secret": "Secret access key",
+            "accountKey": "مفتاح الحساب (Account key)",
+            "site": "عنوان موقع SharePoint (اختياري)"
+        },
+        "siteHint": "اتركه فارغًا لاستخدام OneDrive الخاص بك. قد يحتاج موقع SharePoint إلى موافقة مسؤول Microsoft 365 في شركتك.",
+        "help": {
+            "s3": "من AWS console أنشئ Bucket خاصًا، ثم أنشئ من IAM مستخدمًا يستطيع القراءة والكتابة والحذف فيه، وأنشئ له Access key.",
+            "google_cloud": "من Google Cloud console أنشئ Bucket خاصًا، وأعطِ Service account دور Storage Object Admin عليه، ثم أنشئ له HMAC key من Cloud Storage > Settings > Interoperability.",
+            "azure": "من Azure portal افتح الـ Storage account وأنشئ Container خاصًا، ثم انسخ مفتاحًا من Security + networking > Access keys.",
+            "r2": "من لوحة Cloudflare افتح R2 وأنشئ Bucket، ثم أنشئ API token له بصلاحية Object Read & Write. رقم الحساب موجود في صفحة R2.",
+            "backblaze": "أنشئ Bucket خاصًا، ثم Application key بصلاحية القراءة والكتابة عليه. المنطقة مكتوبة في Endpoint الخاص بالـ Bucket، مثل us-west-004.",
+            "wasabi": "أنشئ Bucket خاصًا، ثم Access key لمستخدم يستطيع القراءة والكتابة فيه. اكتب المنطقة التي أُنشئ فيها الـ Bucket."
+        },
+        "problems": {
+            "credentials": "لم تعد تقبل المفتاح أو تسجيل الدخول. اربطها من جديد.",
+            "permission": "ترفض السماح لـ Taskora بقراءة الملفات أو كتابتها أو حذفها.",
+            "place": "الـ Bucket أو الـ Container أو الموقع غير موجود.",
+            "region": "الـ Bucket في منطقة أخرى.",
+            "full": "المساحة ممتلئة."
         }
     }
 }

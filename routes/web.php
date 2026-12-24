@@ -1,6 +1,7 @@
 <?php
 
 use App\Domain\Companies\Support\CompanySlug;
+use App\Domain\Files\Enums\StorageProvider;
 use App\Domain\Meetings\Enums\MeetingProvider;
 use App\Http\Controllers\Auth\AppSignInController;
 use App\Http\Controllers\Auth\SocialAuthController;
@@ -14,6 +15,7 @@ use App\Http\Controllers\Companies\AdminPanelController;
 use App\Http\Controllers\Companies\AuditLogController;
 use App\Http\Controllers\Companies\CompanyController;
 use App\Http\Controllers\Companies\CompanySecurityController;
+use App\Http\Controllers\Companies\CompanyStorageController;
 use App\Http\Controllers\Companies\CustomRoleController;
 use App\Http\Controllers\Companies\DashboardController;
 use App\Http\Controllers\Companies\DeletedCompanyController;
@@ -147,6 +149,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->whereIn('provider', MeetingProvider::onlineValues())
         ->middleware('throttle:10,1')
         ->name('integrations.callback');
+
+    // Back from signing in to a drive for the company's files. One address
+    // for every company, entered once in the platform's app.
+    Route::get('integrations/storage/{provider}/callback', [CompanyStorageController::class, 'callback'])
+        ->whereIn('provider', StorageProvider::signInValues())
+        ->middleware('throttle:10,1')
+        ->name('company.storage.callback');
 });
 
 // Where each company's GitHub sends pushes and pull requests (T-505),
@@ -256,6 +265,18 @@ Route::prefix('{company}')
         Route::post('company/export', [CompanyController::class, 'export'])->middleware('throttle:3,60')->name('company.export');
         Route::get('company/exports/{export}', [CompanyController::class, 'download'])
             ->middleware('signed')->name('company.exports.download');
+
+        // Settings → Storage: the company's own online storage.
+        Route::get('storage', [CompanyStorageController::class, 'show'])->name('company.storage.show');
+        Route::post('storage/use', [CompanyStorageController::class, 'use'])->name('company.storage.use');
+        Route::post('storage/move', [CompanyStorageController::class, 'move'])->middleware('throttle:10,1')->name('company.storage.move');
+        Route::post('storage/connect/{provider}', [CompanyStorageController::class, 'store'])->whereIn('provider', StorageProvider::keyValues())
+            ->middleware('throttle:10,1')->name('company.storage.connect');
+        Route::post('storage/sign-in/{provider}', [CompanyStorageController::class, 'signIn'])->whereIn('provider', StorageProvider::signInValues())
+            ->middleware('throttle:10,1')->name('company.storage.sign-in');
+        Route::post('storage/{storageConnection}/test', [CompanyStorageController::class, 'test'])->whereNumber('storageConnection')
+            ->middleware('throttle:10,1')->name('company.storage.test');
+        Route::delete('storage/{storageConnection}', [CompanyStorageController::class, 'destroy'])->whereNumber('storageConnection')->name('company.storage.destroy');
 
         // Settings → Integrations (T-305, T-307): the company's own Teams.
         Route::get('integrations', [IntegrationController::class, 'index'])->name('integrations.index');

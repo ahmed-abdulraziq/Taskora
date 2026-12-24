@@ -81,6 +81,8 @@ type Props = {
     members: ShareCandidate[];
     externalSharing: boolean;
     storage: { used: number; limit: number };
+    /** The company's own storage, when new files go there. */
+    ownStorage: string | null;
     maxFileMb: number;
     canAdmin: boolean;
     isOwner: boolean;
@@ -265,20 +267,30 @@ export default function Files(props: Props) {
                         </Link>
                     )}
                     <div className="mt-2 flex flex-col gap-1 px-2 text-xs text-muted-foreground">
-                        <span>
-                            {t('files.storage', {
-                                used: storage.used,
-                                limit: storage.limit,
-                            })}
-                        </span>
-                        <div className="h-1.5 overflow-hidden rounded-full bg-muted">
-                            <div
-                                className="h-full rounded-full bg-primary"
-                                style={{
-                                    width: `${Math.min(100, (storage.used / Math.max(1, storage.limit)) * 100)}%`,
-                                }}
-                            />
-                        </div>
+                        {props.ownStorage ? (
+                            <span>
+                                {t('files.ownStorage', {
+                                    service: props.ownStorage,
+                                })}
+                            </span>
+                        ) : (
+                            <>
+                                <span>
+                                    {t('files.storage', {
+                                        used: storage.used,
+                                        limit: storage.limit,
+                                    })}
+                                </span>
+                                <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+                                    <div
+                                        className="h-full rounded-full bg-primary"
+                                        style={{
+                                            width: `${Math.min(100, (storage.used / Math.max(1, storage.limit)) * 100)}%`,
+                                        }}
+                                    />
+                                </div>
+                            </>
+                        )}
                     </div>
                 </nav>
 

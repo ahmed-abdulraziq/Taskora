@@ -63,6 +63,12 @@ return [
         'timesheet' => [
             'reopened' => 'Reopened a timesheet',
         ],
+        'storage' => [
+            'connected' => 'Connected the company\'s own storage',
+            'used' => 'Changed where new files are stored',
+            'removed' => 'Removed the company\'s own storage',
+            'files_moved' => 'Moved the company\'s files',
+        ],
         'integration' => [
             'updated' => 'Changed an integration',
             'reset' => 'Removed an integration',
@@ -191,6 +197,12 @@ return [
         ],
         'timesheet' => [
             'reopened' => ':user, week of :week_start: :reason',
+        ],
+        'storage' => [
+            'connected' => ':storage: :account',
+            'used' => ':storage',
+            'removed' => ':storage: :account',
+            'files_moved' => ':storage',
         ],
         'integration' => [
             'updated' => ':service: :fields',
