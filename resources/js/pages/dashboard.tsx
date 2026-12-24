@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Timeline } from '@/components/calendar/timeline';
 import { NewProjectDialog } from '@/components/projects/new-project-dialog';
+import { GettingStarted } from '@/components/dashboard/getting-started';
 import { StatsCards } from '@/components/dashboard/stats-cards';
 import { ProjectList } from '@/components/projects/project-list';
 import { TaskDrawer } from '@/components/projects/task-drawer';
@@ -16,6 +17,7 @@ import { index as calendar } from '@/routes/calendar';
 import { dashboard as companyDashboard } from '@/routes/company';
 import type {
     DashboardStats,
+    GettingStartedData,
     Project,
     Task,
     TaskDrawerData,
@@ -30,6 +32,8 @@ type Props = {
     stats: DashboardStats;
     teams: TeamSummary[];
     canCreate: boolean;
+    /** Until the steps are done or hidden, for Owners and Admins. */
+    gettingStarted: GettingStartedData | null;
     drawer: TaskDrawerData | null;
     timeline: TimelineData;
 };
@@ -44,6 +48,7 @@ export default function Dashboard({
     stats,
     teams,
     canCreate,
+    gettingStarted,
     drawer,
     timeline,
 }: Props) {
@@ -75,6 +80,13 @@ export default function Dashboard({
                     </div>
                     {newButton}
                 </div>
+
+                {gettingStarted && (
+                    <GettingStarted
+                        data={gettingStarted}
+                        onNewProject={() => setCreating(true)}
+                    />
+                )}
 
                 <StatsCards stats={stats} projects={projects} />
 

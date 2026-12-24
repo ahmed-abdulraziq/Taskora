@@ -3422,5 +3422,43 @@
             "statement": "Statements",
             "file": "Files"
         }
+    },
+    "gettingStarted": {
+        "title": "Get started with Taskora",
+        "progress": "{{done}} of {{total}} done. Only Owners and Admins see this.",
+        "hide": "Hide",
+        "done": "(done)",
+        "steps": {
+            "project": {
+                "title": "Create your first project",
+                "text": "A project holds its tasks, files and people.",
+                "action": "New project"
+            },
+            "tasks": {
+                "title": "Add tasks",
+                "text": "Write them one by one, or import them from Excel on the project’s page.",
+                "action": "Open the project"
+            },
+            "people": {
+                "title": "Invite your team",
+                "text": "By email, or everyone at once from an Excel file.",
+                "action": "Invite people"
+            },
+            "client": {
+                "title": "Add your clients",
+                "text": "Link each project to its client, or import your list from Excel.",
+                "action": "Clients"
+            },
+            "logo": {
+                "title": "Add the company’s logo",
+                "text": "Your team sees it, and so do the people you send documents to.",
+                "action": "Company settings"
+            },
+            "erp": {
+                "title": "Turn on the ERP",
+                "text": "Quotes, statements of dues, expenses and payroll. Optional.",
+                "action": "ERP settings"
+            }
+        }
     }
 }

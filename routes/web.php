@@ -197,6 +197,7 @@ Route::prefix('{company}')
             ->middleware('throttle:10,1')->name('company.sign-in-rules.provider');
 
         Route::get('dashboard', [DashboardController::class, 'show'])->name('company.dashboard');
+        Route::post('getting-started/hide', [DashboardController::class, 'hideGettingStarted'])->name('company.getting-started.hide');
         Route::get('search', SearchController::class)->middleware('throttle:120,1')->name('search');
 
         Route::get('members', [MemberController::class, 'index'])->name('members.index');
