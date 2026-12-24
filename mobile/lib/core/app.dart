@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:timezone/data/latest_all.dart' as zones;
@@ -7,6 +10,7 @@ import 'cache.dart';
 import 'format.dart';
 import 'live.dart';
 import 'look.dart';
+import 'pictures.dart';
 import 'push.dart';
 import 'session.dart';
 import 'settings.dart';
@@ -14,16 +18,22 @@ import 'words.dart';
 
 /// Everything the screens share, made once when the app opens.
 class App {
-  App._(this.settings, this.api, this.cache, this.look)
+  App._(this.settings, this.api, this.cache, this.look, this.pictures)
     : session = Session(api, cache, settings, look) {
     live = Live(api, cache, session);
     push = Push(api, session, () => look.words);
+    session.addListener(() {
+      if (session.status == Status.signedOut) {
+        unawaited(pictures.clear());
+      }
+    });
   }
 
   final Settings settings;
   final ApiClient api;
   final QueryCache cache;
   final Look look;
+  final Pictures pictures;
   final Session session;
   late final Live live;
   late final Push push;
@@ -38,9 +48,13 @@ class App {
       client,
       folder: keep ? await getApplicationSupportDirectory() : null,
     );
+    final pictures = Pictures(
+      client,
+      keep ? await getApplicationCacheDirectory() : Directory.systemTemp,
+    );
     final (look, _) = await (Look.open(settings), cache.open()).wait;
 
-    return App._(settings, client, cache, look)..cache.start();
+    return App._(settings, client, cache, look, pictures)..cache.start();
   }
 
   void close() => cache.stop();
