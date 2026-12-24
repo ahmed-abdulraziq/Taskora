@@ -137,7 +137,7 @@ class _ChatScreenState extends State<ChatScreen> with Serving {
 
     try {
       await app.api.post('chat/${widget.chatId}/read', {'message_id': newest});
-      app.cache.refresh(['chat', 'notifications']);
+      app.cache.refresh(['chat']);
       unawaited(app.push.clearChat(widget.chatId));
     } on ApiError {
       _read = null; // With the next message, then.

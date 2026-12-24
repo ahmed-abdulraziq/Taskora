@@ -20,7 +20,7 @@ const server = String.fromEnvironment(
   defaultValue: 'http://10.0.2.2:8123',
 );
 
-/// A message from someone else, straight to the server.
+/// A message and a mention from someone else, straight to the server.
 Future<void> writeAs(String email, {required int to}) async {
   final api = ApiClient()..server = server;
   final answer = await api.post('auth/token', {
@@ -34,6 +34,10 @@ Future<void> writeAs(String email, {required int to}) async {
   final chat = await api.post('chat/direct', {'user_id': to});
   await api.post('chat/${(chat['data'] as Json)['id']}/messages', {
     'body': 'Are you there?',
+  });
+  await api.post('projects/APP/comments', {
+    'body': '@Mona Member please look',
+    'mention_ids': [to],
   });
 }
 
@@ -88,6 +92,7 @@ void main() {
       }, 'the notification of the message');
     }
 
+    await phone.sees(find.byTooltip(RegExp('الإشعارات، .*1')));
     await phone.shoot('02-message');
 
     await phone.press('المهام');

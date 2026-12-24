@@ -31,24 +31,47 @@ class _Phone extends Push {
   }
 }
 
-Json message(String id, String preview, {bool read = false}) => {
+Json notice(String id, {bool read = false}) => {
   'id': id,
-  'type': 'chat.message',
-  'data': {'conversation_id': 3, 'from': 'سارة', 'preview': preview},
+  'type': 'task.assigned',
+  'data': {'by': 'سارة', 'project_key': 'WEB', 'number': 7, 'title': 'الشعار'},
   'read': read,
   'created_at': '2026-12-24T08:00:00Z',
+};
+
+Json chat(
+  int id,
+  String? text, {
+  String type = 'direct',
+  int minute = 0,
+  int unread = 1,
+  bool muted = false,
+}) => {
+  'id': id,
+  'type': type,
+  'name': type == 'room' ? 'general' : 'سارة',
+  'muted': muted,
+  'unread': unread,
+  'last_message': {
+    'from': 'سارة',
+    'mine': false,
+    'text': text,
+    'has_files': text == null,
+    'at': '2026-12-24T08:0$minute:00Z',
+  },
 };
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('what is new in the bell is shown once, not what was there', () async {
+  test('what is new is shown once, and not what was there', () async {
     SharedPreferences.setMockInitialValues({
       'taskora.server': 'https://taskora.example.com',
       'taskora.locale': 'ar',
     });
     FlutterSecureStorage.setMockInitialValues({'taskora.token': 'secret'});
-    var notices = [message('a', 'من بدري')];
+    var notices = [notice('a')];
+    var chats = [chat(3, 'من بدري'), chat(5, 'أهلًا', type: 'room')];
     final app = await App.open(
       keep: false,
       api: ApiClient(
@@ -67,6 +90,7 @@ void main() {
               'next': null,
               'unread': notices.length,
             },
+            'chat' => {'data': chats},
             _ => throw http.ClientException('No signal'),
           };
 
@@ -79,7 +103,7 @@ void main() {
     Alerts(app.cache, app.session, app.look, phone);
 
     Future<void> hear() async {
-      app.cache.refresh(['notifications']);
+      app.cache.refresh(['notifications', 'chat']);
       await Future<void>.delayed(const Duration(milliseconds: 50));
     }
 
@@ -87,17 +111,35 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 50));
     expect(phone.shown, isEmpty);
 
-    notices = [message('c', ''), message('b', 'صباح الخير'), ...notices];
+    chats = [
+      chat(3, 'صباح الخير', minute: 1, unread: 2),
+      // Nobody is told of every word in a room, or in what they muted.
+      chat(5, 'خبر للكل', type: 'room', minute: 1, unread: 2),
+      chat(6, 'مكتوم', muted: true),
+    ];
     await hear();
     await hear();
-    expect(phone.shown, ['سارة: صباح الخير', 'سارة: أرسل ملفات']);
+    expect(phone.shown, ['سارة: صباح الخير']);
     expect(screenFor(phone.last!), '/chat/3');
     expect(phone.last!['company'], 'delta');
 
-    // Read already, on the web or in the open chat.
-    notices = [message('d', 'تمام', read: true), ...notices];
+    chats = [
+      chat(3, null, minute: 2, unread: 3),
+      chat(5, '@منى شوفي ده', type: 'room', minute: 2, unread: 3),
+    ];
     await hear();
-    expect(phone.shown, hasLength(2));
+    expect(phone.shown.skip(1), [
+      'سارة · general: @منى شوفي ده',
+      'سارة: أرسل ملفات',
+    ]);
+
+    // Read already on the web.
+    chats = [chat(3, 'تمام', minute: 3, unread: 0)];
+    notices = [notice('c', read: true), notice('b'), ...notices];
+    await hear();
+    expect(phone.shown, hasLength(4));
+    expect(phone.shown.last, contains('WEB-7'));
+    expect(screenFor(phone.last!), '/task/WEB-7');
 
     await app.session.leave();
   });
