@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { Fragment, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { PictureTiles } from '@/components/chat/pictures';
 import { ItemIcon } from '@/components/files/file-icon';
 import { ColorDot, PersonAvatar } from '@/components/projects/bits';
 import { Button } from '@/components/ui/button';
@@ -34,6 +35,7 @@ import {
     placeMessage,
     splitMentions,
 } from '@/lib/chat';
+import { isPicture } from '@/lib/chat-pictures';
 import { colorOf } from '@/lib/colors';
 import { formatBytes } from '@/lib/files';
 import { cn } from '@/lib/utils';
@@ -53,6 +55,8 @@ type Props = {
     /** Hidden inside a thread, where replies don't take replies. */
     onReply?: (message: ChatMessage) => void;
     onMakeTask: (message: ChatMessage) => void;
+    /** Opens one of the message's pictures over the whole screen. */
+    onPicture: (picture: FileItem) => void;
     /** Carries on the same person's messages: no avatar or name again. */
     grouped?: boolean;
     /** Off in one-to-one chats, where the sides already tell who it is. */
@@ -132,6 +136,7 @@ export function MessageItem({
     canMakeTask,
     onReply,
     onMakeTask,
+    onPicture,
     grouped = false,
     showName = true,
     fullTime = false,
@@ -163,6 +168,8 @@ export function MessageItem({
     const mine = message.mine;
     const name = message.user?.name ?? t('chat.formerMember');
     const solid = mine && !message.deleted;
+    const pictures = message.files.filter(isPicture);
+    const files = message.files.filter((file) => !isPicture(file));
 
     return (
         <div
@@ -251,10 +258,19 @@ export function MessageItem({
                                 (mine ? 'rounded-se-sm' : 'rounded-ss-sm'),
                         )}
                     >
-                        {message.files.length > 0 && (
-                            <ul className="my-1 grid w-72 max-w-full gap-1">
-                                {message.files.map((file) => (
-                                    <MessageFile key={file.id} file={file} />
+                        {pictures.length > 0 && (
+                            <PictureTiles
+                                pictures={pictures}
+                                onOpen={onPicture}
+                            />
+                        )}
+
+                        {files.length > 0 && (
+                            <ul className="my-1 grid w-72 max-w-full grid-cols-1 gap-1">
+                                {files.map((file) => (
+                                    <li key={file.id} className="min-w-0">
+                                        <FileCard file={file} />
+                                    </li>
                                 ))}
                             </ul>
                         )}
@@ -326,7 +342,7 @@ export function MessageItem({
                         </div>
 
                         {message.tasks.length > 0 && (
-                            <div className="my-1 grid w-96 max-w-full gap-1">
+                            <div className="my-1 grid w-96 max-w-full grid-cols-1 gap-1">
                                 {message.tasks.map((task) => (
                                     <TaskCard key={task.ref} task={task} />
                                 ))}
@@ -534,18 +550,18 @@ export function MessageItem({
     );
 }
 
-function MessageFile({ file }: { file: FileItem }) {
+function FileCard({ file }: { file: FileItem }) {
     const { t } = useTranslation();
 
     return (
-        <li className="flex items-center gap-2 rounded-lg border bg-background px-2 py-1.5 text-foreground">
+        <div className="flex min-w-0 items-center gap-2 rounded-lg border bg-background px-2 py-1.5 text-foreground">
             <ItemIcon item={file} />
             <div className="me-auto min-w-0">
                 <p className="truncate text-sm" dir="auto">
                     {file.name}
                 </p>
                 <p className="text-xs text-muted-foreground">
-                    {formatBytes(file.size)}
+                    <bdi>{formatBytes(file.size)}</bdi>
                 </p>
             </div>
             {file.can.download && (
@@ -565,7 +581,7 @@ function MessageFile({ file }: { file: FileItem }) {
                     </a>
                 </Button>
             )}
-        </li>
+        </div>
     );
 }
 

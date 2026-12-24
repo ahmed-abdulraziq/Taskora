@@ -27,6 +27,7 @@ use App\Http\Requests\Files\FileRules;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -202,9 +203,20 @@ class FileController extends Controller
         $inline = $inline && $file->previewable();
         abort_if(! $inline && ! Gate::allows('download', $file), 403);
 
-        $log->record($request->user(), $inline ? FileAction::Viewed : FileAction::Downloaded, $file, ['version' => $version->number]);
+        // Chats show their pictures each time they open: one line an hour in
+        // the file's log is enough for the same person and version.
+        if (! $inline || Cache::add("file-viewed:{$request->user()->id}:{$version->id}", true, now()->addHour())) {
+            $log->record($request->user(), $inline ? FileAction::Viewed : FileAction::Downloaded, $file, ['version' => $version->number]);
+        }
 
-        return redirect()->away($storage->temporaryUrl($version, $file->name, $inline));
+        $response = redirect()->away($storage->temporaryUrl($version, $file->name, $inline));
+
+        if ($inline) {
+            // So the browser can reuse the picture, for less than its link lasts.
+            $response->setPrivate()->setMaxAge(max(0, (int) config('taskora.files.link_minutes') * 60 - 60));
+        }
+
+        return $response;
     }
 
     public function restoreVersion(Request $request, Company $company, File $file, FileVersion $version, RestoreVersion $restore): RedirectResponse
