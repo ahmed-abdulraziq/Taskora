@@ -96,7 +96,8 @@
   "erpStock": "المخزون",
   "erpPurchases": "المشتريات",
   "erpSuppliers": "الموردون",
-  "erpJournal": "القيود المحاسبية"
+  "erpJournal": "القيود المحاسبية",
+  "storage": "مساحة التخزين"
  },
  "auth": {
   "login": {
@@ -744,7 +745,8 @@
    "item": "العنصر",
    "ip": "IP",
    "more": "تحميل المزيد"
-  }
+  },
+  "ownStorage": "الملفات محفوظة في {{service}} الخاص بشركتك"
  },
  "meetings": {
   "title": "الاجتماعات",
