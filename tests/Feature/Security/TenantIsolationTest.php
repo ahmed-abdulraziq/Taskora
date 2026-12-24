@@ -39,6 +39,7 @@ use App\Domain\Erp\Models\WorkPlace;
 use App\Domain\Files\Models\AccessGrant;
 use App\Domain\Files\Models\AccessRequest;
 use App\Domain\Files\Models\Folder;
+use App\Domain\Files\Models\StorageConnection;
 use App\Domain\GitHub\Models\ProjectRepository;
 use App\Domain\Meetings\Models\Meeting;
 use App\Domain\Meetings\Models\MeetingActionItem;
@@ -288,6 +289,7 @@ function isolationFixture(Company $company, User $owner, string $key): array
             'settlement' => $settlement->id,
             'lead' => Lead::query()->create(['name' => 'Lead '.$key, 'stage' => 'new'])->id,
             'supplier' => $supplier->id,
+            'storageConnection' => StorageConnection::query()->create(['provider' => 's3', 'credentials' => ['key' => 'k', 'secret' => 's']])->id,
             'purchase' => $purchase->id,
             'notification' => (string) $notification->getKey(),
         ];

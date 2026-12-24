@@ -63,6 +63,12 @@ return [
         'timesheet' => [
             'reopened' => 'إعادة فتح أسبوع ساعات عمل',
         ],
+        'storage' => [
+            'connected' => 'ربط مساحة تخزين الشركة',
+            'used' => 'تغيير مكان حفظ الملفات الجديدة',
+            'removed' => 'إزالة مساحة تخزين الشركة',
+            'files_moved' => 'نقل ملفات الشركة',
+        ],
         'integration' => [
             'updated' => 'تعديل ربط',
             'reset' => 'إزالة ربط',
@@ -191,6 +197,12 @@ return [
         ],
         'timesheet' => [
             'reopened' => ':user، أسبوع :week_start: :reason',
+        ],
+        'storage' => [
+            'connected' => ':storage: :account',
+            'used' => ':storage',
+            'removed' => ':storage: :account',
+            'files_moved' => ':storage',
         ],
         'integration' => [
             'updated' => ':service: :fields',

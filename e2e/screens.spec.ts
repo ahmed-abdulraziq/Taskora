@@ -23,6 +23,7 @@ const COMPANY_PAGES = [
     'company',
     'company/security',
     'integrations',
+    'storage',
     'audit',
     'files/admin',
 ];

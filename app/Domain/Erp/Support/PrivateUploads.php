@@ -8,12 +8,11 @@ use App\Domain\Files\Support\FileNames;
 use App\Domain\Files\Support\FileStorage;
 use App\Domain\Files\Support\VirusScan;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Pictures and PDFs that belong to an ERP record: receipts and signed
- * contracts. They live on the files disk, count towards the company's
+ * contracts. They live with the company's files, count towards the company's
  * storage and are scanned like any upload, but aren't in the file manager:
  * only people who see the record open them.
  */
@@ -34,16 +33,11 @@ class PrivateUploads
         $company = Company::query()->findOrFail($companyId);
         $this->limits->ensureCanStore($company, (int) $upload->getSize(), $field);
         $this->scan->check($upload, $field);
-        $path = $this->storage->disk()->putFile("companies/{$companyId}/erp/{$folder}", $upload);
-
-        if ($path === false) {
-            throw ValidationException::withMessages([$field => __('validation.uploaded', ['attribute' => $field])]);
-        }
+        $name = mb_substr(FileNames::clean($upload->getClientOriginalName(), $field), -200);
 
         return [
-            'disk' => $this->storage->diskName(),
-            'path' => $path,
-            'name' => mb_substr(FileNames::clean($upload->getClientOriginalName(), $field), -200),
+            ...$this->storage->keep($companyId, $upload, "companies/{$companyId}/erp/{$folder}", $upload->hashName(), $name, $field),
+            'name' => $name,
             'mime' => $upload->getMimeType(),
             'size' => (int) $upload->getSize(),
         ];
@@ -52,17 +46,15 @@ class PrivateUploads
     public function forget(?string $disk, ?string $path): void
     {
         if ($disk && $path) {
-            $this->storage->disk($disk)->delete($path);
+            $this->storage->forget($disk, $path);
         }
     }
 
     public function response(?string $disk, ?string $path, string $name, ?string $mime): StreamedResponse
     {
         abort_if($path === null, 404);
-        $from = $this->storage->disk($disk);
-        abort_unless($from->exists($path), 404);
 
-        return $from->response($path, $name, [
+        return $this->storage->response($disk ?? $this->storage->diskName(), $path, $name, [
             'Content-Type' => $mime ?? 'application/octet-stream',
             'Content-Disposition' => $this->storage->disposition($name, true),
             'X-Content-Type-Options' => 'nosniff',

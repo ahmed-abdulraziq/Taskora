@@ -96,7 +96,8 @@
         "erpStock": "Stock",
         "erpPurchases": "Purchases",
         "erpSuppliers": "Suppliers",
-        "erpJournal": "Journal"
+        "erpJournal": "Journal",
+        "storage": "File storage"
     },
     "welcome": {
         "title": "Welcome",
@@ -1068,7 +1069,8 @@
             "item": "Item",
             "ip": "IP",
             "more": "Load more"
-        }
+        },
+        "ownStorage": "Files are kept in your {{service}}"
     },
     "meetings": {
         "title": "Meetings",
@@ -3659,6 +3661,68 @@
                 "text": "Quotes, statements of dues, expenses and payroll. Optional.",
                 "action": "ERP settings"
             }
+        }
+    },
+    "companyStorage": {
+        "title": "File storage",
+        "description": "Keep your company's files in online storage you already have, instead of using Taskora's space.",
+        "now": "Where new files go",
+        "platform": "Taskora's storage",
+        "platformUse": "{{used}} used of {{limit}}",
+        "count": "Files: {{files}} ({{size}})",
+        "inUse": "In use",
+        "use": "Use for new files",
+        "useConfirm": "New files will go to {{service}}. Files already stored stay where they are until you move them.",
+        "test": "Test",
+        "reconnect": "Connect again",
+        "remove": "Remove",
+        "removeConfirm": "Remove {{service}} ({{account}})? It holds none of your files.",
+        "hasFiles": "Holds files, so it can't be removed. Pick another place for new files and move them first.",
+        "elsewhere": "Files kept somewhere else: {{files}}. They open as usual, and you can bring them all to {{service}}.",
+        "move": "Move them",
+        "moveConfirm": "Move {{files}} files to {{service}}? Each one is copied before it is deleted from its old place, and people can keep working.",
+        "moving": "Moving files to {{service}}. Left: {{files}}. You can close this page.",
+        "choose": "Connect storage",
+        "chooseHint": "Pick the service your company uses. Taskora makes its own folder there.",
+        "soon": "Coming soon",
+        "signIn": "Sign in to {{service}}",
+        "signInHint": "You sign in on {{service}} itself. Taskora never sees your password.",
+        "connect": "Connect",
+        "cancel": "Cancel",
+        "testing": "Trying it out…",
+        "note": "Keep in mind",
+        "notes": {
+            "count": "Files in your own storage don't count towards your Taskora plan's space.",
+            "direct": "Don't rename, move or delete files in the Taskora folder from outside: deleted ones can't be opened here again.",
+            "open": "Whoever can open that storage can open the files in it, whatever their permissions in Taskora.",
+            "backup": "Backups of those files are up to your storage service. If you delete your company from Taskora, they stay with you."
+        },
+        "fields": {
+            "bucket": "Bucket name",
+            "container": "Container name",
+            "region": "Region",
+            "account": "Account ID",
+            "storageAccount": "Storage account name",
+            "key": "Access key ID",
+            "secret": "Secret access key",
+            "accountKey": "Account key",
+            "site": "SharePoint site address (optional)"
+        },
+        "siteHint": "Leave it empty to use your own OneDrive. A SharePoint site may need your Microsoft 365 admin's approval.",
+        "help": {
+            "s3": "In the AWS console make a private bucket, then in IAM a user that may read, write and delete objects in it, and an access key for that user.",
+            "google_cloud": "In the Google Cloud console make a private bucket, give a service account the Storage Object Admin role on it, then make an HMAC key for that account in Cloud Storage > Settings > Interoperability.",
+            "azure": "In the Azure portal open the storage account and make a private container, then copy a key from Security + networking > Access keys.",
+            "r2": "In the Cloudflare dashboard open R2 and make a bucket, then make an API token with Object Read & Write for it. The account ID is on the R2 page.",
+            "backblaze": "Make a private bucket, then an application key with read and write access to it. The region is in the bucket's endpoint, such as us-west-004.",
+            "wasabi": "Make a private bucket, then an access key for a user that may read and write it. Use the region the bucket was made in."
+        },
+        "problems": {
+            "credentials": "It doesn't accept the key or the sign-in any more. Connect it again.",
+            "permission": "It refuses to let Taskora read, write or delete files.",
+            "place": "The bucket, container or site isn't there.",
+            "region": "The bucket is in another region.",
+            "full": "It is full."
         }
     }
 }

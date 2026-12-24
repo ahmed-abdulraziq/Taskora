@@ -18,6 +18,7 @@ use App\Domain\Files\Enums\FileAction;
 use App\Domain\Files\Models\File;
 use App\Domain\Files\Models\FileVersion;
 use App\Domain\Files\Models\Folder;
+use App\Domain\Files\Models\StorageConnection;
 use App\Domain\Files\Queries\FileBrowser;
 use App\Domain\Files\Support\FileLog;
 use App\Domain\Files\Support\FileSettings;
@@ -96,6 +97,8 @@ class FileController extends Controller
             'members' => fn () => $this->shareCandidates($company),
             'externalSharing' => FileSettings::externalSharing($company),
             'storage' => $usage,
+            // The name of the company's own storage, when new files go there.
+            'ownStorage' => StorageConnection::activeFor($company->id)?->provider->label(),
             'maxFileMb' => $limits->limitsFor($company)['max_file_size_mb'],
             'canAdmin' => $this->current->can(CompanyPermission::ManageFiles),
             'isOwner' => $membership->role === CompanyRole::Owner,

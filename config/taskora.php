@@ -188,6 +188,27 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Companies' own storage
+    |--------------------------------------------------------------------------
+    |
+    | A company can keep its files in online storage of its own. These are
+    | the platform's apps with the services people sign in to: until one has
+    | its ID and secret it shows as "coming soon". Storage connected with a
+    | key (S3, Azure, R2...) needs nothing here. See docs/storage.md.
+    |
+    */
+
+    'storage' => [
+        'apps' => [
+            'google_drive' => ['client_id' => env('STORAGE_GOOGLE_CLIENT_ID'), 'client_secret' => env('STORAGE_GOOGLE_CLIENT_SECRET')],
+            'onedrive' => ['client_id' => env('STORAGE_MICROSOFT_CLIENT_ID'), 'client_secret' => env('STORAGE_MICROSOFT_CLIENT_SECRET')],
+            'dropbox' => ['client_id' => env('STORAGE_DROPBOX_CLIENT_ID'), 'client_secret' => env('STORAGE_DROPBOX_CLIENT_SECRET')],
+            'box' => ['client_id' => env('STORAGE_BOX_CLIENT_ID'), 'client_secret' => env('STORAGE_BOX_CLIENT_SECRET')],
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Notifications
     |--------------------------------------------------------------------------
     |
