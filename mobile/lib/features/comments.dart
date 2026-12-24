@@ -47,7 +47,7 @@ extension SendComment<T extends StatefulWidget> on Serving<T> {
     () => context.app.api.upload(path, {
       'body': draft.body,
       'mention_ids': draft.mentionIds,
-    }, draft.photos),
+    }, draft.files),
     touches: [path],
   );
 }
@@ -148,7 +148,12 @@ class _CommentsState extends State<Comments> with Serving {
             comment.body,
             names: [for (final person in comment.mentions) person.name],
           ),
-        if (comment.files.isNotEmpty) Attachments(comment.files),
+        if (comment.files.isNotEmpty)
+          Attachments(
+            comment.files,
+            by: comment.author?.name ?? t('collaboration.comments.deletedUser'),
+            at: comment.createdAt,
+          ),
       ],
     );
   }

@@ -121,7 +121,16 @@ extension type FileItem(Json json) {
   int get id => json['id'] as int;
   String get name => json['name'] as String;
   int get size => json['size'] as int;
+  int? get version => json['version'] as int?;
+  String? get mime => json['mime_type'] as String?;
   Can get can => Can(json['can'] as Json);
+
+  /// One the app shows itself: the server only says so of the kinds that
+  /// are safe to.
+  bool get isPicture =>
+      json['previewable'] == true &&
+      (mime?.startsWith('image/') ?? false) &&
+      can('view');
 }
 
 extension type Comment(Json json) {
