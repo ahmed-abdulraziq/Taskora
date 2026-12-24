@@ -179,6 +179,7 @@ function ClientCard({
 
     return (
         <article
+            id={`client-${client.id}`}
             className={cn(
                 'flex flex-col gap-3 rounded-2xl border bg-card p-4',
                 client.archived && 'opacity-75',

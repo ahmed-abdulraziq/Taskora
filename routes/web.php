@@ -65,6 +65,7 @@ use App\Http\Controllers\Projects\ProjectSettingsController;
 use App\Http\Controllers\Projects\SprintController;
 use App\Http\Controllers\Projects\TaskController;
 use App\Http\Controllers\Reports\ReportController;
+use App\Http\Controllers\Search\SearchController;
 use App\Http\Controllers\Site\PublicPageController;
 use App\Http\Controllers\Time\ApprovalController;
 use App\Http\Controllers\Time\TimeEntryController;
@@ -196,6 +197,7 @@ Route::prefix('{company}')
             ->middleware('throttle:10,1')->name('company.sign-in-rules.provider');
 
         Route::get('dashboard', [DashboardController::class, 'show'])->name('company.dashboard');
+        Route::get('search', SearchController::class)->middleware('throttle:120,1')->name('search');
 
         Route::get('members', [MemberController::class, 'index'])->name('members.index');
         Route::patch('members/{member}', [MemberController::class, 'update'])->name('members.update');

@@ -51,8 +51,7 @@
         "projects": "Projects",
         "noProjects": "No projects yet",
         "search": "Search",
-        "searchPlaceholder": "Search projects, tasks and people…",
-        "searchEmpty": "Search will be ready once projects and tasks exist.",
+        "searchPlaceholder": "Search tasks, projects, clients, people…",
         "workspace": "Company",
         "workspaceSoon": "Coming soon",
         "shortcut": "Ctrl K",
@@ -3405,5 +3404,23 @@
         "line": "Line",
         "summary": "{{good}} ready, {{bad}} with a problem and left out",
         "add": "Add {{n}}"
+    },
+    "search": {
+        "hint": "Type two letters or more. A task’s number, like WEB-12, finds it directly.",
+        "keys": "Arrows to move, Enter to open.",
+        "nothing": "Nothing found. Try another word.",
+        "searching": "Searching…",
+        "failed": "Search isn’t working right now. Try again in a moment.",
+        "kinds": {
+            "page": "Pages",
+            "task": "Tasks",
+            "project": "Projects",
+            "client": "Clients",
+            "person": "People",
+            "meeting": "Meetings",
+            "quote": "Quotes",
+            "statement": "Statements",
+            "file": "Files"
+        }
     }
 }
