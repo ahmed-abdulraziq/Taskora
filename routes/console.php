@@ -7,6 +7,7 @@ use App\Domain\Companies\Actions\DeleteCompany;
 use App\Domain\Companies\Jobs\ExportCompany;
 use App\Domain\Erp\Actions\RemindClients;
 use App\Domain\Erp\Actions\RemindContracts;
+use App\Domain\Erp\Actions\RemindLeads;
 use App\Domain\Files\Actions\FileLifecycle;
 use App\Domain\Files\Support\FileStorage;
 use App\Domain\Identity\Actions\DeleteAccount;
@@ -18,6 +19,7 @@ use App\Domain\Meetings\Jobs\SyncAttendance;
 use App\Domain\Meetings\Models\Meeting;
 use App\Domain\Platform\Models\PlatformAuditLog;
 use App\Domain\Sprints\Actions\SprintSnapshots;
+use App\Domain\Tasks\Actions\RepeatTask;
 use App\Domain\TimeTracking\Actions\NotifyLongRunningTimers;
 use App\Domain\TimeTracking\Actions\RemindTimesheets;
 use App\Models\User;
@@ -55,6 +57,10 @@ Artisan::command('tasks:remind-due', function (RemindDueTasks $remind) {
     $this->info('Sent '.$remind->handle().' due date reminders.');
 })->purpose('Tell the people assigned to an open task that it is due soon');
 
+Artisan::command('tasks:repeat', function (RepeatTask $repeat) {
+    $this->info('Made '.$repeat->due().' repeating tasks.');
+})->purpose('Make the next of each repeating task whose day has come');
+
 Artisan::command('sprints:snapshot', function (SprintSnapshots $snapshots) {
     $this->info('Recorded '.$snapshots->handle().' running sprints.');
 })->purpose('Record what is left of each running sprint today, for its burndown');
@@ -85,6 +91,10 @@ Artisan::command('erp:remind-contracts', function (RemindContracts $remind) {
 Artisan::command('erp:remind-clients', function (RemindClients $remind) {
     $this->info('Reminded '.$remind->handle().' clients of what they are late to pay.');
 })->purpose('Email clients of companies that turned it on about overdue statements');
+
+Artisan::command('erp:remind-leads', function (RemindLeads $remind) {
+    $this->info('Told people about '.$remind->handle().' possible clients to get back to.');
+})->purpose('Email people the possible clients they are to get back to today');
 
 Artisan::command('chat:digest', function (ChatHousekeeping $chat) {
     $this->info('Sent '.$chat->digest().' chat digests.');
@@ -272,6 +282,7 @@ if (config('taskora.health.heartbeats')) {
 Schedule::command('model:prune', ['--model' => [SecurityEvent::class]])->dailyAt('02:30')->withoutOverlapping();
 Schedule::command('chat:digest')->everyFiveMinutes()->withoutOverlapping();
 Schedule::command('notifications:digest')->everyFiveMinutes()->withoutOverlapping();
+Schedule::command('tasks:repeat')->hourly()->withoutOverlapping();
 Schedule::command('tasks:remind-due')->hourly()->withoutOverlapping();
 Schedule::command('sprints:snapshot')->hourly()->withoutOverlapping();
 Schedule::command('chat:prune')->dailyAt('03:30')->withoutOverlapping();
@@ -279,6 +290,7 @@ Schedule::command('meetings:remind')->everyFiveMinutes()->withoutOverlapping();
 Schedule::command('meetings:sync-attendance')->everyFiveMinutes()->withoutOverlapping();
 Schedule::command('meetings:check-connections')->dailyAt('08:00')->withoutOverlapping();
 Schedule::command('erp:remind-contracts')->dailyAt('07:00')->withoutOverlapping();
+Schedule::command('erp:remind-leads')->dailyAt('07:00')->withoutOverlapping();
 Schedule::command('erp:remind-clients')->dailyAt('08:00')->withoutOverlapping();
 Schedule::command('files:prune')->dailyAt('03:00')->withoutOverlapping();
 Schedule::command('time:long-timers')->everyFifteenMinutes()->withoutOverlapping();

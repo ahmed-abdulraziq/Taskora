@@ -1,3 +1,5 @@
+import type { Person } from './projects';
+
 /** Amounts come as strings ("115.00"), so nothing rounds them on the way. */
 export type Amount = string;
 
@@ -741,4 +743,53 @@ export type Paginated<Row> = {
     total: number;
     prev_page_url: string | null;
     next_page_url: string | null;
+};
+
+export type LeadStage =
+    | 'new'
+    | 'contacted'
+    | 'interested'
+    | 'quoted'
+    | 'won'
+    | 'lost';
+
+export type LeadSource =
+    | 'referral'
+    | 'website'
+    | 'social'
+    | 'ad'
+    | 'call'
+    | 'event'
+    | 'other';
+
+export type Lead = {
+    id: number;
+    name: string;
+    contact_name: string | null;
+    email: string | null;
+    phone: string | null;
+    source: LeadSource | null;
+    stage: LeadStage;
+    value: Amount | null;
+    owner: Person | null;
+    next_step: string | null;
+    next_on: string | null;
+    /** To get back to today, or late. */
+    due: boolean;
+    note: string | null;
+    lost_reason: string | null;
+    closed_at: string | null;
+    created_at: string;
+};
+
+export type LeadDetails = Lead & {
+    client: { id: number; name: string } | null;
+    quotes: ErpDocumentRow[];
+    notes: {
+        id: number;
+        stage: LeadStage | null;
+        body: string | null;
+        by: { id: number; name: string } | null;
+        created_at: string;
+    }[];
 };

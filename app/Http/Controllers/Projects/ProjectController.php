@@ -15,6 +15,7 @@ use App\Domain\Projects\Actions\CreateProject;
 use App\Domain\Projects\Actions\DeleteProject;
 use App\Domain\Projects\Actions\UpdateProject;
 use App\Domain\Projects\Models\Project;
+use App\Domain\Projects\Models\ProjectTemplate;
 use App\Domain\Projects\Queries\MilestoneList;
 use App\Domain\Projects\Support\ProjectAccess;
 use App\Domain\Sprints\Queries\SprintPlan;
@@ -49,6 +50,8 @@ class ProjectController extends Controller
             'archivedCount' => $this->access->visibleProjects($request->user())->whereNotNull('archived_at')->count(),
             'teams' => Team::query()->orderBy('name')->get(['id', 'name', 'color']),
             'canCreate' => Gate::allows('create', Project::class),
+            // For the New project window.
+            'templates' => fn () => Gate::allows('create', Project::class) ? ProjectTemplate::query()->orderBy('name')->get()->map(fn (ProjectTemplate $t) => $t->present()) : [],
             'drawer' => fn () => $drawer->forRequest($request),
         ]);
     }

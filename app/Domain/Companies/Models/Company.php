@@ -16,6 +16,7 @@ use App\Domain\Erp\Models\Contract;
 use App\Domain\Erp\Models\CostRate;
 use App\Domain\Erp\Models\ErpDocument;
 use App\Domain\Erp\Models\Expense;
+use App\Domain\Erp\Models\Lead;
 use App\Domain\Erp\Models\LeaveRequest;
 use App\Domain\Erp\Models\LeaveType;
 use App\Domain\Erp\Models\Payroll;
@@ -30,6 +31,7 @@ use App\Domain\Files\Models\File;
 use App\Domain\Files\Models\Folder;
 use App\Domain\Meetings\Models\Meeting;
 use App\Domain\Projects\Models\Project;
+use App\Domain\Projects\Models\ProjectTemplate;
 use App\Domain\Tasks\Models\Task;
 use App\Domain\TimeTracking\Models\TimeEntry;
 use App\Domain\TimeTracking\Models\Timesheet;
@@ -325,6 +327,16 @@ class Company extends Model
     }
 
     /**
+     * Named for the {lead} route parameter (ERP).
+     *
+     * @return HasMany<Lead, $this>
+     */
+    public function leads(): HasMany
+    {
+        return $this->hasMany(Lead::class);
+    }
+
+    /**
      * Named for the {supplier} route parameter (ERP).
      *
      * @return HasMany<Supplier, $this>
@@ -515,5 +527,13 @@ class Company extends Model
             ->where('role', CompanyRole::Owner)
             ->where('status', MemberStatus::Active)
             ->count();
+    }
+
+    /**
+     * @return HasMany<ProjectTemplate, $this>
+     */
+    public function projectTemplates(): HasMany
+    {
+        return $this->hasMany(ProjectTemplate::class);
     }
 }

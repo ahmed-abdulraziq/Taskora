@@ -31,12 +31,15 @@ use App\Domain\Meetings\Providers\FakeMeetingProvider;
 use App\Domain\Meetings\Providers\Google\GoogleMeetProvider;
 use App\Domain\Meetings\Providers\Teams\TeamsProvider;
 use App\Domain\Projects\Models\Project;
+use App\Domain\Projects\Models\ProjectTemplate;
 use App\Domain\Projects\Policies\ProjectPolicy;
+use App\Domain\Projects\Policies\ProjectTemplatePolicy;
 use App\Domain\Reports\Support\DashboardCache;
 use App\Domain\Tasks\Events\TaskChanged;
 use App\Domain\Tasks\Listeners\UpdateProjectProgress;
 use App\Domain\Tasks\Models\Task;
 use App\Domain\Tasks\Policies\TaskPolicy;
+use App\Domain\Tasks\Support\BulkTasks;
 use App\Domain\Tasks\Support\Workload;
 use App\Domain\TimeTracking\Events\TimeEntryChanged;
 use App\Domain\TimeTracking\Models\TimeEntry;
@@ -93,6 +96,7 @@ class AppServiceProvider extends ServiceProvider
         // Live updates are gathered per request or job and sent once.
         $this->app->scoped(LiveUpdates::class);
         $this->app->scoped(ActivityLog::class);
+        $this->app->scoped(BulkTasks::class);
         // Online meeting services, each on the company's own account. The
         // fake keeps what it was asked for while the process runs.
         $this->app->bind('meetings.providers.teams', TeamsProvider::class);
@@ -139,6 +143,7 @@ class AppServiceProvider extends ServiceProvider
     {
         Gate::policy(Company::class, CompanyPolicy::class);
         Gate::policy(Project::class, ProjectPolicy::class);
+        Gate::policy(ProjectTemplate::class, ProjectTemplatePolicy::class);
         Gate::policy(Task::class, TaskPolicy::class);
         Gate::policy(TimeEntry::class, TimeEntryPolicy::class);
         Gate::policy(Timesheet::class, TimesheetPolicy::class);

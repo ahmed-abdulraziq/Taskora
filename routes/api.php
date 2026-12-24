@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\V1\ErpContractController;
 use App\Http\Controllers\Api\V1\ErpController;
 use App\Http\Controllers\Api\V1\ErpDocumentController;
 use App\Http\Controllers\Api\V1\ErpExpenseController;
+use App\Http\Controllers\Api\V1\ErpLeadController;
 use App\Http\Controllers\Api\V1\ErpLeaveController;
 use App\Http\Controllers\Api\V1\ErpPayrollController;
 use App\Http\Controllers\Api\V1\ErpSettlementController;
@@ -24,6 +25,8 @@ use App\Http\Controllers\Api\V1\MemberController;
 use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\ProjectController;
 use App\Http\Controllers\Api\V1\ProjectSetupController;
+use App\Http\Controllers\Api\V1\ProjectTemplateController;
+use App\Http\Controllers\Api\V1\SearchController;
 use App\Http\Controllers\Api\V1\TaskController;
 use App\Http\Controllers\Api\V1\TeamController;
 use App\Http\Controllers\Api\V1\TimeController;
@@ -111,6 +114,10 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
             Route::put('projects/{project}/members/{user}', [ProjectController::class, 'setMember'])->name('projects.members.update');
             Route::delete('projects/{project}/members/{user}', [ProjectController::class, 'removeMember'])->name('projects.members.destroy');
 
+            Route::get('project-templates', [ProjectTemplateController::class, 'index'])->name('project-templates.index');
+            Route::post('projects/{project}/template', [ProjectTemplateController::class, 'store'])->name('projects.template.store');
+            Route::delete('project-templates/{projectTemplate}', [ProjectTemplateController::class, 'destroy'])->whereNumber('projectTemplate')->name('project-templates.destroy');
+
             Route::scopeBindings()->group(function () {
                 Route::get('projects/{project}/statuses', [ProjectSetupController::class, 'statuses'])->name('projects.statuses.index');
                 Route::post('projects/{project}/statuses', [ProjectSetupController::class, 'storeStatus'])->name('projects.statuses.store');
@@ -130,6 +137,8 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
             Route::get('tasks/{task}', [TaskController::class, 'show'])->name('tasks.show');
             Route::patch('tasks/{task}', [TaskController::class, 'update'])->name('tasks.update');
             Route::delete('tasks/{task}', [TaskController::class, 'destroy'])->name('tasks.destroy');
+            Route::put('tasks/{task}/repeat', [TaskController::class, 'repeat'])->name('tasks.repeat.update');
+            Route::delete('tasks/{task}/repeat', [TaskController::class, 'stopRepeating'])->name('tasks.repeat.destroy');
             Route::post('tasks/{task}/move', [TaskController::class, 'move'])->name('tasks.move');
             Route::post('tasks/{task}/complete', [TaskController::class, 'complete'])->name('tasks.complete');
             Route::post('tasks/{task}/dependencies', [TaskController::class, 'addDependency'])->name('tasks.dependencies.store');
@@ -146,6 +155,7 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
             Route::post('notifications/{notification}/read', [NotificationController::class, 'read'])->whereUuid('notification')->name('notifications.read');
 
             Route::get('dashboard', DashboardController::class)->name('dashboard');
+            Route::get('search', SearchController::class)->name('search');
 
             // Meetings (T-310 to T-314).
             Route::get('meetings', [MeetingController::class, 'index'])->name('meetings.index');
@@ -287,6 +297,15 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
 
                 Route::get('profit', [ErpController::class, 'profit'])->name('profit.show');
 
+                Route::get('leads', [ErpLeadController::class, 'index'])->name('leads.index');
+                Route::get('leads/summary', [ErpLeadController::class, 'summary'])->name('leads.summary');
+                Route::post('leads', [ErpLeadController::class, 'store'])->name('leads.store');
+                Route::get('leads/{lead}', [ErpLeadController::class, 'show'])->name('leads.show');
+                Route::patch('leads/{lead}', [ErpLeadController::class, 'update'])->name('leads.update');
+                Route::delete('leads/{lead}', [ErpLeadController::class, 'destroy'])->name('leads.destroy');
+                Route::post('leads/{lead}/stage', [ErpLeadController::class, 'move'])->name('leads.move');
+                Route::post('leads/{lead}/notes', [ErpLeadController::class, 'storeNote'])->name('leads.notes.store');
+                Route::post('leads/{lead}/quote', [ErpLeadController::class, 'quote'])->name('leads.quote');
                 Route::get('documents', [ErpDocumentController::class, 'index'])->name('documents.index');
                 Route::post('documents', [ErpDocumentController::class, 'store'])->name('documents.store');
                 Route::get('unbilled', [ErpDocumentController::class, 'unbilled'])->name('unbilled.show');

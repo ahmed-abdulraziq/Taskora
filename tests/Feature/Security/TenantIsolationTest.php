@@ -25,6 +25,7 @@ use App\Domain\Erp\Models\CostRate;
 use App\Domain\Erp\Models\ErpDocument;
 use App\Domain\Erp\Models\ErpSettings;
 use App\Domain\Erp\Models\Expense;
+use App\Domain\Erp\Models\Lead;
 use App\Domain\Erp\Models\LeaveRequest;
 use App\Domain\Erp\Models\LeaveType;
 use App\Domain\Erp\Models\Payroll;
@@ -40,6 +41,7 @@ use App\Domain\Meetings\Models\Meeting;
 use App\Domain\Meetings\Models\MeetingActionItem;
 use App\Domain\Projects\Models\Label;
 use App\Domain\Projects\Models\Milestone;
+use App\Domain\Projects\Models\ProjectTemplate;
 use App\Domain\Reports\Jobs\ExportReport;
 use App\Domain\Sprints\Models\Sprint;
 use App\Domain\TimeTracking\Models\TimeEntry;
@@ -241,6 +243,8 @@ function isolationFixture(Company $company, User $owner, string $key): array
             'file' => $file->id,
             'version' => (int) $file->versions()->value('id'),
             'type' => Folder::MORPH,
+            'target' => 'tasks',
+            'projectTemplate' => ProjectTemplate::query()->create(['name' => 'Template '.$key, 'content' => [], 'tasks_count' => 0])->id,
             'id' => $folder->id,
             'grant' => $grant->id,
             'accessRequest' => $request->id,
@@ -276,6 +280,7 @@ function isolationFixture(Company $company, User $owner, string $key): array
             'line' => $payslipLine->id,
             'payrollRate' => $payrollRate->id,
             'settlement' => $settlement->id,
+            'lead' => Lead::query()->create(['name' => 'Lead '.$key, 'stage' => 'new'])->id,
             'supplier' => $supplier->id,
             'purchase' => $purchase->id,
             'notification' => (string) $notification->getKey(),
@@ -361,9 +366,9 @@ it('refuses ids from another company in every route', function () {
         $params = array_diff($route->parameterNames(), ['company']);
 
         foreach ($params as $param) {
-            // Users, the folder-or-file switch and the online meeting
-            // service's name aren't owned by a company.
-            if (in_array($param, ['user', 'type', 'provider'], true)) {
+            // Users, the folder-or-file switch, the online meeting service's
+            // name and the kind of import aren't owned by a company.
+            if (in_array($param, ['user', 'type', 'provider', 'target'], true)) {
                 continue;
             }
 

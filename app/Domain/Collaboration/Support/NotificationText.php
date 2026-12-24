@@ -17,7 +17,11 @@ class NotificationText
             ? $data['project_key'].'-'.$data['number']
             : ($data['project_key'] ?? '');
 
-        return (string) __('collaboration.mail.lines.'.$type, [
+        // Many at once, from an imported file.
+        $line = $type === 'task.assigned' && ($data['count'] ?? 1) > 1 ? 'task.assigned_many' : $type;
+
+        return (string) __('collaboration.mail.lines.'.$line, [
+            'count' => $data['count'] ?? '',
             'by' => $data['by'] ?? __('collaboration.someone', [], $locale),
             'ref' => $ref,
             'title' => $data['title'] ?? $data['ref'] ?? '',

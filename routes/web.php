@@ -36,6 +36,7 @@ use App\Http\Controllers\Erp\ErpClientController;
 use App\Http\Controllers\Erp\ErpController;
 use App\Http\Controllers\Erp\ExpenseController;
 use App\Http\Controllers\Erp\JournalController;
+use App\Http\Controllers\Erp\LeadController;
 use App\Http\Controllers\Erp\LeaveController;
 use App\Http\Controllers\Erp\PayrollController;
 use App\Http\Controllers\Erp\ProfitController;
@@ -51,6 +52,7 @@ use App\Http\Controllers\Files\FileBlobController;
 use App\Http\Controllers\Files\FileController;
 use App\Http\Controllers\Files\SharedLinkController;
 use App\Http\Controllers\Files\TaskAttachmentController;
+use App\Http\Controllers\Import\ImportController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\Meetings\MeetingController;
 use App\Http\Controllers\Meetings\MeetingWorkController;
@@ -62,9 +64,11 @@ use App\Http\Controllers\Projects\ProjectChannelController;
 use App\Http\Controllers\Projects\ProjectController;
 use App\Http\Controllers\Projects\ProjectRepositoryController;
 use App\Http\Controllers\Projects\ProjectSettingsController;
+use App\Http\Controllers\Projects\ProjectTemplateController;
 use App\Http\Controllers\Projects\SprintController;
 use App\Http\Controllers\Projects\TaskController;
 use App\Http\Controllers\Reports\ReportController;
+use App\Http\Controllers\Search\SearchController;
 use App\Http\Controllers\Site\PublicPageController;
 use App\Http\Controllers\Time\ApprovalController;
 use App\Http\Controllers\Time\TimeEntryController;
@@ -203,6 +207,8 @@ Route::prefix('{company}')
             ->middleware('throttle:10,1')->name('company.sign-in-rules.provider');
 
         Route::get('dashboard', [DashboardController::class, 'show'])->name('company.dashboard');
+        Route::post('getting-started/hide', [DashboardController::class, 'hideGettingStarted'])->name('company.getting-started.hide');
+        Route::get('search', SearchController::class)->middleware('throttle:120,1')->name('search');
 
         Route::get('members', [MemberController::class, 'index'])->name('members.index');
         Route::patch('members/{member}', [MemberController::class, 'update'])->name('members.update');
@@ -280,6 +286,14 @@ Route::prefix('{company}')
         Route::post('clients/{client}/archive', [ClientController::class, 'archive'])->name('clients.archive');
         Route::delete('clients/{client}', [ClientController::class, 'destroy'])->name('clients.destroy');
 
+        // Clients, catalogue items and a project's tasks from an Excel file
+        // or a CSV: check the file, then add its rows.
+        Route::prefix('imports')->whereIn('target', ['clients', 'items', 'tasks'])->name('imports.')->group(function () {
+            Route::get('template/{target}/{project?}', [ImportController::class, 'template'])->name('template');
+            Route::post('check/{target}/{project?}', [ImportController::class, 'preview'])->middleware('throttle:20,1')->name('preview');
+            Route::post('add/{target}/{project?}', [ImportController::class, 'store'])->middleware('throttle:10,1')->name('store');
+        });
+
         // The ERP section: its settings page is where it's turned on, and
         // the rest is there only while it is.
         Route::get('erp/settings', [ErpController::class, 'settings'])->name('erp.settings');
@@ -309,6 +323,16 @@ Route::prefix('{company}')
 
             Route::get('journal', [JournalController::class, 'index'])->name('journal.index');
             Route::get('journal/export', [JournalController::class, 'export'])->name('journal.export');
+
+            // Possible clients, before there is a quote.
+            Route::get('leads', [LeadController::class, 'index'])->name('leads.index');
+            Route::post('leads', [LeadController::class, 'store'])->name('leads.store');
+            Route::get('leads/{lead}', [LeadController::class, 'show'])->name('leads.show');
+            Route::patch('leads/{lead}', [LeadController::class, 'update'])->name('leads.update');
+            Route::delete('leads/{lead}', [LeadController::class, 'destroy'])->name('leads.destroy');
+            Route::post('leads/{lead}/stage', [LeadController::class, 'move'])->name('leads.move');
+            Route::post('leads/{lead}/notes', [LeadController::class, 'storeNote'])->name('leads.notes.store');
+            Route::post('leads/{lead}/quote', [LeadController::class, 'quote'])->name('leads.quote');
 
             Route::get('quotes', [DocumentController::class, 'quotes'])->name('quotes.index');
             Route::get('statements', [DocumentController::class, 'statements'])->name('statements.index');
@@ -482,6 +506,8 @@ Route::prefix('{company}')
         Route::delete('projects/{project}/labels/{label}', [ProjectSettingsController::class, 'destroyLabel'])->name('projects.labels.destroy');
 
         // Milestones (T-304).
+        Route::post('projects/{project}/template', [ProjectTemplateController::class, 'store'])->name('projects.template.store');
+        Route::delete('project-templates/{projectTemplate}', [ProjectTemplateController::class, 'destroy'])->whereNumber('projectTemplate')->name('project-templates.destroy');
         Route::post('projects/{project}/milestones', [MilestoneController::class, 'store'])->name('projects.milestones.store');
         Route::patch('projects/{project}/milestones/{milestone}', [MilestoneController::class, 'update'])->name('projects.milestones.update');
         Route::delete('projects/{project}/milestones/{milestone}', [MilestoneController::class, 'destroy'])->name('projects.milestones.destroy');
@@ -499,6 +525,8 @@ Route::prefix('{company}')
         Route::post('projects/{project}/tasks/reorder', [TaskController::class, 'reorder'])->name('tasks.reorder');
         Route::patch('tasks/{task}', [TaskController::class, 'update'])->name('tasks.update');
         Route::delete('tasks/{task}', [TaskController::class, 'destroy'])->name('tasks.destroy');
+        Route::put('tasks/{task}/repeat', [TaskController::class, 'repeat'])->name('tasks.repeat.update');
+        Route::delete('tasks/{task}/repeat', [TaskController::class, 'stopRepeating'])->name('tasks.repeat.destroy');
         Route::post('tasks/{task}/move', [TaskController::class, 'move'])->name('tasks.move');
         Route::post('tasks/{task}/complete', [TaskController::class, 'complete'])->name('tasks.complete');
         Route::post('tasks/{task}/dependencies', [TaskController::class, 'addDependency'])->name('tasks.dependencies.store');

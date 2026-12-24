@@ -10,11 +10,12 @@ use App\Domain\Companies\Models\Invitation;
 use App\Domain\Companies\Models\Membership;
 use App\Domain\Companies\Support\CurrentCompany;
 use App\Domain\Companies\Support\UsageLimits;
+use App\Domain\Import\Support\SheetReader;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Bulk invite (T-120): a CSV of email, name, department and role. The
+ * Bulk invite (T-120): an Excel file or a CSV of email, name, department and role. The
  * file is checked first and every row shown, with the reason a row can't
  * be sent; then the good rows are invited, each checked again.
  */
@@ -30,7 +31,7 @@ class ImportInvitations
         'role' => ['role', 'الدور'],
     ];
 
-    public function __construct(private InviteMember $invite, private UsageLimits $limits) {}
+    public function __construct(private InviteMember $invite, private UsageLimits $limits, private SheetReader $sheet) {}
 
     /**
      * The file's rows.
@@ -39,19 +40,12 @@ class ImportInvitations
      */
     public function read(UploadedFile $file): array
     {
-        $handle = fopen($file->getRealPath(), 'r');
-
-        if ($handle === false) {
-            return [];
-        }
-
         $rows = [];
         $columns = ['email' => 0, 'name' => 1, 'department' => 2, 'role' => 3];
         $first = true;
 
-        while (($line = fgetcsv($handle, 4096, $this->delimiter($file), '"', '')) !== false) {
-            $cells = array_map(fn ($cell) => trim((string) preg_replace('/^\xEF\xBB\xBF/', '', (string) $cell)), $line);
-
+        // One more than the most people: the line that names the columns.
+        foreach ($this->sheet->read($file, self::MAX_ROWS + 1) as $cells) {
             if ($first) {
                 $first = false;
 
@@ -62,23 +56,13 @@ class ImportInvitations
                 }
             }
 
-            if (implode('', $cells) === '') {
-                continue;
-            }
-
             $rows[] = [
                 'email' => $cells[$columns['email']] ?? '',
                 'name' => $cells[$columns['name'] ?? -1] ?? '',
                 'department' => $cells[$columns['department'] ?? -1] ?? '',
                 'role' => $cells[$columns['role'] ?? -1] ?? '',
             ];
-
-            if (count($rows) > self::MAX_ROWS) {
-                break;
-            }
         }
-
-        fclose($handle);
 
         return $rows;
     }
@@ -220,15 +204,5 @@ class ImportInvitations
         }
 
         return isset($columns['email']) ? $columns : null;
-    }
-
-    /**
-     * Excel in Arabic or European settings saves with semicolons.
-     */
-    private function delimiter(UploadedFile $file): string
-    {
-        $first = strtok((string) file_get_contents($file->getRealPath(), false, null, 0, 4096), "\n") ?: '';
-
-        return substr_count($first, ';') > substr_count($first, ',') ? ';' : ',';
     }
 }

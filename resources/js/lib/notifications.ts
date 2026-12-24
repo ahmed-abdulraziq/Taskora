@@ -30,6 +30,18 @@ export function notificationText(
 
     switch (item.type) {
         case 'task.assigned':
+            // Many at once, from an imported file.
+            if (Number(data.count ?? 0) > 1) {
+                return {
+                    line: t('collaboration.notifications.lines.assignedMany', {
+                        by,
+                        n: Number(data.count),
+                        ref: ref(data),
+                    }),
+                    detail: str(data.title),
+                };
+            }
+
             return {
                 line: t('collaboration.notifications.lines.assigned', {
                     by,

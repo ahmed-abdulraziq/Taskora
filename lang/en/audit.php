@@ -2,6 +2,11 @@
 
 return [
     'actions' => [
+        'import' => [
+            'clients' => 'Imported clients',
+            'items' => 'Imported catalogue items',
+            'tasks' => 'Imported tasks',
+        ],
         'member' => [
             'role_changed' => 'Changed a role',
             'removed' => 'Removed a member',
@@ -123,6 +128,11 @@ return [
     ],
 
     'details' => [
+        'import' => [
+            'clients' => 'Added: :count',
+            'items' => 'Added: :count',
+            'tasks' => 'Added: :count',
+        ],
         'member' => [
             'role_changed' => ':member: :from to :to',
             'removed' => ':member (:role)',

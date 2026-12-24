@@ -13,6 +13,7 @@ import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import Heading from '@/components/heading';
+import { SheetImportButton } from '@/components/imports/sheet-import';
 import InputError from '@/components/input-error';
 import { ColorDot } from '@/components/projects/bits';
 import { Button } from '@/components/ui/button';
@@ -97,6 +98,7 @@ export default function Clients({ clients, canViewReports }: Props) {
                                 </Link>
                             </Button>
                         )}
+                        <SheetImportButton target="clients" />
                         <Button onClick={() => setEditing('new')}>
                             <Plus />
                             {t('clients.add')}
@@ -177,6 +179,7 @@ function ClientCard({
 
     return (
         <article
+            id={`client-${client.id}`}
             className={cn(
                 'flex flex-col gap-3 rounded-2xl border bg-card p-4',
                 client.archived && 'opacity-75',

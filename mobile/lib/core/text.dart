@@ -106,6 +106,15 @@ List<({String text, bool mention})> splitMentions(
       : '${str('project_key')}-${str('number')}';
 
   return switch (notice.type) {
+    // Many at once, from an imported file.
+    'task.assigned' when (num.tryParse(str('count')) ?? 0) > 1 => (
+      line: t('collaboration.notifications.lines.assignedMany', {
+        'by': by,
+        'n': str('count'),
+        'ref': ref,
+      }),
+      detail: str('title'),
+    ),
     'task.assigned' => (
       line: t('collaboration.notifications.lines.assigned', {
         'by': by,

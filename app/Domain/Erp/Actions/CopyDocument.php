@@ -29,6 +29,7 @@ class CopyDocument
         $client = $from->client()->first();
         $copy = $this->save->create($type, $actor, [
             'source_id' => $from->id,
+            'lead_id' => $type === DocumentType::Quote ? $from->lead_id : null,
             'client_id' => $client && ! $client->isArchived() ? $client->id : null,
             'project_id' => $from->project_id,
             'title' => $from->title,

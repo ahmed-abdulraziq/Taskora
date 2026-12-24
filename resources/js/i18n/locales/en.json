@@ -51,8 +51,7 @@
         "projects": "Projects",
         "noProjects": "No projects yet",
         "search": "Search",
-        "searchPlaceholder": "Search projects, tasks and people…",
-        "searchEmpty": "Search will be ready once projects and tasks exist.",
+        "searchPlaceholder": "Search tasks, projects, clients, people…",
         "workspace": "Company",
         "workspaceSoon": "Coming soon",
         "shortcut": "Ctrl K",
@@ -82,6 +81,7 @@
         "erpLeave": "Leave",
         "erpAttendance": "Attendance",
         "erpAdvances": "Advances",
+        "erpLeads": "Potential clients",
         "erpQuotes": "Quotes",
         "erpStatements": "Statements of dues",
         "erpExpenses": "Expenses",
@@ -431,10 +431,10 @@
             "confirm": "Deactivate"
         },
         "import": {
-            "open": "Invite from a CSV file",
-            "title": "Invite people from a CSV file",
+            "open": "Invite from Excel",
+            "title": "Invite people from an Excel or CSV file",
             "description": "One person per line: email, then name, department and role (Admin, Manager, Member or Guest; Member if empty). The first line can name the columns. Check the rows, then send.",
-            "pick": "Choose a CSV file",
+            "pick": "Choose the file",
             "another": "Choose another file",
             "summary": "{{good}} ready, {{bad}} with a problem",
             "send": "Send {{n}} invitations"
@@ -685,6 +685,19 @@
             "confirmRemove": "Disconnect this project from its Teams channel?",
             "turnOn": "Save and turn on",
             "placeholder": "https://…logic.azure.com/workflows/…"
+        },
+        "templates": {
+            "pick": "Start from a template",
+            "none": "An empty project",
+            "option": "{{name}} ({{n}} tasks)",
+            "pickHelp": "Copies its statuses, labels, milestones and tasks. Dates count from the project’s start date, or from today.",
+            "title": "Templates",
+            "help": "Save this project to start new ones from it. It keeps the statuses, labels, milestones and tasks, without people, comments or files.",
+            "name": "Template name",
+            "save": "Save as a template",
+            "replaces": "There is a template with this name. It will be replaced.",
+            "delete": "Delete the template {{name}}",
+            "confirmDelete": "Delete the template “{{name}}”? Projects started from it stay as they are."
         }
     },
     "colors": {
@@ -730,7 +743,8 @@
             "description": "Description",
             "project": "Project",
             "milestone": "Milestone",
-            "sprint": "Sprint"
+            "sprint": "Sprint",
+            "repeat": "Repeats"
         },
         "assign": "Assign",
         "addLabel": "Add label",
@@ -762,7 +776,21 @@
             "anyLabel": "Any label",
             "anyType": "Any type"
         },
-        "dragOffWhileFiltered": "Clear the filters to drag tasks."
+        "dragOffWhileFiltered": "Clear the filters to drag tasks.",
+        "repeat": {
+            "none": "Doesn’t repeat",
+            "frequencies": {
+                "daily": "Every work day",
+                "weekly": "Every week",
+                "biweekly": "Every two weeks",
+                "monthly": "Every month",
+                "quarterly": "Every 3 months",
+                "yearly": "Every year"
+            },
+            "next": "The next one is made on {{date}}, with the same people and subtasks.",
+            "endsOn": "Ends on (optional)",
+            "badge": "Repeating task"
+        }
     },
     "teams": {
         "title": "Teams",
@@ -1414,7 +1442,8 @@
                 "assigned": "{{by}} assigned you to {{ref}}",
                 "mentioned": "{{by}} mentioned you on {{ref}}",
                 "dueSoon": "{{ref}} is due {{date}}",
-                "meeting": "You’re invited to a meeting"
+                "meeting": "You’re invited to a meeting",
+                "assignedMany": "{{by}} assigned you {{n}} tasks in {{ref}}"
             },
             "settings": {
                 "title": "Notifications",
@@ -2264,6 +2293,68 @@
             "advancesText": "From the request and approval to the last installment.",
             "enable": "Turn on the ERP",
             "note": "You can turn it off at any time and keep its data. It doesn’t issue tax invoices yet."
+        },
+        "leads": {
+            "description": "People who may become clients: who follows each one up, what’s next, and when.",
+            "add": "Add a potential client",
+            "edit": "Edit",
+            "formHelp": "Set a next step and its day, and whoever follows them up gets an email that morning.",
+            "name": "Name",
+            "contact_name": "Contact person",
+            "phone": "Phone",
+            "email": "Email",
+            "source": "How they found you",
+            "value": "Expected value ({{currency}})",
+            "worth": "Expected value",
+            "owner": "Followed up by",
+            "client": "Client",
+            "nextStep": "Next step",
+            "nextStepExample": "Call them about the offer",
+            "nextOn": "On",
+            "note": "What they need",
+            "stage": "Stage",
+            "stages": {
+                "new": "New",
+                "contacted": "Contacted",
+                "interested": "Interested",
+                "quoted": "Quote",
+                "won": "Won",
+                "lost": "Not going ahead"
+            },
+            "sources": {
+                "referral": "Someone recommended you",
+                "website": "Website",
+                "social": "Social media",
+                "ad": "An ad",
+                "call": "They called",
+                "event": "An event",
+                "other": "Other"
+            },
+            "tiles": {
+                "open": "Open now",
+                "openHelp": "{{n}} potential clients",
+                "due": "To follow up today",
+                "dueHelp": "Today’s, and any that are late",
+                "won": "Won this month",
+                "wonHelp": "{{n}} became clients"
+            },
+            "search": "Search by name, phone or email",
+            "everyone": "Everyone’s",
+            "hidden": "{{n}} more aren’t shown. Search or pick a person to find them.",
+            "because": "Why: {{reason}}",
+            "lostTitle": "{{name}} isn’t going ahead",
+            "lostHelp": "The reason stays on their page, and you can open it again any time.",
+            "lostReason": "Why?",
+            "lostSubmit": "Close it",
+            "makeQuote": "Make a quote",
+            "confirmDelete": "Delete {{name}} and everything written about them?",
+            "history": "Follow-up",
+            "newNote": "What was said in the call or meeting?",
+            "addNote": "Add",
+            "movedTo": "Moved to: {{stage}}",
+            "addedOn": "Added on {{date}}",
+            "emptyTitle": "No potential clients yet",
+            "emptyText": "Add whoever asked about your work, follow them up here, and make their quote with one button."
         },
         "setup": {
             "title": "Getting started",
@@ -3394,6 +3485,79 @@
             "latest": "Latest {{n}} of {{of}} entries. The file has them all.",
             "day": "Date",
             "entry": "Entry"
+        }
+    },
+    "imports": {
+        "open": "Import from Excel",
+        "titles": {
+            "clients": "Import clients",
+            "items": "Import services and products",
+            "tasks": "Import tasks"
+        },
+        "description": "Fill in the template, or choose your own .xlsx or CSV file. Its first line should name the columns. You check every row before anything is added.",
+        "template": "Download the template",
+        "pick": "Choose the file",
+        "another": "Choose another file",
+        "ignored": "Columns that won’t be imported: {{names}}",
+        "line": "Line",
+        "summary": "{{good}} ready, {{bad}} with a problem and left out",
+        "add": "Add {{n}}"
+    },
+    "search": {
+        "hint": "Type two letters or more. A task’s number, like WEB-12, finds it directly.",
+        "keys": "Arrows to move, Enter to open.",
+        "nothing": "Nothing found. Try another word.",
+        "searching": "Searching…",
+        "failed": "Search isn’t working right now. Try again in a moment.",
+        "kinds": {
+            "page": "Pages",
+            "task": "Tasks",
+            "project": "Projects",
+            "client": "Clients",
+            "lead": "Potential clients",
+            "person": "People",
+            "meeting": "Meetings",
+            "quote": "Quotes",
+            "statement": "Statements",
+            "file": "Files"
+        }
+    },
+    "gettingStarted": {
+        "title": "Get started with Taskora",
+        "progress": "{{done}} of {{total}} done. Only Owners and Admins see this.",
+        "hide": "Hide",
+        "done": "(done)",
+        "steps": {
+            "project": {
+                "title": "Create your first project",
+                "text": "A project holds its tasks, files and people.",
+                "action": "New project"
+            },
+            "tasks": {
+                "title": "Add tasks",
+                "text": "Write them one by one, or import them from Excel on the project’s page.",
+                "action": "Open the project"
+            },
+            "people": {
+                "title": "Invite your team",
+                "text": "By email, or everyone at once from an Excel file.",
+                "action": "Invite people"
+            },
+            "client": {
+                "title": "Add your clients",
+                "text": "Link each project to its client, or import your list from Excel.",
+                "action": "Clients"
+            },
+            "logo": {
+                "title": "Add the company’s logo",
+                "text": "Your team sees it, and so do the people you send documents to.",
+                "action": "Company settings"
+            },
+            "erp": {
+                "title": "Turn on the ERP",
+                "text": "Quotes, statements of dues, expenses and payroll. Optional.",
+                "action": "ERP settings"
+            }
         }
     }
 }

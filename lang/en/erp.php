@@ -19,6 +19,14 @@ return [
     'expense_rejected' => 'Expense sent back with your note.',
     'expense_reimbursed' => 'Marked as paid back.',
 
+    'leads' => [
+        'saved' => 'Saved.',
+        'deleted' => 'Deleted. A client made from it stays.',
+        'won' => 'Well done. They’re one of your clients now.',
+        'reason_needed' => 'Write why it didn’t work out.',
+        'closed' => 'This one is closed. Move it back to an open stage first.',
+    ],
+
     'people' => [
         'leave_sent' => 'Leave request sent.',
         'leave_recorded' => 'Leave recorded.',
@@ -347,6 +355,12 @@ return [
     ],
 
     'mail' => [
+        'leads' => [
+            'subject' => 'Clients to follow up today at :company',
+            'body' => 'You set today, or a day that has passed, to get back to:',
+            'line' => ':name: :step',
+            'open' => 'Open',
+        ],
         'owes' => [
             'subject' => 'Reminder: :total due to :company',
             'body' => 'These statements from :company are past their due date, :total in all:',

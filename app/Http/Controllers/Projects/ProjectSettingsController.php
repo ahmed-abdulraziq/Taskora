@@ -14,6 +14,7 @@ use App\Domain\Projects\Actions\SaveTaskStatus;
 use App\Domain\Projects\Actions\SetProjectMember;
 use App\Domain\Projects\Models\Label;
 use App\Domain\Projects\Models\Project;
+use App\Domain\Projects\Models\ProjectTemplate;
 use App\Domain\Projects\Models\TaskStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Projects\ProjectRules;
@@ -72,6 +73,10 @@ class ProjectSettingsController extends Controller
                 'last_sent_at' => $project->channel->last_sent_at?->toIso8601String(),
                 'disabled_at' => $project->channel->disabled_at?->toIso8601String(),
             ] : null,
+            // Projects kept to start new ones from, for whoever makes projects.
+            'templates' => Gate::allows('create', Project::class)
+                ? ProjectTemplate::query()->orderBy('name')->get()->map(fn (ProjectTemplate $t) => [...$t->present(), 'can_delete' => Gate::allows('delete', $t)])
+                : null,
             'canDelete' => Gate::allows('delete', $project),
         ]);
     }

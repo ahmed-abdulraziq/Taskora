@@ -19,12 +19,14 @@ import { TaskGitHubLinks } from '@/components/github/task-github-links';
 import { NativeSelect } from '@/components/native-select';
 import {
     BlockedBadge,
+    RepeatMark,
     ColorDot,
     DueDate,
     StatusBadge,
     TypeIcon,
 } from '@/components/projects/bits';
 import { LabelPicker, PeoplePicker } from '@/components/projects/pickers';
+import { TaskRepeatField } from '@/components/projects/task-repeat-field';
 import { EstimateBar } from '@/components/time/estimate-bar';
 import { LogTimeDialog, localToday } from '@/components/time/log-time-dialog';
 import { TimerButton } from '@/components/time/timer-button';
@@ -262,6 +264,7 @@ function DrawerBody({
                         {task.ref}
                     </span>
                     <TypeIcon type={task.type} />
+                    {task.repeat && <RepeatMark />}
                     {task.is_blocked && <BlockedBadge />}
                 </div>
                 <SheetTitle className="sr-only">{task.title}</SheetTitle>
@@ -369,6 +372,11 @@ function DrawerBody({
                             )}
                         </div>
                     </Field>
+                    {task.parent_id === null && (
+                        <Field label={t('tasks.fields.repeat')}>
+                            <TaskRepeatField task={task} disabled={!canEdit} />
+                        </Field>
+                    )}
                     {(project.milestones.length > 0 ||
                         task.milestone_id !== null) && (
                         <Field label={t('tasks.fields.milestone')}>

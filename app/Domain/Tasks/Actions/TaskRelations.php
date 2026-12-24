@@ -10,6 +10,7 @@ use App\Domain\Companies\Models\Membership;
 use App\Domain\Projects\Models\Label;
 use App\Domain\Projects\Models\Project;
 use App\Domain\Tasks\Models\Task;
+use App\Domain\Tasks\Support\BulkTasks;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
@@ -20,7 +21,7 @@ use Illuminate\Validation\ValidationException;
  */
 class TaskRelations
 {
-    public function __construct(private ActivityLog $log) {}
+    public function __construct(private ActivityLog $log, private BulkTasks $bulk) {}
 
     public function statusId(Project $project, int $statusId): int
     {
@@ -110,7 +111,13 @@ class TaskRelations
         $actor = Auth::user();
 
         foreach ($attached as $userId) {
-            if ($userId !== $actor?->id && isset($people[$userId])) {
+            if ($userId === $actor?->id || ! isset($people[$userId])) {
+                continue;
+            }
+
+            if ($this->bulk->running()) {
+                $this->bulk->assigned($userId, $task);
+            } else {
                 $people[$userId]->notify(new TaskAssigned($task, $project->key, $actor?->name));
             }
         }

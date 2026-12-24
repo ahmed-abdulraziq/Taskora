@@ -152,8 +152,8 @@ onboarding (create a company or accept an invitation) when there is none.
   invitations and join requests, departments, security, company roles,
   usage and the latest audit entries, each linking to its page.
 - **Invitations** are emailed, valid for 7 days, and stored as a hash.
-  **Invite from a CSV file** (email, name, department, role; English or
-  Arabic headers, comma or semicolon) shows every row first, with the
+  **Invite from an Excel or CSV file** (email, name, department, role;
+  English or Arabic headers) shows every row first, with the
   reason a row can't be sent (bad email, twice in the file, already a
   member, unknown department or role, over the member limit); sending
   checks the rows again.
@@ -224,6 +224,21 @@ them takes `?task=VTX-12` to open that task in the side drawer.
 - **Teams** group members. Adding a team to a project adds its people.
   The Teams page shows each member's open and overdue tasks.
 - File attachments (T-115) wait for file storage; comments come later.
+
+**Repeating tasks.** A task's drawer sets how often it comes back: every
+work day, week, two weeks, month, quarter or year, until a day if wanted.
+`tasks:repeat` (hourly) makes the next one on its start day, or its due day
+when it has no start, in the company's time zone: a copy of the latest with
+its people, labels and subtasks, not done, and its dates moved on
+(`App\Domain\Tasks\Actions\RepeatTask`). Changing the latest task changes the
+ones after it, and deleting it ends the series. After missed days only the
+latest is made, and an archived project's tasks wait.
+
+**Project templates.** A project's settings page saves it as a template,
+and the New project window starts from one: its look, statuses, labels,
+milestones and tasks with subtasks, none done, dates counted from the new
+project's start day (`ManageProjectTemplate`). People, comments and files
+aren't kept. Up to 50 templates of 300 tasks.
 
 ## Time tracking and approvals
 
@@ -539,6 +554,14 @@ it and keeps its data. The code is in `app/Domain/Erp`.
   role (`erp.people`) are added the first time the ERP is turned on; an
   Owner adds `erp.payroll` to a role by hand. Everyone but Guests has **My
   page**: their own leave, attendance, advances, salary and expenses.
+- **Potential clients** are a board of who may become a client: new,
+  contacted, interested, quote, won, not going ahead. Each has someone who
+  follows them up, a next step and its day (`erp:remind-leads` emails that
+  person in the morning, once per day set), and what was said each time. A
+  quote made from one, or winning it, makes the client or takes the one of
+  the same name; a client accepting the quote wins it. Closing one as not
+  going ahead asks why. Won and lost ones leave the board after 30 days,
+  and a search still finds them. `erp.sales` runs them.
 - **Quotes** are written in Arabic or English, issued, and sent as a link
   the client opens without an account to read, download, accept or
   decline. An accepted one becomes a statement in one click.
@@ -616,6 +639,53 @@ it and keeps its data. The code is in `app/Domain/Erp`.
   and approved expenses, per project and client, with a CSV. A company
   can let project leads see their own project's total.
 - **API.** The same under `/api/v1/erp`, see `/docs/api`.
+
+## Getting started
+
+A new company's dashboard opens with its first steps: a project, tasks,
+people, clients, the logo and the ERP, each with a button to its place.
+Owners and Admins see it. A step ticks itself when the company has the
+thing (`App\Domain\Companies\Queries\GettingStarted`), and the card goes away
+once all are done or someone hides it (`companies.settings`).
+
+## Search
+
+The search box at the top of the sidebar (Ctrl+K) finds tasks by title or
+number (`WEB-12`), projects, clients, potential clients, people, meetings,
+files, quotes and statements, besides the app's pages. Every word typed has to be there, in
+any order; up to five of each kind show, open ones before finished ones.
+
+`App\Domain\Search\Queries\GlobalSearch` asks each part of the app by that
+part's own rules, so nobody finds what they can't open: projects they
+aren't in, others' meetings, locked files, clients without the permission.
+A new kind of result is a method there, a kind in
+`resources/js/lib/search.ts` and its address.
+
+## Importing from Excel
+
+**Import from Excel** on the clients page, the ERP's services and products,
+and a project's page adds many at once from an `.xlsx` or CSV file (up to
+500 rows and 2 MB). `app/Domain/Import` has one class per kind of thing,
+all on `SheetImport`.
+
+- **Template.** Each has one to download, in the person's language, with
+  two example rows. A person's own file works too: any line of the first
+  ten can name the columns, in Arabic or English and by common names
+  ("Customer", "المسؤول"); the words are in `lang/*/imports.php`. Columns
+  that mean nothing are named and left out.
+- **Every row is shown first** with the reason it can't be added; adding
+  checks the rows again and adds the good ones together. A client, item or
+  task whose name is already there is left out, so importing a file twice
+  doesn't double anything.
+- **Clients** bring their registered details when the ERP is on and the
+  person may change them. **Items** can start their stock: a quantity and
+  what one cost. **Tasks** name people by email or full name; statuses and
+  labels must be the project's already. Each person gets one notification
+  for all the tasks they were given, and the Teams channel gets none.
+- Dates are day/month/year or year-month-day, and Arabic digits work.
+- Files are read by `SheetReader`, a small reader with limits on every
+  part (no spreadsheet package; `.xls` isn't read). Importing is on the
+  web only; the API adds things one by one.
 
 ## Calendar, timeline and milestones
 
@@ -983,7 +1053,12 @@ Time tracking (all need a token and `X-Company`):
 | GET             | `/api/v1/approvals`                             | Weeks waiting for you, and recently reviewed   |
 | POST            | `/api/v1/timesheets/{id}/approve`, `.../reject` | Approve / send back with a `note`              |
 | POST            | `/api/v1/timesheets/{id}/reopen`                | Reopen a reviewed week (Owners and Admins)     |
+| PUT/DELETE      | `/api/v1/tasks/{ref}/repeat`                    | Make a task come back (`frequency`, `ends_on`) |
+| GET             | `/api/v1/project-templates`                     | Templates: `template_id` when making a project |
+| POST            | `/api/v1/projects/{key}/template`               | Save a project as a template (`name`)          |
+| DELETE          | `/api/v1/project-templates/{id}`                | Delete a template                              |
 | GET             | `/api/v1/dashboard`                             | The dashboard numbers (`project_id`, `months`) |
+| GET             | `/api/v1/search?q=`                             | Up to five of each kind the person can open    |
 
 Files (all need a token and `X-Company`; `{type}` is `folder` or `file`):
 
