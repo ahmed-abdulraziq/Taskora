@@ -25,6 +25,11 @@ class UpdateCompany
     {
         $fields = Arr::only($data, ['name', 'domain', 'industry', 'size', 'country', 'timezone', 'locale', 'work_week', 'week_starts_on']);
 
+        // Forms send the days as text.
+        if (isset($fields['work_week'])) {
+            $fields['work_week'] = array_map(intval(...), array_values($fields['work_week']));
+        }
+
         if (array_key_exists('domain', $fields)) {
             $fields['domain'] = is_string($fields['domain']) && $fields['domain'] !== '' ? Str::lower($fields['domain']) : null;
 
