@@ -252,6 +252,17 @@ extension type Message(Json json) {
   List<MentionedTask> get tasks => _list(json['tasks'], MentionedTask.new);
 }
 
+/// How far one of the others got in a chat.
+extension type Receipt(Json json) {
+  int get userId => json['user_id'] as int;
+  int get deliveredId => json['delivered_id'] as int;
+  int get readId => json['read_id'] as int;
+
+  /// Null for someone who hasn't opened chat yet.
+  DateTime? get joinedAt =>
+      json['joined_at'] == null ? null : _time(json['joined_at']);
+}
+
 extension type Reaction(Json json) {
   String get emoji => json['emoji'] as String;
   int get count => json['count'] as int;

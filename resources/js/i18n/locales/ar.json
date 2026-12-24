@@ -1336,7 +1336,14 @@
         "thread": "السلسلة",
         "previousPicture": "الصورة السابقة",
         "nextPicture": "الصورة التالية",
-        "openUnread": "المحادثات، {{count}} غير مقروءة"
+        "openUnread": "المحادثات، {{count}} غير مقروءة",
+        "receipts": {
+            "sent": "أُرسلت",
+            "delivered": "تم التسليم",
+            "seen": "تمت المشاهدة",
+            "seenBy": "شاهدها {{seen}} من {{total}}",
+            "deliveredTo": "وصلت إلى {{delivered}} من {{total}}"
+        }
     },
     "audit": {
         "title": "سجل المراجعة",

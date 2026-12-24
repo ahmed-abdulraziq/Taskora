@@ -12,6 +12,7 @@ use App\Domain\Chat\Support\ChatAccess;
 use App\Domain\Companies\Enums\CompanyRole;
 use App\Domain\Companies\Enums\MemberStatus;
 use App\Domain\Companies\Models\Company;
+use App\Domain\Companies\Models\Membership;
 use App\Domain\Companies\Support\CurrentCompany;
 use App\Domain\Files\Models\File;
 use App\Domain\Files\Queries\FileBrowser;
@@ -176,6 +177,38 @@ class ChatPresenter
             'messages' => $this->present($rows->take(self::PAGE)->reverse()->values(), $viewer),
             'has_more' => $hasMore,
         ];
+    }
+
+    /**
+     * How far each of the others got in a chat, for the sent, delivered
+     * and seen marks on the viewer's own messages. Someone who joined
+     * later starts with everything marked as read (ChatRooms::join), so
+     * joined_at tells which messages their marks count for. It is null for
+     * people of a project or department who haven't opened chat yet.
+     *
+     * @return array<int, array{user_id: int, delivered_id: int, read_id: int, joined_at: string|null}>
+     */
+    public function receipts(Conversation $conversation, User $viewer): array
+    {
+        $people = Membership::query()
+            ->where('company_id', $conversation->company_id)
+            ->where('status', MemberStatus::Active)
+            ->where('user_id', '!=', $viewer->id)
+            ->whereIn('user_id', $this->access->audience($conversation))
+            ->orderBy('user_id')
+            ->pluck('user_id');
+        $members = $conversation->members()->get()->keyBy('user_id');
+
+        return $people->map(function ($id) use ($members) {
+            $member = $members->get((int) $id);
+
+            return [
+                'user_id' => (int) $id,
+                'delivered_id' => $member?->deliveredId() ?? 0,
+                'read_id' => (int) $member?->last_read_message_id,
+                'joined_at' => $member?->created_at?->toIso8601String(),
+            ];
+        })->values()->all();
     }
 
     /**

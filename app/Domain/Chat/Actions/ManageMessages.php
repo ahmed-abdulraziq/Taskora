@@ -146,11 +146,15 @@ class ManageMessages
             throw new AuthorizationException;
         }
 
-        $latest = (int) ($messageId ?? $conversation->messages()->withTrashed()->max('id'));
+        // Never past the last message, or the ones to come would count as read.
+        $latest = (int) $conversation->messages()->withTrashed()
+            ->when($messageId, fn ($q) => $q->where('id', '<=', $messageId))
+            ->max('id');
         $member = $this->rooms->join($conversation, $actor->id);
 
         if ($latest > (int) $member->last_read_message_id) {
             $member->update(['last_read_message_id' => $latest]);
+            $this->broadcast->receipts($member);
         }
 
         DB::table('notifications')

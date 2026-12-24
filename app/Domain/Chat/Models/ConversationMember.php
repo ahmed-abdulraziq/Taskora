@@ -18,6 +18,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $user_id
  * @property ChatRole $role
  * @property int|null $last_read_message_id
+ * @property int|null $last_delivered_message_id
  * @property CarbonImmutable|null $muted_at
  * @property CarbonImmutable|null $created_at
  * @property-read Conversation $conversation
@@ -27,7 +28,7 @@ class ConversationMember extends Model
 {
     use BelongsToCompany;
 
-    protected $fillable = ['company_id', 'conversation_id', 'user_id', 'role', 'last_read_message_id', 'muted_at'];
+    protected $fillable = ['company_id', 'conversation_id', 'user_id', 'role', 'last_read_message_id', 'last_delivered_message_id', 'muted_at'];
 
     protected function casts(): array
     {
@@ -37,8 +38,17 @@ class ConversationMember extends Model
             'user_id' => 'integer',
             'role' => ChatRole::class,
             'last_read_message_id' => 'integer',
+            'last_delivered_message_id' => 'integer',
             'muted_at' => 'datetime',
         ];
+    }
+
+    /**
+     * The last message that reached them: what they read did too.
+     */
+    public function deliveredId(): int
+    {
+        return max((int) $this->last_delivered_message_id, (int) $this->last_read_message_id);
     }
 
     /**

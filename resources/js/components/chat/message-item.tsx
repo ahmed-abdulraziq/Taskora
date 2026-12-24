@@ -15,6 +15,7 @@ import {
 import { Fragment, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PictureTiles } from '@/components/chat/pictures';
+import { ReachMark, ReachPeople } from '@/components/chat/reach';
 import { ItemIcon } from '@/components/files/file-icon';
 import { ColorDot, PersonAvatar } from '@/components/projects/bits';
 import { Button } from '@/components/ui/button';
@@ -36,13 +37,20 @@ import {
     splitMentions,
 } from '@/lib/chat';
 import { isPicture } from '@/lib/chat-pictures';
+import { reachOf } from '@/lib/chat-receipts';
 import { colorOf } from '@/lib/colors';
 import { formatBytes } from '@/lib/files';
 import { cn } from '@/lib/utils';
 import { destroy, pin, react, update } from '@/routes/chat/messages';
 import { download } from '@/routes/files/items';
 import { index as myTasks } from '@/routes/my-tasks';
-import type { ChatMessage, ChatTaskCard, FileItem, Person } from '@/types';
+import type {
+    ChatMessage,
+    ChatReceipt,
+    ChatTaskCard,
+    FileItem,
+    Person,
+} from '@/types';
 
 type Props = {
     message: ChatMessage;
@@ -57,6 +65,8 @@ type Props = {
     onMakeTask: (message: ChatMessage) => void;
     /** Opens one of the message's pictures over the whole screen. */
     onPicture: (picture: FileItem) => void;
+    /** How far the others got, where messages show who saw them. */
+    receipts?: ChatReceipt[];
     /** Carries on the same person's messages: no avatar or name again. */
     grouped?: boolean;
     /** Off in one-to-one chats, where the sides already tell who it is. */
@@ -137,6 +147,7 @@ export function MessageItem({
     onReply,
     onMakeTask,
     onPicture,
+    receipts,
     grouped = false,
     showName = true,
     fullTime = false,
@@ -170,6 +181,7 @@ export function MessageItem({
     const solid = mine && !message.deleted;
     const pictures = message.files.filter(isPicture);
     const files = message.files.filter((file) => !isPicture(file));
+    const reach = solid && receipts ? reachOf(message, receipts) : null;
 
     return (
         <div
@@ -338,6 +350,7 @@ export function MessageItem({
                                               locale,
                                           )}
                                 </time>
+                                {reach && <ReachMark reach={reach} />}
                             </span>
                         </div>
 
@@ -428,6 +441,12 @@ export function MessageItem({
                                         </Button>
                                     </DropdownMenuTrigger>
                                     <DropdownMenuContent align="end">
+                                        {reach && showName && (
+                                            <ReachPeople
+                                                reach={reach}
+                                                people={people}
+                                            />
+                                        )}
                                         {canEdit && message.body !== null && (
                                             <DropdownMenuItem
                                                 onSelect={() => {

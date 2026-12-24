@@ -4,6 +4,7 @@ use App\Domain\Chat\Actions\ChatHousekeeping;
 use App\Domain\Chat\Enums\ConversationType;
 use App\Domain\Chat\Enums\RoomSource;
 use App\Domain\Chat\Events\ChatUpdated;
+use App\Domain\Chat\Events\ReceiptsChanged;
 use App\Domain\Chat\Models\Conversation;
 use App\Domain\Chat\Models\ConversationMember;
 use App\Domain\Chat\Models\Message;
@@ -16,6 +17,7 @@ use App\Domain\Companies\Models\Company;
 use App\Domain\Files\Enums\FileAction;
 use App\Domain\Files\Models\FileActivity;
 use App\Domain\Tasks\Models\Task;
+use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Event;
@@ -467,4 +469,77 @@ it('offers chat over the API', function () {
 
     Sanctum::actingAs($this->colleague);
     $this->getJson(route('api.v1.chat.show', ['conversation' => $id]), $headers)->assertNotFound();
+});
+
+it('marks messages delivered when the other person is on any page, and seen when they open the chat', function () {
+    $chat = chatDirect($this->owner, $this->member, $this->company);
+    $message = chatSay($this->owner, $chat, 'Are you there?');
+    $receipt = function () use ($chat) {
+        return $this->actingAs($this->owner)
+            ->get(route('chat.index', $this->company).'?c='.$chat->id)
+            ->viewData('page')['props']['active']['receipts'];
+    };
+
+    expect($receipt())->toHaveCount(1)
+        ->and($receipt()[0])->toMatchArray(['user_id' => $this->member->id, 'delivered_id' => 0, 'read_id' => 0]);
+
+    Event::fake([ReceiptsChanged::class]);
+    $this->actingAs($this->member)->get(route('company.dashboard', $this->company))->assertOk();
+    $this->actingAs($this->member)->get(route('company.dashboard', $this->company))->assertOk();
+
+    expect($receipt()[0])->toMatchArray(['delivered_id' => $message->id, 'read_id' => 0]);
+    Event::assertDispatchedTimes(ReceiptsChanged::class, 1);
+
+    // The chat is open in a tab they aren't looking at.
+    $open = route('chat.index', $this->company).'?c='.$chat->id;
+    $this->actingAs($this->member)->get($open, ['X-Chat-Unseen' => '1'])->assertOk();
+    expect($receipt()[0]['read_id'])->toBe(0);
+
+    // The bell reloads the page for its own count only.
+    $this->flushHeaders()->actingAs($this->member)->get($open, [
+        'X-Inertia' => 'true',
+        'X-Inertia-Version' => (string) app(HandleInertiaRequests::class)->version(request()),
+        'X-Inertia-Partial-Component' => 'chat/index',
+        'X-Inertia-Partial-Data' => 'notificationsUnread',
+    ])->assertOk();
+    expect($receipt()[0]['read_id'])->toBe(0);
+
+    $this->flushHeaders()->actingAs($this->member)->get($open)->assertOk();
+    expect($receipt()[0])->toMatchArray(['delivered_id' => $message->id, 'read_id' => $message->id]);
+    Event::assertDispatched(ReceiptsChanged::class, fn ($e) => $e->userId === $this->member->id && $e->readId === $message->id);
+});
+
+it('gives the phone app the same marks, and never reads ahead', function () {
+    $chat = chatDirect($this->owner, $this->member, $this->company);
+    $message = chatSay($this->owner, $chat, 'Lunch?');
+    $headers = companyHeaders($this->company);
+    $receipt = function () use ($chat, $headers) {
+        Sanctum::actingAs($this->owner);
+
+        return $this->getJson(route('api.v1.chat.messages.index', ['conversation' => $chat->id]), $headers)->assertOk()->json('receipts.0');
+    };
+
+    Sanctum::actingAs($this->member);
+    $this->getJson(route('api.v1.chat.index'), $headers)->assertOk();
+    expect($receipt())->toMatchArray(['delivered_id' => $message->id, 'read_id' => 0]);
+
+    Sanctum::actingAs($this->member);
+    $this->postJson(route('api.v1.chat.read', ['conversation' => $chat->id]), ['message_id' => $message->id + 1000], $headers)->assertNoContent();
+    expect($receipt()['read_id'])->toBe($message->id);
+});
+
+it('counts people of a project who have not opened chat, and not those who left the company', function () {
+    $this->actingAs($this->member)->get(route('chat.index', $this->company))->assertOk();
+    $room = Conversation::query()->withoutGlobalScopes()->where('source_id', $this->project->id)->sole();
+    chatSay($this->member, $room, 'Morning team');
+
+    $receipts = fn () => collect($this->actingAs($this->member)
+        ->get(route('chat.index', $this->company).'?c='.$room->id)
+        ->viewData('page')['props']['active']['receipts'])->keyBy('user_id');
+
+    expect($receipts()->keys()->all())->toEqualCanonicalizing([$this->owner->id, $this->guest->id])
+        ->and($receipts()[$this->guest->id]['joined_at'])->toBeNull();
+
+    $this->company->memberships()->where('user_id', $this->guest->id)->update(['status' => 'deactivated']);
+    expect($receipts()->has($this->guest->id))->toBeFalse();
 });

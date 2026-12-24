@@ -770,7 +770,11 @@ class DemoCompany
 
         // People have read most of it; the last few messages stay unread.
         $readUpTo = (int) DB::table('messages')->where('company_id', $this->company->id)->orderByDesc('id')->skip(5)->value('id');
-        DB::table('conversation_members')->where('company_id', $this->company->id)->update(['last_read_message_id' => $readUpTo]);
+        DB::table('conversation_members')->where('company_id', $this->company->id)->update([
+            'last_read_message_id' => $readUpTo,
+            // In the chat since before its first message, so theirs count as seen.
+            'created_at' => now()->subMinutes($minutes[0] + 1),
+        ]);
     }
 
     /**

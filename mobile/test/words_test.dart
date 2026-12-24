@@ -5,7 +5,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:taskora/core/words.dart';
 
 /// What reads like a key but isn't one: kinds of events, and files.
-const others = {'chat.updated', 'chat.message', 'github.activity'};
+const others = {
+  'chat.updated',
+  'chat.receipts',
+  'chat.message',
+  'github.activity',
+};
 
 Map<String, dynamic> read(String path) =>
     jsonDecode(File(path).readAsStringSync()) as Map<String, dynamic>;

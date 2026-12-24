@@ -1012,7 +1012,14 @@
   "thread": "Thread",
   "previousPicture": "Previous picture",
   "nextPicture": "Next picture",
-  "openUnread": "Chat, {{count}} unread"
+  "openUnread": "Chat, {{count}} unread",
+  "receipts": {
+   "sent": "Sent",
+   "delivered": "Delivered",
+   "seen": "Seen",
+   "seenBy": "Seen by {{seen}} of {{total}}",
+   "deliveredTo": "Delivered to {{delivered}} of {{total}}"
+  }
  },
  "collaboration": {
   "comments": {

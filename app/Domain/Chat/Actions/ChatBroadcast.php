@@ -3,7 +3,9 @@
 namespace App\Domain\Chat\Actions;
 
 use App\Domain\Chat\Events\ChatUpdated;
+use App\Domain\Chat\Events\ReceiptsChanged;
 use App\Domain\Chat\Models\Conversation;
+use App\Domain\Chat\Models\ConversationMember;
 use App\Domain\Chat\Models\Message;
 use App\Domain\Chat\Support\ChatAccess;
 
@@ -24,5 +26,22 @@ class ChatBroadcast
             $message?->parent_id,
             $this->access->audience($conversation),
         ));
+    }
+
+    /**
+     * How far someone got in a chat. It goes out while they load a page,
+     * which has to open even when live updates are down.
+     */
+    public function receipts(ConversationMember $member): void
+    {
+        rescue(function () use ($member) {
+            ReceiptsChanged::dispatch(
+                $member->company_id,
+                $member->conversation_id,
+                $member->user_id,
+                $member->deliveredId(),
+                (int) $member->last_read_message_id,
+            );
+        });
     }
 }

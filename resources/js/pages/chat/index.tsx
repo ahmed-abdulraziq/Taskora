@@ -53,6 +53,8 @@ import { Input } from '@/components/ui/input';
 import { useLocale } from '@/hooks/use-locale';
 import { formatMessageTime } from '@/lib/chat';
 import { picturesOf } from '@/lib/chat-pictures';
+import { moveReceipts } from '@/lib/chat-receipts';
+import type { ReceiptMove } from '@/lib/chat-receipts';
 import { liveUpdates } from '@/lib/echo';
 import { cn } from '@/lib/utils';
 import { dashboard as companyDashboard } from '@/routes/company';
@@ -63,6 +65,7 @@ import type {
     BrowseRoom,
     ChatMessage,
     ChatProjectOption,
+    ChatReceipt,
     ChatSearchResult,
     ChatSettings,
     ConversationListItem,
@@ -92,6 +95,8 @@ const POLL_MS = 20_000;
 const TYPING_MS = 4_000;
 const TYPING_EVENT = 'typing';
 const UPDATE_EVENT = '.chat.updated';
+const RECEIPTS_EVENT = '.chat.receipts';
+const UNSEEN = { 'X-Chat-Unseen': '1' };
 const MAX_BADGE = 99;
 const FEED_CLASS =
     '@container min-h-0 flex-1 overflow-x-hidden overflow-y-auto bg-muted/40 px-4 py-6 [scrollbar-width:thin] dark:bg-transparent';
@@ -117,18 +122,37 @@ function useLiveChat(companyId: number, userId: number, chatId: number | null) {
     const [typing, setTyping] = useState<
         Record<number, { name: string; at: number }>
     >({});
+    const [moved, setMoved] = useState<ReceiptMove[]>([]);
     const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const missed = useRef(false);
 
     const reload = useCallback(() => {
         if (timer.current) {
             clearTimeout(timer.current);
         }
 
-        timer.current = setTimeout(
-            () => router.reload({ only: RELOAD_PROPS }),
-            250,
-        );
+        timer.current = setTimeout(() => {
+            // In a background tab the messages come in, but aren't seen
+            // until the person is back.
+            const unseen = document.visibilityState !== 'visible';
+            missed.current = unseen;
+            router.reload({
+                only: RELOAD_PROPS,
+                headers: unseen ? UNSEEN : {},
+            });
+        }, 250);
     }, []);
+
+    useEffect(() => {
+        const back = () => {
+            if (missed.current && document.visibilityState === 'visible') {
+                reload();
+            }
+        };
+        document.addEventListener('visibilitychange', back);
+
+        return () => document.removeEventListener('visibilitychange', back);
+    }, [reload]);
 
     useEffect(() => {
         const echo = liveUpdates();
@@ -166,12 +190,19 @@ function useLiveChat(companyId: number, userId: number, chatId: number | null) {
     useEffect(() => {
         const echo = liveUpdates();
         setTyping({});
+        setMoved([]);
 
         if (!echo || chatId === null) {
             return;
         }
 
         const name = `company.${companyId}.chat.${chatId}`;
+        echo.private(name).listen(RECEIPTS_EVENT, (move: ReceiptMove) =>
+            setMoved((list) => [
+                ...list.filter((m) => m.user_id !== move.user_id),
+                move,
+            ]),
+        );
         echo.private(name).listenForWhisper(
             TYPING_EVENT,
             (e: { id: number; name: string }) =>
@@ -227,6 +258,7 @@ function useLiveChat(companyId: number, userId: number, chatId: number | null) {
         online,
         typing: Object.values(typing).map((v) => v.name),
         sendTyping,
+        moved,
     };
 }
 
@@ -290,6 +322,7 @@ export default function ChatPage(props: Props) {
                             me={me}
                             online={live.online}
                             typing={live.typing}
+                            receipts={moveReceipts(active.receipts, live.moved)}
                             onTyping={() => live.sendTyping(me)}
                             emojis={props.emojis}
                             canMakeTask={props.projects.length > 0}
@@ -711,6 +744,7 @@ function OpenChat({
     me,
     online,
     typing,
+    receipts,
     onTyping,
     emojis,
     canMakeTask,
@@ -721,6 +755,7 @@ function OpenChat({
     me: Person;
     online: number[];
     typing: string[];
+    receipts: ChatReceipt[];
     onTyping: () => void;
     emojis: string[];
     canMakeTask: boolean;
@@ -927,6 +962,7 @@ function OpenChat({
                     onReply={openThread}
                     onMakeTask={onMakeTask}
                     onPicture={(file) => setPicture(file.id)}
+                    receipts={receipts}
                     showName={chat.type !== 'direct'}
                 />
             </div>
