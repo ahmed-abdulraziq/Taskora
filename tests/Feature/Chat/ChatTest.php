@@ -204,6 +204,25 @@ it('keeps chat files in a restricted folder only the chat can open', function ()
         ->and(levelOf($this->colleague, $file))->toBeNull();
 });
 
+it('lets everyone who can write in a room send files there', function () {
+    $room = chatRoom($this->owner, $this->company, 'General', 'public', [$this->member->id]);
+    $send = fn (User $by, string $content) => $this->actingAs($by)->post(route('chat.messages.store', [$this->company, $room]), [
+        'files' => [UploadedFile::fake()->createWithContent('image.jpg', $content)],
+    ])->assertSessionHasNoErrors()->assertRedirect();
+
+    // An ordinary member only views Company files, where the room keeps its own.
+    $send($this->member, 'first');
+    $send($this->owner, 'second one');
+    $send($this->member, 'the third one');
+
+    $files = Message::query()->withoutGlobalScopes()->where('conversation_id', $room->id)->orderBy('id')->get()
+        ->map(fn (Message $m) => $m->files()->withoutGlobalScopes()->first());
+
+    // Each message keeps its own picture, though all came with one name.
+    expect($files->pluck('name')->filter()->values()->all())->toBe(['image.jpg', 'image (2).jpg', 'image (3).jpg'])
+        ->and($files->pluck('size')->filter()->values()->all())->toBe([5, 10, 13]);
+});
+
 it('shows task cards only to people who can see the task', function () {
     $task = makeTask($this->project, $this->owner, ['title' => 'Fix the login']);
     $room = chatRoom($this->owner, $this->company, 'General', 'public', [$this->member->id, $this->colleague->id]);

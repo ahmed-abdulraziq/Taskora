@@ -41,6 +41,7 @@ use App\Domain\TimeTracking\Models\Timesheet;
 use App\Models\User;
 use Database\Factories\CompanyFactory;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -119,6 +120,21 @@ class Company extends Model
             'suspended_at' => 'datetime',
             'deleted_with_account' => 'boolean',
         ];
+    }
+
+    /**
+     * The work week as whole numbers. The settings form used to save its days
+     * as text, which matched no day anywhere the week is read.
+     *
+     * @return Attribute<list<int>|null, never>
+     */
+    protected function workWeek(): Attribute
+    {
+        return Attribute::get(function (?string $value): ?array {
+            $days = $value === null ? null : json_decode($value, true);
+
+            return is_array($days) ? array_map(intval(...), array_values($days)) : null;
+        });
     }
 
     public function getRouteKeyName(): string
