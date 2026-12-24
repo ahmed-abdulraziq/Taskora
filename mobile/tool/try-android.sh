@@ -27,12 +27,16 @@ adb shell cat /sdcard/ui.xml | grep -oE '(text|content-desc)="[^"]+"'
 adb uninstall "$app"
 
 # Allow notifications as soon as the test's app is in, or Android's
-# question about them stays on top of it.
+# question about them stays on top of it. Granting it to an app that isn't
+# there yet doesn't fail, so this waits to see it.
 (
     for _ in $(seq 600); do
-        adb shell pm grant "$app" android.permission.POST_NOTIFICATIONS \
-            > /dev/null 2>&1 && echo 'Notifications allowed' && break
-        sleep 1
+        if adb shell pm list packages "$app" | grep -q "$app" &&
+            adb shell pm grant "$app" android.permission.POST_NOTIFICATIONS; then
+            echo 'Notifications allowed'
+            break
+        fi
+        sleep 0.5
     done
 ) &
 
@@ -40,6 +44,8 @@ cd mobile || exit 1
 flutter test integration_test/app_test.dart --reporter expanded
 result=$?
 adb pull "$photos" ../screens
+# The next test is another app to Android, and can't write over these.
+adb shell rm -rf "$photos"
 
 # Stands in Cairo, where the test looks for it. The phone hears of its
 # place again and again, as from a real GPS.
