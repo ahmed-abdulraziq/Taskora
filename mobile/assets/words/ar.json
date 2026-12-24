@@ -1011,7 +1011,8 @@
   "replyPlaceholder": "اكتب ردًا…",
   "thread": "السلسلة",
   "previousPicture": "الصورة السابقة",
-  "nextPicture": "الصورة التالية"
+  "nextPicture": "الصورة التالية",
+  "openUnread": "المحادثات، {{count}} غير مقروءة"
  },
  "collaboration": {
   "comments": {

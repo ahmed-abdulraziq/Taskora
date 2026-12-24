@@ -4,6 +4,7 @@ import { liveUpdates } from '@/lib/echo';
 
 const PROJECT_EVENT = '.project.changed';
 const NOTIFICATIONS_EVENT = '.notifications.changed';
+const CHAT_EVENT = '.chat.updated';
 
 export type ProjectChange = { kinds: string[]; task_ids: number[] };
 
@@ -66,11 +67,11 @@ export function useProjectChanges(
 }
 
 /**
- * Calls back when the signed-in person's notifications change in the
- * current company (T-403). Without live updates it checks every minute
- * while the page is visible.
+ * Listens on the signed-in person's own channel in the current company.
+ * Without live updates it calls back every minute while the page is
+ * visible.
  */
-export function useNotificationChanges(onChange: () => void): void {
+function usePersonalChanges(event: string, onChange: () => void): void {
     const { currentCompany, auth } = usePage().props;
     const companyId = currentCompany?.id;
     const userId = auth.user?.id;
@@ -99,11 +100,21 @@ export function useNotificationChanges(onChange: () => void): void {
 
         const name = `company.${companyId}.user.${userId}`;
         const listener = () => callback.current();
-        echo.private(name).listen(NOTIFICATIONS_EVENT, listener);
+        echo.private(name).listen(event, listener);
 
-        // Chat listens on the same channel: stop listening, don't leave.
+        // Others listen on the same channel: stop listening, don't leave.
         return () => {
-            echo.private(name).stopListening(NOTIFICATIONS_EVENT, listener);
+            echo.private(name).stopListening(event, listener);
         };
-    }, [companyId, userId]);
+    }, [companyId, userId, event]);
+}
+
+/** Calls back when the person's notifications change (T-403). */
+export function useNotificationChanges(onChange: () => void): void {
+    usePersonalChanges(NOTIFICATIONS_EVENT, onChange);
+}
+
+/** Calls back when one of the person's chats changes (T-410). */
+export function useChatChanges(onChange: () => void): void {
+    usePersonalChanges(CHAT_EVENT, onChange);
 }
