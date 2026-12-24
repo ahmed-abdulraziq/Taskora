@@ -21,6 +21,7 @@ use App\Http\Controllers\Api\V1\MeetingController;
 use App\Http\Controllers\Api\V1\MemberController;
 use App\Http\Controllers\Api\V1\ProjectController;
 use App\Http\Controllers\Api\V1\ProjectSetupController;
+use App\Http\Controllers\Api\V1\SearchController;
 use App\Http\Controllers\Api\V1\TaskController;
 use App\Http\Controllers\Api\V1\TeamController;
 use App\Http\Controllers\Api\V1\TimeController;
@@ -116,6 +117,7 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
             Route::post('tasks/{task}/dependencies', [TaskController::class, 'addDependency'])->name('tasks.dependencies.store');
 
             Route::get('dashboard', DashboardController::class)->name('dashboard');
+            Route::get('search', SearchController::class)->name('search');
 
             // Meetings (T-310 to T-314).
             Route::get('meetings', [MeetingController::class, 'index'])->name('meetings.index');

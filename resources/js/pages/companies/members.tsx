@@ -136,8 +136,10 @@ export default function Members({
         errors.manager_id;
     const outranks = (role: CompanyRole) =>
         actorRole !== null && RANK[actorRole] > RANK[role];
+    // The search box links here with someone's email.
+    const { url } = usePage();
     const [filters, setFilters] = useState<Filters>({
-        query: '',
+        query: new URLSearchParams(url.split('?')[1]).get('q') ?? '',
         role: '',
         department: '',
         status: 'all',

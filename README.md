@@ -617,6 +617,19 @@ it and keeps its data. The code is in `app/Domain/Erp`.
   can let project leads see their own project's total.
 - **API.** The same under `/api/v1/erp`, see `/docs/api`.
 
+## Search
+
+The search box at the top of the sidebar (Ctrl+K) finds tasks by title or
+number (`WEB-12`), projects, clients, people, meetings, files, quotes and
+statements, besides the app's pages. Every word typed has to be there, in
+any order; up to five of each kind show, open ones before finished ones.
+
+`App\Domain\Search\Queries\GlobalSearch` asks each part of the app by that
+part's own rules, so nobody finds what they can't open: projects they
+aren't in, others' meetings, locked files, clients without the permission.
+A new kind of result is a method there, a kind in
+`resources/js/lib/search.ts` and its address.
+
 ## Importing from Excel
 
 **Import from Excel** on the clients page, the ERP's services and products,
@@ -992,6 +1005,7 @@ Time tracking (all need a token and `X-Company`):
 | POST            | `/api/v1/timesheets/{id}/approve`, `.../reject` | Approve / send back with a `note`              |
 | POST            | `/api/v1/timesheets/{id}/reopen`                | Reopen a reviewed week (Owners and Admins)     |
 | GET             | `/api/v1/dashboard`                             | The dashboard numbers (`project_id`, `months`) |
+| GET             | `/api/v1/search?q=`                             | Up to five of each kind the person can open    |
 
 Files (all need a token and `X-Company`; `{type}` is `folder` or `file`):
 
