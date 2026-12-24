@@ -1336,6 +1336,7 @@
         "thread": "Thread",
         "previousPicture": "Previous picture",
         "nextPicture": "Next picture",
+        "openUnread": "Chat, {{count}} unread",
         "receipts": {
             "sent": "Sent",
             "delivered": "Delivered",

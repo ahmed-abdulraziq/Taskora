@@ -1336,6 +1336,7 @@
         "thread": "السلسلة",
         "previousPicture": "الصورة السابقة",
         "nextPicture": "الصورة التالية",
+        "openUnread": "المحادثات، {{count}} غير مقروءة",
         "receipts": {
             "sent": "أُرسلت",
             "delivered": "تم التسليم",
