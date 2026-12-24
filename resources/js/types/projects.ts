@@ -98,6 +98,8 @@ export type Task = {
     is_done: boolean;
     is_overdue: boolean;
     is_blocked?: boolean;
+    /** On the latest task of a series that comes back. */
+    repeat?: TaskRepeat | null;
     position: number;
     project?: {
         id: number;
@@ -111,6 +113,29 @@ export type Task = {
     labels?: Label[];
     subtasks_count?: number;
     subtasks_done_count?: number;
+};
+
+export type RepeatFrequency =
+    | 'daily'
+    | 'weekly'
+    | 'biweekly'
+    | 'monthly'
+    | 'quarterly'
+    | 'yearly';
+
+export type TaskRepeat = {
+    frequency: RepeatFrequency;
+    next_on: string;
+    ends_on: string | null;
+};
+
+/** A project kept to start new ones from. */
+export type ProjectTemplate = {
+    id: number;
+    name: string;
+    tasks_count: number;
+    icon: string;
+    color: ColorName;
 };
 
 export type TaskDrawerData =

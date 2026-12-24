@@ -27,6 +27,7 @@ import { useTranslation } from 'react-i18next';
 import {
     AvatarStack,
     BlockedBadge,
+    RepeatMark,
     ColorDot,
     DueDate,
     LabelChip,
@@ -75,6 +76,7 @@ function TaskCard({
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
                 <TypeIcon type={task.type} />
                 <span className="tabular-nums">{task.ref}</span>
+                {task.repeat && <RepeatMark />}
                 {task.is_blocked && <BlockedBadge />}
                 <span className="ms-auto">
                     <PriorityBadge priority={task.priority} />

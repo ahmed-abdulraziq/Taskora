@@ -8,6 +8,7 @@ use App\Domain\Tasks\Actions\CreateTask;
 use App\Domain\Tasks\Actions\DeleteTask;
 use App\Domain\Tasks\Actions\ManageDependency;
 use App\Domain\Tasks\Actions\MoveTask;
+use App\Domain\Tasks\Actions\RepeatTask;
 use App\Domain\Tasks\Actions\UpdateTask;
 use App\Domain\Tasks\Models\Task;
 use App\Domain\Tasks\Queries\MyTasks;
@@ -141,5 +142,28 @@ class TaskController extends Controller
     private function resource(Task $task): TaskResource
     {
         return new TaskResource(Task::query()->withListData()->findOrFail($task->id));
+    }
+
+    /**
+     * Makes a task come back: `frequency` is daily (work days), weekly,
+     * biweekly, monthly, quarterly or yearly. The next one is made on its
+     * start day, or its due day when it has no start.
+     */
+    public function repeat(Request $request, Task $task, RepeatTask $repeat): JsonResponse
+    {
+        Gate::authorize('update', $task);
+
+        /** @var array{frequency: string, ends_on?: string|null} $data */
+        $data = $request->validate(ProjectRules::repeat());
+
+        return response()->json(['data' => $repeat->set($task, $request->user(), $data)->present()]);
+    }
+
+    public function stopRepeating(Task $task, RepeatTask $repeat): Response
+    {
+        Gate::authorize('update', $task);
+        $repeat->stop($task);
+
+        return response()->noContent();
     }
 }

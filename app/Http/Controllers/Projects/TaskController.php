@@ -9,6 +9,7 @@ use App\Domain\Tasks\Actions\CreateTask;
 use App\Domain\Tasks\Actions\DeleteTask;
 use App\Domain\Tasks\Actions\ManageDependency;
 use App\Domain\Tasks\Actions\MoveTask;
+use App\Domain\Tasks\Actions\RepeatTask;
 use App\Domain\Tasks\Actions\UpdateTask;
 use App\Domain\Tasks\Models\Task;
 use App\Http\Controllers\Controller;
@@ -111,6 +112,28 @@ class TaskController extends Controller
         Gate::authorize('update', $task);
 
         $dependencies->remove($task, $blocker);
+
+        return back();
+    }
+
+    /**
+     * Makes the task come back, or changes how.
+     */
+    public function repeat(Request $request, Company $company, Task $task, RepeatTask $repeat): RedirectResponse
+    {
+        Gate::authorize('update', $task);
+
+        /** @var array{frequency: string, ends_on?: string|null} $data */
+        $data = $request->validate(ProjectRules::repeat());
+        $repeat->set($task, $request->user(), $data);
+
+        return back();
+    }
+
+    public function stopRepeating(Company $company, Task $task, RepeatTask $repeat): RedirectResponse
+    {
+        Gate::authorize('update', $task);
+        $repeat->stop($task);
 
         return back();
     }

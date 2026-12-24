@@ -19,6 +19,16 @@ return [
         'deleted' => 'Milestone removed.',
     ],
 
+    'templates' => [
+        'saved' => 'Template saved. Pick it in the New project window.',
+        'deleted' => 'Template deleted.',
+        'errors' => [
+            'gone' => 'This template is no longer there.',
+            'too_many_tasks' => 'A template can hold up to :max tasks.',
+            'too_many' => 'The company already has :max templates. Delete one first.',
+        ],
+    ],
+
     'errors' => [
         'key_taken' => 'Another project in this company already uses this key.',
         'guest_viewer_only' => 'Guests can only be viewers in a project.',

@@ -24,6 +24,7 @@ import { NativeSelect } from '@/components/native-select';
 import {
     AvatarStack,
     BlockedBadge,
+    RepeatMark,
     DueDate,
     LabelChip,
     PriorityBadge,
@@ -200,6 +201,7 @@ export function TaskRow({
                             {task.project.name}
                         </span>
                     )}
+                    {task.repeat && <RepeatMark />}
                     {task.is_blocked && <BlockedBadge />}
                     {(task.subtasks_count ?? 0) > 0 && (
                         <span className="shrink-0 text-xs text-muted-foreground tabular-nums">

@@ -41,6 +41,7 @@ class TaskResource extends JsonResource
                 $this->resource->relationLoaded('blockers') || array_key_exists('has_open_blockers', $this->resource->getAttributes()),
                 fn () => $this->isBlocked(),
             ),
+            'repeat' => $this->whenLoaded('repeat', fn () => $this->repeat?->present()),
             'position' => $this->position,
             'project' => $this->whenLoaded('project', fn () => $this->project->only(['id', 'key', 'name', 'color', 'icon'])),
             'status' => $this->whenLoaded('status', fn () => (new TaskStatusResource($this->status))->resolve()),

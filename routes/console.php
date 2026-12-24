@@ -18,6 +18,7 @@ use App\Domain\Meetings\Jobs\SyncAttendance;
 use App\Domain\Meetings\Models\Meeting;
 use App\Domain\Platform\Models\PlatformAuditLog;
 use App\Domain\Sprints\Actions\SprintSnapshots;
+use App\Domain\Tasks\Actions\RepeatTask;
 use App\Domain\TimeTracking\Actions\NotifyLongRunningTimers;
 use App\Domain\TimeTracking\Actions\RemindTimesheets;
 use App\Models\User;
@@ -54,6 +55,10 @@ Artisan::command('notifications:digest', function (SendNotificationDigests $dige
 Artisan::command('tasks:remind-due', function (RemindDueTasks $remind) {
     $this->info('Sent '.$remind->handle().' due date reminders.');
 })->purpose('Tell the people assigned to an open task that it is due soon');
+
+Artisan::command('tasks:repeat', function (RepeatTask $repeat) {
+    $this->info('Made '.$repeat->due().' repeating tasks.');
+})->purpose('Make the next of each repeating task whose day has come');
 
 Artisan::command('sprints:snapshot', function (SprintSnapshots $snapshots) {
     $this->info('Recorded '.$snapshots->handle().' running sprints.');
@@ -272,6 +277,7 @@ if (config('taskora.health.heartbeats')) {
 Schedule::command('model:prune', ['--model' => [SecurityEvent::class]])->dailyAt('02:30')->withoutOverlapping();
 Schedule::command('chat:digest')->everyFiveMinutes()->withoutOverlapping();
 Schedule::command('notifications:digest')->everyFiveMinutes()->withoutOverlapping();
+Schedule::command('tasks:repeat')->hourly()->withoutOverlapping();
 Schedule::command('tasks:remind-due')->hourly()->withoutOverlapping();
 Schedule::command('sprints:snapshot')->hourly()->withoutOverlapping();
 Schedule::command('chat:prune')->dailyAt('03:30')->withoutOverlapping();

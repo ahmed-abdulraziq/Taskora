@@ -30,6 +30,7 @@ use App\Domain\Files\Models\File;
 use App\Domain\Files\Models\Folder;
 use App\Domain\Meetings\Models\Meeting;
 use App\Domain\Projects\Models\Project;
+use App\Domain\Projects\Models\ProjectTemplate;
 use App\Domain\Tasks\Models\Task;
 use App\Domain\TimeTracking\Models\TimeEntry;
 use App\Domain\TimeTracking\Models\Timesheet;
@@ -515,5 +516,13 @@ class Company extends Model
             ->where('role', CompanyRole::Owner)
             ->where('status', MemberStatus::Active)
             ->count();
+    }
+
+    /**
+     * @return HasMany<ProjectTemplate, $this>
+     */
+    public function projectTemplates(): HasMany
+    {
+        return $this->hasMany(ProjectTemplate::class);
     }
 }

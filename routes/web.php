@@ -62,6 +62,7 @@ use App\Http\Controllers\Projects\ProjectChannelController;
 use App\Http\Controllers\Projects\ProjectController;
 use App\Http\Controllers\Projects\ProjectRepositoryController;
 use App\Http\Controllers\Projects\ProjectSettingsController;
+use App\Http\Controllers\Projects\ProjectTemplateController;
 use App\Http\Controllers\Projects\SprintController;
 use App\Http\Controllers\Projects\TaskController;
 use App\Http\Controllers\Reports\ReportController;
@@ -486,6 +487,8 @@ Route::prefix('{company}')
         Route::delete('projects/{project}/labels/{label}', [ProjectSettingsController::class, 'destroyLabel'])->name('projects.labels.destroy');
 
         // Milestones (T-304).
+        Route::post('projects/{project}/template', [ProjectTemplateController::class, 'store'])->name('projects.template.store');
+        Route::delete('project-templates/{projectTemplate}', [ProjectTemplateController::class, 'destroy'])->whereNumber('projectTemplate')->name('project-templates.destroy');
         Route::post('projects/{project}/milestones', [MilestoneController::class, 'store'])->name('projects.milestones.store');
         Route::patch('projects/{project}/milestones/{milestone}', [MilestoneController::class, 'update'])->name('projects.milestones.update');
         Route::delete('projects/{project}/milestones/{milestone}', [MilestoneController::class, 'destroy'])->name('projects.milestones.destroy');
@@ -503,6 +506,8 @@ Route::prefix('{company}')
         Route::post('projects/{project}/tasks/reorder', [TaskController::class, 'reorder'])->name('tasks.reorder');
         Route::patch('tasks/{task}', [TaskController::class, 'update'])->name('tasks.update');
         Route::delete('tasks/{task}', [TaskController::class, 'destroy'])->name('tasks.destroy');
+        Route::put('tasks/{task}/repeat', [TaskController::class, 'repeat'])->name('tasks.repeat.update');
+        Route::delete('tasks/{task}/repeat', [TaskController::class, 'stopRepeating'])->name('tasks.repeat.destroy');
         Route::post('tasks/{task}/move', [TaskController::class, 'move'])->name('tasks.move');
         Route::post('tasks/{task}/complete', [TaskController::class, 'complete'])->name('tasks.complete');
         Route::post('tasks/{task}/dependencies', [TaskController::class, 'addDependency'])->name('tasks.dependencies.store');

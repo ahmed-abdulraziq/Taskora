@@ -13,6 +13,7 @@ import {
     Smartphone,
     Sparkles,
     Wrench,
+    Repeat,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -166,6 +167,19 @@ export function LabelChip({ label }: { label: Label }) {
         >
             {label.name}
         </span>
+    );
+}
+
+/** On a task that comes back. */
+export function RepeatMark() {
+    const { t } = useTranslation();
+
+    return (
+        <Repeat
+            className="size-3.5 shrink-0 text-muted-foreground"
+            role="img"
+            aria-label={t('tasks.repeat.badge')}
+        />
     );
 }
 
