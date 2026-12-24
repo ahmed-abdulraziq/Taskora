@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Chat\Actions\ManageMessages;
 use App\Domain\Chat\Actions\ManageRooms;
+use App\Domain\Chat\Actions\MarkDelivered;
 use App\Domain\Chat\Actions\SendMessage;
 use App\Domain\Chat\Actions\StartChat;
 use App\Domain\Chat\Enums\ChatRole;
@@ -43,9 +44,10 @@ class ChatController extends Controller
         return app(ChatPresenter::class);
     }
 
-    public function index(Request $request, ChatRooms $rooms): JsonResponse
+    public function index(Request $request, ChatRooms $rooms, MarkDelivered $delivered): JsonResponse
     {
         $rooms->syncFor($request->user());
+        $delivered->handle($request->user());
 
         return response()->json(['data' => $this->presenter()->list($request->user())]);
     }
@@ -59,19 +61,23 @@ class ChatController extends Controller
 
     /**
      * A page of messages: before=<id> for older ones, thread=<id> for a
-     * thread's replies.
+     * thread's replies. The chat's own come with how far everyone else got,
+     * for the delivered and seen marks.
      */
     public function messages(Request $request, Conversation $conversation): JsonResponse
     {
         $this->authorizeView($request, $conversation);
         $data = $request->validate(['before' => ['nullable', 'integer'], 'thread' => ['nullable', 'integer']]);
 
-        return response()->json($this->presenter()->messages(
-            $conversation,
-            $request->user(),
-            isset($data['before']) ? (int) $data['before'] : null,
-            isset($data['thread']) ? (int) $data['thread'] : null,
-        ));
+        return response()->json([
+            ...$this->presenter()->messages(
+                $conversation,
+                $request->user(),
+                isset($data['before']) ? (int) $data['before'] : null,
+                isset($data['thread']) ? (int) $data['thread'] : null,
+            ),
+            ...(isset($data['thread']) ? [] : ['receipts' => $this->presenter()->receipts($conversation, $request->user())]),
+        ]);
     }
 
     public function direct(Request $request, StartChat $start): JsonResponse

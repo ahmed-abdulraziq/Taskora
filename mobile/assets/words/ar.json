@@ -1011,7 +1011,14 @@
   "replyPlaceholder": "اكتب ردًا…",
   "thread": "السلسلة",
   "previousPicture": "الصورة السابقة",
-  "nextPicture": "الصورة التالية"
+  "nextPicture": "الصورة التالية",
+  "receipts": {
+   "sent": "أُرسلت",
+   "delivered": "تم التسليم",
+   "seen": "تمت المشاهدة",
+   "seenBy": "شاهدها {{seen}} من {{total}}",
+   "deliveredTo": "وصلت إلى {{delivered}} من {{total}}"
+  }
  },
  "collaboration": {
   "comments": {

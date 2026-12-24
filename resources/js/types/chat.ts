@@ -59,6 +59,15 @@ export type ChatMessage = {
     task: { id: number; ref: string } | null;
 };
 
+/** How far one of the others got in a chat. */
+export type ChatReceipt = {
+    user_id: number;
+    delivered_id: number;
+    read_id: number;
+    /** Null for someone who hasn't opened chat yet. */
+    joined_at: string | null;
+};
+
 export type ConversationDetail = ConversationSummary & {
     description: string | null;
     member_count: number;
@@ -78,6 +87,7 @@ export type ConversationDetail = ConversationSummary & {
 export type ActiveConversation = ConversationDetail & {
     messages: ChatMessage[];
     has_more: boolean;
+    receipts: ChatReceipt[];
     thread: { root: ChatMessage; replies: ChatMessage[] } | null;
 };
 

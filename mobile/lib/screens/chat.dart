@@ -15,6 +15,7 @@ import '../features/composer.dart';
 import '../features/files.dart';
 import '../features/live.dart';
 import '../features/pictures.dart';
+import '../features/receipts.dart';
 import '../ui/dialogs.dart';
 import '../ui/kit.dart';
 import '../ui/palette.dart';
@@ -47,6 +48,7 @@ class ChatScreen extends StatefulWidget {
 
 class _ChatScreenState extends State<ChatScreen> with Serving {
   int? _read;
+  Timer? _receipts;
 
   String get _path => 'chat/${widget.chatId}/messages';
 
@@ -102,6 +104,38 @@ class _ChatScreenState extends State<ChatScreen> with Serving {
     );
   }
 
+  @override
+  void dispose() {
+    _receipts?.cancel();
+    super.dispose();
+  }
+
+  void _onEvent(String event) {
+    final cache = context.app.cache;
+
+    if (event != 'chat.receipts') {
+      cache.refresh([_path]);
+    } else if (widget.thread == null) {
+      // Everyone in a room gets a message at once: one refresh for all.
+      _receipts ??= Timer(const Duration(seconds: 1), () {
+        _receipts = null;
+        cache.refresh([_path]);
+      });
+    }
+  }
+
+  /// How far the message got, on one's own in the chat itself. Null from
+  /// a server that doesn't tell yet.
+  static Reach? _reach(Message message, List<Json> pages) {
+    final receipts = pages.first['receipts'] as List?;
+
+    return receipts == null || !message.mine || message.deleted
+        ? null
+        : reachOf(message, [
+            for (final receipt in receipts) Receipt(receipt as Json),
+          ]);
+  }
+
   /// Tells the server how far this person has read.
   Future<void> _markRead(int newest) async {
     if (_read == newest || widget.thread != null) {
@@ -155,7 +189,7 @@ class _ChatScreenState extends State<ChatScreen> with Serving {
   void _openThread(Message message) =>
       context.push('/chat/${widget.chatId}?thread=${message.id}');
 
-  void _hold(Message message) =>
+  void _hold(Message message, Reach? reach, List<Person> people) =>
       showPanel<void>(context, context.t('chat.react'), (context) {
         void then(void Function() run) {
           Navigator.pop(context);
@@ -166,6 +200,7 @@ class _ChatScreenState extends State<ChatScreen> with Serving {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: 12,
           children: [
+            if (reach != null) ReachPeople(reach, people: people),
             Wrap(
               alignment: WrapAlignment.spaceBetween,
               children: [
@@ -200,7 +235,6 @@ class _ChatScreenState extends State<ChatScreen> with Serving {
   @override
   Widget build(BuildContext context) {
     final t = context.t;
-    final cache = context.app.cache;
     final company = context.session.company;
     final thread = widget.thread;
     final chat = dataOf(watch('chat/${widget.chatId}').data, Chat.new);
@@ -224,7 +258,7 @@ class _ChatScreenState extends State<ChatScreen> with Serving {
         channel: company == null
             ? null
             : 'company.${company.id}.chat.${widget.chatId}',
-        onEvent: (_) => cache.refresh([_path]),
+        onEvent: _onEvent,
         child: Column(
           children: [
             Expanded(child: _messages(context, query, messages, chat)),
@@ -307,7 +341,14 @@ class _ChatScreenState extends State<ChatScreen> with Serving {
                 previous: i + 1 < messages.length ? messages[i + 1] : null,
                 names: names,
                 direct: chat?.type == 'direct',
-                onHold: () => _hold(messages[i]),
+                reach: _reach(messages[i], query.pages)?.status,
+                onHold: () => _hold(
+                  messages[i],
+                  chat == null || chat.type == 'direct'
+                      ? null
+                      : _reach(messages[i], query.pages),
+                  chat?.members ?? const [],
+                ),
                 onReact: (emoji) => _react(messages[i], emoji),
                 onThread: () => _openThread(messages[i]),
                 onPicture: (picture) => _showPicture(picture, query.pages),
@@ -323,6 +364,7 @@ class _Bubble extends StatelessWidget {
     required this.previous,
     required this.names,
     required this.direct,
+    required this.reach,
     required this.onHold,
     required this.onReact,
     required this.onThread,
@@ -334,6 +376,7 @@ class _Bubble extends StatelessWidget {
   final Message? previous;
   final List<String> names;
   final bool direct;
+  final ReachStatus? reach;
   final VoidCallback onHold;
   final ValueChanged<String> onReact;
   final VoidCallback onThread;
@@ -482,10 +525,17 @@ class _Bubble extends StatelessWidget {
                   at: message.createdAt,
                   onPicture: onPicture,
                 ),
-              Say(
-                context.format.time(message.createdAt) + edited,
-                size: TextSize.tiny,
-                color: quiet,
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 4,
+                children: [
+                  Say(
+                    context.format.time(message.createdAt) + edited,
+                    size: TextSize.tiny,
+                    color: quiet,
+                  ),
+                  if (reach case final reach?) ReachMark(reach),
+                ],
               ),
             ],
           ),

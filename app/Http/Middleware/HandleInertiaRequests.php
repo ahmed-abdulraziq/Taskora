@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Domain\Chat\Actions\MarkDelivered;
 use App\Domain\Chat\Queries\ChatPresenter;
 use App\Domain\Collaboration\Queries\NotificationCenter;
 use App\Domain\Companies\Enums\CompanyPermission;
@@ -76,9 +77,7 @@ class HandleInertiaRequests extends Middleware
             // review nobody (no Approvals menu item).
             'approvals' => fn () => $this->approvals($request),
             // Unread chat messages, for the Chat menu item (T-413).
-            'chatUnread' => fn () => $request->user() && app(CurrentCompany::class)->check()
-                ? app(ChatPresenter::class)->totalUnread($request->user())
-                : 0,
+            'chatUnread' => fn () => $this->chatUnread($request),
             // The bell (T-403): the unread count on every page, the latest
             // ones only when it opens.
             'notificationsUnread' => fn () => $this->notificationsUnread($request),
@@ -90,6 +89,23 @@ class HandleInertiaRequests extends Middleware
             'turnstileSiteKey' => fn () => Turnstile::enabled() ? config('services.turnstile.site_key') : null,
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
+    }
+
+    /**
+     * A page that shows what is unread has received it: that is what the
+     * delivered marks in chat mean.
+     */
+    private function chatUnread(Request $request): int
+    {
+        $user = $request->user();
+
+        if (! $user || ! app(CurrentCompany::class)->check()) {
+            return 0;
+        }
+
+        app(MarkDelivered::class)->handle($user);
+
+        return app(ChatPresenter::class)->totalUnread($user);
     }
 
     private function notificationsUnread(Request $request): int

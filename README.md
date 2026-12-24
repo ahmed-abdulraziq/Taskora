@@ -732,6 +732,12 @@ unread.
   a locked "Chat files" folder in the library that only the chat can
   open. Writing a task key like `VTX-124` shows the task as a card to
   people who can see it, and any message can be turned into a task.
+- **Sent, delivered, seen.** Your own messages carry a mark by the time:
+  one tick when sent, two when everyone got it (Taskora is open, on any
+  page or in the app), and two bright ones when everyone opened the chat.
+  In groups and rooms the message's menu tells who saw it. A chat open in
+  a background tab counts as delivered, not seen; people who joined after
+  the message don't count, and replies in threads carry no marks.
 - **Notifications.** Direct messages, group messages and mentions show up
   in the app; mentions arrive even in muted chats. What's still unread
   after 10 minutes is emailed as one digest (`chat:digest`, every 5
@@ -1095,18 +1101,18 @@ Meetings (token and `X-Company`):
 
 Chat (token and `X-Company`):
 
-| Method          | Path                                                                         | What it does                                                                          |
-| --------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| GET             | `/api/v1/chat`                                                               | Your chats with unread counts                                                         |
-| POST            | `/api/v1/chat/direct`, `/api/v1/chat/groups`, `/api/v1/chat/rooms`           | Start a direct message (`user_id`), a group (`user_ids`) or a room                    |
-| GET             | `/api/v1/chat/rooms`, `/api/v1/chat/search?q=`                               | Public rooms to join / search your messages                                           |
-| GET/PATCH       | `/api/v1/chat/{id}`                                                          | One chat with its people and pinned messages / rename a room                          |
-| GET/POST        | `/api/v1/chat/{id}/messages`                                                 | Messages (`before`, `thread`) / send one (`body`, `parent_id`, `mentions`, `files[]`) |
-| POST/DELETE/PUT | `/api/v1/chat/{id}/members`, `.../members/{user}`, `.../members/{user}/role` | Add people, remove someone or leave, make a moderator                                 |
-| POST            | `/api/v1/chat/{id}/join`, `.../archive`, `.../read`, `.../mute`              | Join a public room, archive, mark read, mute                                          |
-| PATCH/DELETE    | `/api/v1/chat/messages/{id}`                                                 | Edit / delete a message                                                               |
-| POST            | `/api/v1/chat/messages/{id}/reactions`, `.../pin`, `.../task`                | React, pin, turn into a task                                                          |
-| GET/PUT         | `/api/v1/chat/settings`                                                      | Company chat settings (Owners and Admins)                                             |
+| Method          | Path                                                                         | What it does                                                                                         |
+| --------------- | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| GET             | `/api/v1/chat`                                                               | Your chats with unread counts                                                                        |
+| POST            | `/api/v1/chat/direct`, `/api/v1/chat/groups`, `/api/v1/chat/rooms`           | Start a direct message (`user_id`), a group (`user_ids`) or a room                                   |
+| GET             | `/api/v1/chat/rooms`, `/api/v1/chat/search?q=`                               | Public rooms to join / search your messages                                                          |
+| GET/PATCH       | `/api/v1/chat/{id}`                                                          | One chat with its people and pinned messages / rename a room                                         |
+| GET/POST        | `/api/v1/chat/{id}/messages`                                                 | Messages and `receipts` (`before`, `thread`) / send one (`body`, `parent_id`, `mentions`, `files[]`) |
+| POST/DELETE/PUT | `/api/v1/chat/{id}/members`, `.../members/{user}`, `.../members/{user}/role` | Add people, remove someone or leave, make a moderator                                                |
+| POST            | `/api/v1/chat/{id}/join`, `.../archive`, `.../read`, `.../mute`              | Join a public room, archive, mark read, mute                                                         |
+| PATCH/DELETE    | `/api/v1/chat/messages/{id}`                                                 | Edit / delete a message                                                                              |
+| POST            | `/api/v1/chat/messages/{id}/reactions`, `.../pin`, `.../task`                | React, pin, turn into a task                                                                         |
+| GET/PUT         | `/api/v1/chat/settings`                                                      | Company chat settings (Owners and Admins)                                                            |
 
 Send `Authorization: Bearer <token>` and `Accept-Language: ar` or `en`.
 Company endpoints take the company's slug in `X-Company`.

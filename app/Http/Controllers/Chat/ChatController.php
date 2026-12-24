@@ -59,7 +59,10 @@ class ChatController extends Controller
             $conversation = Conversation::query()->find((int) $filters['c']);
 
             if ($conversation && $this->access()->canView($user, $conversation)) {
-                if ($conversation->memberFor($user) || $conversation->source_type !== null) {
+                // A tab in the background keeps up too, but nobody is looking.
+                $seen = ! $request->hasHeader('X-Chat-Unseen');
+
+                if ($seen && ($conversation->memberFor($user) || $conversation->source_type !== null)) {
                     $messages->markRead($conversation, $user);
                 }
 
@@ -72,6 +75,7 @@ class ChatController extends Controller
                     ...$presenter->detail($conversation->fresh(['members.user']) ?? $conversation, $user),
                     'messages' => $page['messages'],
                     'has_more' => $page['has_more'],
+                    'receipts' => $presenter->receipts($conversation, $user),
                     'thread' => $thread ? [
                         'root' => $presenter->present(collect([$thread]), $user)[0],
                         'replies' => $presenter->messages($conversation, $user, null, $thread->id)['messages'],
