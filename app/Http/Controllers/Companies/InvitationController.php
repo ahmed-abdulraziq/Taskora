@@ -44,13 +44,13 @@ class InvitationController extends Controller
     }
 
     /**
-     * Checks a CSV and flashes its rows, each with what's wrong, if anything.
+     * Checks an Excel file or a CSV and flashes its rows, each with what's wrong, if anything.
      */
     public function preview(Request $request, Company $company, ImportInvitations $import, CurrentCompany $current): RedirectResponse
     {
         Gate::authorize('inviteMembers', $company);
 
-        $request->validate(['file' => ['required', 'file', 'max:1024', 'mimes:csv,txt']]);
+        $request->validate(['file' => ['required', 'file', 'max:1024', 'extensions:xlsx,csv,txt']]);
 
         $rows = $import->read($request->file('file'));
 

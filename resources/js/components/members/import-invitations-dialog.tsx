@@ -31,7 +31,7 @@ const SAMPLE = 'email,name,department,role';
 const ROLE_KEYS = ['owner', 'admin', 'manager', 'member', 'guest'];
 
 /**
- * Bulk invite (T-120): pick a CSV, see every row and why a row can't be
+ * Bulk invite (T-120): pick an Excel file or a CSV, see every row and why a row can't be
  * sent, then send the rest.
  */
 export function ImportInvitationsDialog({
@@ -138,7 +138,7 @@ export function ImportInvitationsDialog({
                         <input
                             ref={input}
                             type="file"
-                            accept=".csv,text/csv"
+                            accept=".xlsx,.csv"
                             className="sr-only"
                             id="import-file"
                             onChange={(e) => upload(e.target.files?.[0])}

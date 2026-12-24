@@ -241,6 +241,7 @@ function isolationFixture(Company $company, User $owner, string $key): array
             'file' => $file->id,
             'version' => (int) $file->versions()->value('id'),
             'type' => Folder::MORPH,
+            'target' => 'tasks',
             'id' => $folder->id,
             'grant' => $grant->id,
             'accessRequest' => $request->id,
@@ -361,9 +362,9 @@ it('refuses ids from another company in every route', function () {
         $params = array_diff($route->parameterNames(), ['company']);
 
         foreach ($params as $param) {
-            // Users, the folder-or-file switch and the online meeting
-            // service's name aren't owned by a company.
-            if (in_array($param, ['user', 'type', 'provider'], true)) {
+            // Users, the folder-or-file switch, the online meeting service's
+            // name and the kind of import aren't owned by a company.
+            if (in_array($param, ['user', 'type', 'provider', 'target'], true)) {
                 continue;
             }
 

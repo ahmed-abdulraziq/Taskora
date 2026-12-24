@@ -431,10 +431,10 @@
             "confirm": "Deactivate"
         },
         "import": {
-            "open": "Invite from a CSV file",
-            "title": "Invite people from a CSV file",
+            "open": "Invite from Excel",
+            "title": "Invite people from an Excel or CSV file",
             "description": "One person per line: email, then name, department and role (Admin, Manager, Member or Guest; Member if empty). The first line can name the columns. Check the rows, then send.",
-            "pick": "Choose a CSV file",
+            "pick": "Choose the file",
             "another": "Choose another file",
             "summary": "{{good}} ready, {{bad}} with a problem",
             "send": "Send {{n}} invitations"
@@ -1414,7 +1414,8 @@
                 "assigned": "{{by}} assigned you to {{ref}}",
                 "mentioned": "{{by}} mentioned you on {{ref}}",
                 "dueSoon": "{{ref}} is due {{date}}",
-                "meeting": "You’re invited to a meeting"
+                "meeting": "You’re invited to a meeting",
+                "assignedMany": "{{by}} assigned you {{n}} tasks in {{ref}}"
             },
             "settings": {
                 "title": "Notifications",
@@ -3388,5 +3389,21 @@
             "day": "Date",
             "entry": "Entry"
         }
+    },
+    "imports": {
+        "open": "Import from Excel",
+        "titles": {
+            "clients": "Import clients",
+            "items": "Import services and products",
+            "tasks": "Import tasks"
+        },
+        "description": "Fill in the template, or choose your own .xlsx or CSV file. Its first line should name the columns. You check every row before anything is added.",
+        "template": "Download the template",
+        "pick": "Choose the file",
+        "another": "Choose another file",
+        "ignored": "Columns that won’t be imported: {{names}}",
+        "line": "Line",
+        "summary": "{{good}} ready, {{bad}} with a problem and left out",
+        "add": "Add {{n}}"
     }
 }

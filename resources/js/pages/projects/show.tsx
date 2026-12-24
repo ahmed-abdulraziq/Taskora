@@ -16,6 +16,7 @@ import {
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ProjectGitHubTab } from '@/components/github/project-github-tab';
+import { SheetImportButton } from '@/components/imports/sheet-import';
 import { NativeSelect } from '@/components/native-select';
 import {
     AvatarStack,
@@ -273,7 +274,7 @@ export default function ProjectShow({
                             <AvatarStack people={project.members} max={5} />
                         </div>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                         {can.manage && (
                             <Button variant="outline" asChild>
                                 <Link href={settings({ project: project.key })}>
@@ -281,6 +282,12 @@ export default function ProjectShow({
                                     {t('projects.settings')}
                                 </Link>
                             </Button>
+                        )}
+                        {can.edit && (
+                            <SheetImportButton
+                                target="tasks"
+                                project={project.key}
+                            />
                         )}
                         {can.edit && (
                             <Button onClick={() => openNewTask(null)}>
