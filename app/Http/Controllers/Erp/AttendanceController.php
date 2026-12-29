@@ -119,7 +119,7 @@ class AttendanceController extends Controller
     {
         abort_unless($this->people->runs(), 403);
         $data = $request->validate(PeopleRules::attendanceSettings());
-        $manage->settings($company, $request->user(), (bool) $data['enabled'], (int) $data['late_grace_minutes'], AttendanceCheck::tryFrom($data['check'] ?? ''));
+        $manage->settings($company, $request->user(), (bool) $data['enabled'], (int) $data['late_grace_minutes'], AttendanceCheck::tryFrom($data['check'] ?? ''), PeopleRules::networks($data));
 
         return $this->done('saved');
     }

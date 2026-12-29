@@ -10,7 +10,8 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Whether someone clocking in is at the company, the way it chose to make
- * sure: at one of its places, on a registered device, either or both.
+ * sure: at one of its places, on a registered device, either or both,
+ * and, when it lists its own internet addresses, from one of them.
  *
  * The position is compared and forgotten: only the place it matched is
  * kept. On a day approved for home nothing has to match, and someone who
@@ -30,7 +31,7 @@ class Whereabouts
     /** The most that a position's own error adds to a place. */
     private const LEEWAY = 50;
 
-    public function __construct(private Erp $erp, private HomeDays $home) {}
+    public function __construct(private Erp $erp, private HomeDays $home, private OfficeNetwork $network) {}
 
     /**
      * Where they are, to keep with their time in.
@@ -49,8 +50,9 @@ class Whereabouts
         }
 
         $home = $this->home->today($user->id);
+        $settings = $this->erp->settings();
 
-        if (! $home && $this->erp->settings()->attendance_check->value !== 'none') {
+        if (! $home && ($settings->attendance_check->value !== 'none' || $this->network->required($settings))) {
             throw ValidationException::withMessages(['attendance' => $seen['problem']]);
         }
 
@@ -68,11 +70,12 @@ class Whereabouts
     /**
      * What the clock needs from this person on this device, for its button.
      *
-     * @return array{mode: string, asks_location: bool, uses_location: bool, uses_device: bool, device: 'approved'|'waiting'|null, home: bool}
+     * @return array{mode: string, asks_location: bool, uses_location: bool, uses_device: bool, device: 'approved'|'waiting'|null, home: bool, uses_network: bool, on_network: bool}
      */
     public function needs(User $user, ?string $token): array
     {
-        $check = $this->erp->settings()->attendance_check;
+        $settings = $this->erp->settings();
+        $check = $settings->attendance_check;
         $device = $check->usesDevice() ? $this->device($user, $token) : null;
         $approved = $device?->approved_at !== null;
 
@@ -84,6 +87,8 @@ class Whereabouts
             'asks_location' => $check->usesLocation() && ! ($check->value === 'either' && $approved),
             'device' => $device ? ($approved ? 'approved' : 'waiting') : null,
             'home' => $this->home->today($user->id),
+            'uses_network' => $this->network->required($settings),
+            'on_network' => $this->network->inside($settings),
         ];
     }
 
@@ -118,15 +123,24 @@ class Whereabouts
             default => null,
         };
 
+        $problem = match ($check->value) {
+            // Nothing to go by.
+            'none' => '',
+            'either' => $lost !== null && $unknown !== null ? (string) __('erp.errors.neither_seen', ['reason' => $lost]) : null,
+            default => $lost ?? $unknown,
+        };
+
+        // The company's own line comes on top of whatever else it checks.
+        if ($this->network->required($settings)) {
+            $problem = $this->network->inside($settings)
+                ? ($problem === '' ? null : $problem)
+                : (string) __('erp.errors.network_outside');
+        }
+
         return [
             'place' => $place,
             'device' => $unknown === null ? $device : null,
-            'problem' => match ($check->value) {
-                // Nothing to go by.
-                'none' => '',
-                'either' => $lost !== null && $unknown !== null ? (string) __('erp.errors.neither_seen', ['reason' => $lost]) : null,
-                default => $lost ?? $unknown,
-            },
+            'problem' => $problem,
         ];
     }
 

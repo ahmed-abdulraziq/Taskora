@@ -10,7 +10,9 @@ use App\Domain\Erp\Enums\LeavePart;
 use App\Domain\Erp\Enums\LeaveStatus;
 use App\Domain\Erp\Enums\PaymentMethod;
 use App\Domain\Erp\Enums\RepaymentMethod;
+use App\Domain\Erp\Support\OfficeNetwork;
 use BackedEnum;
+use Closure;
 use Illuminate\Validation\Rule;
 
 /**
@@ -131,7 +133,28 @@ class PeopleRules
             'enabled' => ['required', 'boolean'],
             'late_grace_minutes' => ['required', 'integer', 'min:0', 'max:240'],
             'check' => ['nullable', Rule::enum(AttendanceCheck::class)],
+            'networks' => ['sometimes', 'nullable', 'array', 'max:'.OfficeNetwork::MAX],
+            'networks.*' => ['required', 'string', 'max:45', function (string $attribute, mixed $value, Closure $fail) {
+                if (! is_string($value) || ! OfficeNetwork::valid(trim($value))) {
+                    $fail(__('erp.errors.network_invalid'));
+                }
+            }],
         ];
+    }
+
+    /**
+     * The company's addresses as sent, or null when they weren't.
+     *
+     * @param  array<string, mixed>  $data  validated attendanceSettings()
+     * @return list<string>|null
+     */
+    public static function networks(array $data): ?array
+    {
+        if (! array_key_exists('networks', $data)) {
+            return null;
+        }
+
+        return array_values(array_map(fn (string $one) => trim($one), (array) ($data['networks'] ?? [])));
     }
 
     /**

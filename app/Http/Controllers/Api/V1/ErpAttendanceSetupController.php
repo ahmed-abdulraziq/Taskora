@@ -45,7 +45,7 @@ class ErpAttendanceSetupController extends Controller
     {
         abort_unless($this->people->runs(), 403);
         $data = $request->validate(PeopleRules::attendanceSettings());
-        $attendance->settings($this->company(), $request->user(), (bool) $data['enabled'], (int) $data['late_grace_minutes'], AttendanceCheck::tryFrom($data['check'] ?? ''));
+        $attendance->settings($this->company(), $request->user(), (bool) $data['enabled'], (int) $data['late_grace_minutes'], AttendanceCheck::tryFrom($data['check'] ?? ''), PeopleRules::networks($data));
 
         return $this->all($request);
     }

@@ -113,6 +113,24 @@ it('seeds an online demo with a password of its own', function () {
         ->and(Hash::check('password', $users->first()))->toBeFalse();
 });
 
+it('makes no demo account a platform admin online, and takes it back from one seeded before', function () {
+    app()->detectEnvironment(fn () => 'production');
+    config(['taskora.seed_password' => 'Only-Here-42']);
+
+    $this->artisan('db:seed', ['--class' => DemoSeeder::class, '--force' => true])->assertSuccessful();
+
+    expect(User::query()->whereNotNull('super_admin_at')->exists())->toBeFalse();
+
+    // A server seeded before this rule: the next start takes it back.
+    User::query()->where('email', 'owner@taskora.test')->update(['super_admin_at' => now()]);
+    $real = User::factory()->create(['super_admin_at' => now()]);
+
+    $this->artisan('db:seed', ['--class' => DemoSeeder::class, '--force' => true])->assertSuccessful();
+
+    expect(User::query()->where('email', 'owner@taskora.test')->value('super_admin_at'))->toBeNull()
+        ->and($real->fresh()->super_admin_at)->not->toBeNull();
+});
+
 it('has ERP books that agree with its records', function () {
     $this->seed(DemoSeeder::class);
 

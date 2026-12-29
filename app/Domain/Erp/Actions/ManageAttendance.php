@@ -137,9 +137,12 @@ class ManageAttendance
 
     /**
      * Turns attendance on from today or off, says how late is late, and
-     * how the company makes sure people are there.
+     * how the company makes sure people are there. Its own internet
+     * addresses change only when given (an empty list drops them).
+     *
+     * @param  list<string>|null  $networks
      */
-    public function settings(Company $company, User $actor, bool $on, int $grace, ?AttendanceCheck $check = null): ErpSettings
+    public function settings(Company $company, User $actor, bool $on, int $grace, ?AttendanceCheck $check = null, ?array $networks = null): ErpSettings
     {
         $settings = $this->erp->settings($company);
         $check ??= $settings->attendance_check;
@@ -152,6 +155,7 @@ class ManageAttendance
             'attendance_from' => $on ? ($settings->attendance_from?->toDateString() ?? $this->calendar->today()->toDateString()) : null,
             'late_grace_minutes' => $grace,
             'attendance_check' => $check,
+            ...($networks === null ? [] : ['attendance_networks' => $networks === [] ? null : array_values(array_unique($networks))]),
         ]);
         $changed = array_keys($settings->getDirty());
 
