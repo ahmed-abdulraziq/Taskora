@@ -3,6 +3,11 @@
 namespace App\Http\Controllers\Time;
 
 use App\Domain\Companies\Models\Company;
+use App\Domain\Files\Models\AccessRequest;
+use App\Domain\Files\Models\File;
+use App\Domain\Files\Models\Folder;
+use App\Domain\Files\Queries\AccessReviewers;
+use App\Domain\Files\Queries\FileBrowser;
 use App\Domain\TimeTracking\Actions\ReopenTimesheet;
 use App\Domain\TimeTracking\Actions\ReviewTimesheet;
 use App\Domain\TimeTracking\Models\Timesheet;
@@ -21,13 +26,15 @@ use Inertia\Response;
 /**
  * Timesheet approval (T-210): the weeks waiting for this reviewer, and
  * the ones they reviewed in the last 30 days, which admins can reopen.
+ * File access requests waiting for this user show here too (T-408).
  */
 class ApprovalController extends Controller
 {
-    public function index(Request $request, Company $company, ApprovalQueue $queue, Approvers $approvers, WeeklyTimesheet $sheet): Response
+    public function index(Request $request, Company $company, ApprovalQueue $queue, Approvers $approvers, WeeklyTimesheet $sheet, AccessReviewers $reviewers, FileBrowser $browser): Response
     {
         $user = $request->user();
-        abort_unless($approvers->reviewsAnyone($user), 403);
+        $accessRequests = $reviewers->pendingFor($user);
+        abort_unless($approvers->reviewsAnyone($user) || $accessRequests->isNotEmpty(), 403);
 
         $open = $request->validate(['timesheet' => ['nullable', 'integer']])['timesheet'] ?? null;
 
@@ -35,6 +42,18 @@ class ApprovalController extends Controller
             'pending' => TimesheetResource::collection($queue->pending($user))->resolve(),
             'recent' => TimesheetResource::collection($queue->recent($user))->resolve(),
             'canReopen' => $approvers->managesAll(),
+            'reviewsTime' => $approvers->reviewsAnyone($user),
+            // File access requests waiting for this user (T-408).
+            'accessRequests' => $accessRequests->map(fn (AccessRequest $r) => [
+                'id' => $r->id,
+                'level' => $r->level->value,
+                'message' => $r->message,
+                'created_at' => $r->created_at?->toIso8601String(),
+                'person' => $r->user->only(['id', 'name', 'avatar_url']),
+                'item' => $r->subject instanceof Folder
+                    ? $browser->folder($r->subject, $user)
+                    : ($r->subject instanceof File ? $browser->file($r->subject, $user) : null),
+            ])->values()->all(),
             // The week behind one timesheet, when the reviewer opens it.
             'detail' => fn () => $open ? $this->detail((int) $open, $sheet) : null,
         ]);

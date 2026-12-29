@@ -1,4 +1,5 @@
 import type { ColorName, Person } from '@/types/projects';
+import type { Velocity } from '@/types/sprints';
 
 export type ProjectRef = {
     id: number;
@@ -62,7 +63,7 @@ export type TimeEntry = {
     ended_at: string | null;
     seconds: number;
     running: boolean;
-    source: 'timer' | 'manual';
+    source: 'timer' | 'manual' | 'meeting';
     note: string | null;
     billable: boolean;
     user?: Person;
@@ -78,6 +79,8 @@ export type TimeEntry = {
 export type TaskOption = TaskRef & {
     estimate_minutes: number | null;
     is_done: boolean;
+    /** New time on it is billable by default (its project is). */
+    billable?: boolean;
     logged_seconds?: number;
 };
 
@@ -141,6 +144,9 @@ export type DashboardStats = {
         last_month: number;
         difference: number;
         change: number | null;
+        /** One project's sprint velocity instead of tasks (T-502). */
+        metric: 'tasks' | 'velocity';
+        velocity: Velocity | null;
     };
     progress: {
         performing: number | null;

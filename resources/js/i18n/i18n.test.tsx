@@ -7,6 +7,18 @@ import en from '@/i18n/locales/en.json';
 
 type Tree = { [key: string]: string | Tree };
 
+// The app's own code, to find the keys it asks for by name (T-607).
+const sources = import.meta.glob<string>(
+    [
+        '../**/*.{ts,tsx}',
+        '!../**/*.d.ts',
+        '!../routes/**',
+        '!../actions/**',
+        '!../wayfinder/**',
+    ],
+    { query: '?raw', import: 'default', eager: true },
+);
+
 function keysOf(tree: Tree, prefix = ''): string[] {
     return Object.entries(tree).flatMap(([key, value]) =>
         typeof value === 'string'
@@ -28,6 +40,29 @@ describe('i18n', () => {
 
     it('has the same keys in Arabic and English', () => {
         expect(keysOf(ar as Tree).sort()).toEqual(keysOf(en as Tree).sort());
+    });
+
+    it('has every key the code asks for by name', () => {
+        const known = new Set(keysOf(en as Tree));
+        const exists = (key: string) =>
+            known.has(key) ||
+            known.has(`${key}_one`) ||
+            known.has(`${key}_other`);
+        const asked = /\bt\(\s*['"]([a-zA-Z][\w-]*(?:\.[\w-]+)+)['"]/g;
+        const missing: string[] = [];
+
+        const files = Object.entries(sources);
+        expect(files.length).toBeGreaterThan(100);
+
+        for (const [file, source] of files) {
+            for (const match of source.matchAll(asked)) {
+                if (!exists(match[1])) {
+                    missing.push(`${match[1]} (${file})`);
+                }
+            }
+        }
+
+        expect(missing).toEqual([]);
     });
 
     it('knows which way each language reads', () => {

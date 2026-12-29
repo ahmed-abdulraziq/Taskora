@@ -13,6 +13,8 @@ enum CompanyPermission: string
 {
     case UpdateCompany = 'company.update';
     case DeleteCompany = 'company.delete';
+    // Download everything the company holds as a ZIP (H16).
+    case ExportData = 'company.export';
     case TransferOwnership = 'company.transfer';
     case ViewMembers = 'members.view';
     case InviteMembers = 'members.invite';
@@ -28,4 +30,30 @@ enum CompanyPermission: string
     // See everyone's time, approve any timesheet and reopen approved weeks.
     case ManageTimesheets = 'timesheets.manage';
     case ViewUsage = 'usage.view';
+    // Manage every company, department and project folder (not restricted
+    // ones or anyone's My files), the file access log and file sharing settings.
+    case ManageFiles = 'files.manage';
+    // Organize meetings with anyone, and edit or cancel any meeting.
+    case ManageMeetings = 'meetings.manage';
+    // Chat settings, archiving any public room and removing messages in public rooms.
+    // Never reading direct messages or private rooms.
+    case ManageChat = 'chat.manage';
+    // The audit log: role changes, removed members, deleted projects, shares (H10).
+    case ViewAuditLog = 'audit.view';
+    // The company's clients (T-508): add, rename, archive.
+    case ManageClients = 'clients.manage';
+    // The ERP section, when the company turned it on: the catalogue, rates
+    // billed, quotes, statements of dues and payments.
+    case ErpSales = 'erp.sales';
+    // See everyone's expenses, approve them and pay them back.
+    case ErpExpenses = 'erp.expenses';
+    // Profit, and what an hour of each person costs the company.
+    case ErpFinance = 'erp.finance';
+    // Everyone's leave, attendance and advances, and how each works.
+    case ErpPeople = 'erp.people';
+    // Contracts, payroll and what everyone is paid.
+    case ErpPayroll = 'erp.payroll';
+    // Suppliers, purchases and what's in stock, for a company that sells
+    // products.
+    case ErpStock = 'erp.stock';
 }

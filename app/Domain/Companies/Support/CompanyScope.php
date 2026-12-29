@@ -7,7 +7,9 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Scope;
 
 /**
- * Limits every query on a company-owned model to the current company.
+ * Limits every query on a company-owned model to the current company. In
+ * a web or API request with no company picked it fails closed: the query
+ * finds nothing (H7).
  *
  * @template TModel of Model
  *
@@ -25,6 +27,8 @@ class CompanyScope implements Scope
 
         if ($current->check()) {
             $builder->where($model->qualifyColumn('company_id'), $current->id());
+        } elseif ($current->closed()) {
+            $builder->whereRaw('1 = 0');
         }
     }
 }

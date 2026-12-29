@@ -1,8 +1,9 @@
-import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { ArrowDown, ArrowUp, Archive, Trash2, Undo2 } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ProjectRepositories } from '@/components/github/project-repositories';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { NativeSelect } from '@/components/native-select';
@@ -12,13 +13,17 @@ import {
     ProjectFields,
     toPayload,
 } from '@/components/projects/project-fields';
+import { ProjectTemplates } from '@/components/projects/project-templates';
 import type { ProjectFormData } from '@/components/projects/project-fields';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { dashboard } from '@/routes';
+import { index as clientsIndex } from '@/routes/clients';
 import { archive, destroy, index, restore, update } from '@/routes/projects';
+import channelRoutes from '@/routes/projects/channel';
 import labelRoutes from '@/routes/projects/labels';
 import memberRoutes from '@/routes/projects/members';
 import statusRoutes from '@/routes/projects/statuses';
@@ -26,7 +31,9 @@ import type {
     ColorName,
     CompanyRole,
     Project,
+    ProjectRepository,
     ProjectRole,
+    ProjectTemplate,
     StatusCategory,
     TaskStatus,
     TeamSummary,
@@ -43,8 +50,30 @@ type Props = {
         company_role: CompanyRole;
     }[];
     teams: TeamSummary[];
+    clients: { id: number; name: string }[];
+    canManageClients: boolean;
+    githubConnected: boolean;
+    repositories: ProjectRepository[];
+    canLinkRepositories: boolean;
+    channel: TeamsChannel | null;
+    /** Null for whoever can't make projects. */
+    templates: (ProjectTemplate & { can_delete: boolean })[] | null;
     canDelete: boolean;
 };
+
+/** The project's Teams channel (T-506); its address stays on the server. */
+type TeamsChannel = {
+    host: string;
+    events: ChannelEvent[];
+    failures: number;
+    last_error: string | null;
+    last_sent_at: string | null;
+    disabled_at: string | null;
+};
+
+type ChannelEvent = 'created' | 'completed' | 'due_soon';
+
+const CHANNEL_EVENTS: ChannelEvent[] = ['created', 'completed', 'due_soon'];
 
 const ROLES: ProjectRole[] = ['lead', 'member', 'viewer'];
 const CATEGORIES: StatusCategory[] = ['todo', 'in_progress', 'review', 'done'];
@@ -71,6 +100,13 @@ export default function ProjectSettings({
     statuses,
     companyMembers,
     teams,
+    clients,
+    canManageClients,
+    githubConnected,
+    repositories,
+    canLinkRepositories,
+    channel,
+    templates,
     canDelete,
 }: Props) {
     const { t } = useTranslation();
@@ -105,6 +141,39 @@ export default function ProjectSettings({
                     ),
                 ),
         });
+    };
+
+    // Who the project is for and whether its time is billed (T-508).
+    const billing = useForm({
+        client_id: project.client_id ? String(project.client_id) : '',
+        billable: project.billable,
+    });
+
+    const saveBilling = (event: FormEvent) => {
+        event.preventDefault();
+        billing.transform((data) => ({
+            client_id: data.client_id === '' ? null : Number(data.client_id),
+            billable: data.billable,
+        }));
+        billing.patch(update.url(key), options);
+    };
+
+    // Where a task goes when its pull request is merged (T-505).
+    const github = useForm({
+        github_merge_status_id: project.github_merge_status_id
+            ? String(project.github_merge_status_id)
+            : '',
+    });
+
+    const saveGitHub = (event: FormEvent) => {
+        event.preventDefault();
+        github.transform((data) => ({
+            github_merge_status_id:
+                data.github_merge_status_id === ''
+                    ? null
+                    : Number(data.github_merge_status_id),
+        }));
+        github.patch(update.url(key), options);
     };
 
     const [newMember, setNewMember] = useState({ user_id: '', role: 'member' });
@@ -192,6 +261,140 @@ export default function ProjectSettings({
                         </div>
                     </form>
                 </Section>
+
+                <Section
+                    title={t('projects.sections.billing')}
+                    description={t('projects.billingHelp')}
+                >
+                    <form onSubmit={saveBilling} className="grid gap-4">
+                        <div className="grid gap-2 sm:max-w-sm">
+                            <Label htmlFor="project-client">
+                                {t('projects.fields.client')}
+                            </Label>
+                            <NativeSelect
+                                id="project-client"
+                                value={billing.data.client_id}
+                                onChange={(e) =>
+                                    billing.setData('client_id', e.target.value)
+                                }
+                            >
+                                <option value="">
+                                    {t('projects.noClient')}
+                                </option>
+                                {clients.map((client) => (
+                                    <option key={client.id} value={client.id}>
+                                        {client.name}
+                                    </option>
+                                ))}
+                            </NativeSelect>
+                            {clients.length === 0 && (
+                                <p className="text-xs text-muted-foreground">
+                                    {canManageClients ? (
+                                        <Link
+                                            href={clientsIndex()}
+                                            className="underline"
+                                        >
+                                            {t('projects.addClientsFirst')}
+                                        </Link>
+                                    ) : (
+                                        t('projects.noClientsYet')
+                                    )}
+                                </p>
+                            )}
+                            <InputError message={billing.errors.client_id} />
+                        </div>
+                        <label className="flex items-start gap-3 text-sm">
+                            <Checkbox
+                                checked={billing.data.billable}
+                                onCheckedChange={(v) =>
+                                    billing.setData('billable', v === true)
+                                }
+                                className="mt-0.5"
+                            />
+                            <span className="space-y-0.5">
+                                <span className="block font-medium">
+                                    {t('projects.fields.billable')}
+                                </span>
+                                <span className="block text-muted-foreground">
+                                    {t('projects.billableHint')}
+                                </span>
+                            </span>
+                        </label>
+                        <div>
+                            <Button type="submit" disabled={billing.processing}>
+                                {billing.processing && <Spinner />}
+                                {t('common.save')}
+                            </Button>
+                        </div>
+                    </form>
+                </Section>
+
+                <Section
+                    title={t('github.settings.title')}
+                    description={t('github.repositories.help')}
+                >
+                    <ProjectRepositories
+                        projectKey={project.key}
+                        repositories={repositories}
+                        connected={githubConnected}
+                        canLink={canLinkRepositories}
+                    />
+                    {(githubConnected || project.github_merge_status_id) && (
+                        <>
+                            <p className="border-t pt-4 text-sm text-muted-foreground">
+                                {t('github.settings.help')}
+                            </p>
+                            <form
+                                onSubmit={saveGitHub}
+                                className="flex flex-wrap items-end gap-3"
+                            >
+                                <div className="grid gap-2 sm:w-72">
+                                    <Label htmlFor="github-merge-status">
+                                        {t('github.settings.mergeStatus')}
+                                    </Label>
+                                    <NativeSelect
+                                        id="github-merge-status"
+                                        value={
+                                            github.data.github_merge_status_id
+                                        }
+                                        onChange={(e) =>
+                                            github.setData(
+                                                'github_merge_status_id',
+                                                e.target.value,
+                                            )
+                                        }
+                                    >
+                                        <option value="">
+                                            {t('github.settings.dontMove')}
+                                        </option>
+                                        {statuses.map((status) => (
+                                            <option
+                                                key={status.id}
+                                                value={status.id}
+                                            >
+                                                {status.name}
+                                            </option>
+                                        ))}
+                                    </NativeSelect>
+                                    <InputError
+                                        message={
+                                            github.errors.github_merge_status_id
+                                        }
+                                    />
+                                </div>
+                                <Button
+                                    type="submit"
+                                    disabled={github.processing}
+                                >
+                                    {github.processing && <Spinner />}
+                                    {t('common.save')}
+                                </Button>
+                            </form>
+                        </>
+                    )}
+                </Section>
+
+                <ChannelSection projectKey={project.key} channel={channel} />
 
                 <Section
                     title={t('projects.sections.members')}
@@ -488,6 +691,18 @@ export default function ProjectSettings({
                     </form>
                 </Section>
 
+                {templates && (
+                    <Section
+                        title={t('projects.templates.title')}
+                        description={t('projects.templates.help')}
+                    >
+                        <ProjectTemplates
+                            project={project}
+                            templates={templates}
+                        />
+                    </Section>
+                )}
+
                 <Section title={t('projects.sections.danger')}>
                     <div className="flex flex-wrap gap-2">
                         {project.archived ? (
@@ -657,3 +872,160 @@ ProjectSettings.layout = {
         { title: 'nav.projects', href: index() },
     ],
 };
+
+/**
+ * Project settings → Teams channel (T-506): a Workflows webhook address,
+ * what the channel hears about, a test message, and the state after
+ * failed messages.
+ */
+function ChannelSection({
+    projectKey,
+    channel,
+}: {
+    projectKey: string;
+    channel: TeamsChannel | null;
+}) {
+    const { t } = useTranslation();
+    const key = { project: projectKey };
+    const form = useForm<{ webhook_url: string; events: ChannelEvent[] }>({
+        webhook_url: '',
+        events: channel?.events ?? CHANNEL_EVENTS,
+    });
+
+    const save = (event: FormEvent) => {
+        event.preventDefault();
+        form.put(channelRoutes.update.url(key), {
+            preserveScroll: true,
+            onSuccess: () => form.setData('webhook_url', ''),
+        });
+    };
+
+    const toggle = (name: ChannelEvent, on: boolean) =>
+        form.setData(
+            'events',
+            on
+                ? CHANNEL_EVENTS.filter(
+                      (e) => e === name || form.data.events.includes(e),
+                  )
+                : form.data.events.filter((e) => e !== name),
+        );
+
+    return (
+        <Section
+            title={t('projects.channel.title')}
+            description={t('projects.channel.help')}
+        >
+            {channel && (
+                <div
+                    className={
+                        channel.disabled_at
+                            ? 'grid gap-1 rounded-xl border border-destructive/40 bg-destructive/5 p-3 text-sm'
+                            : 'grid gap-1 rounded-xl border p-3 text-sm'
+                    }
+                >
+                    <p className="font-medium">
+                        {channel.disabled_at
+                            ? t('projects.channel.off')
+                            : t('projects.channel.on', { host: channel.host })}
+                    </p>
+                    {channel.last_error && (
+                        <p className="text-muted-foreground">
+                            {t('projects.channel.lastError', {
+                                error: channel.last_error,
+                                n: channel.failures,
+                            })}
+                        </p>
+                    )}
+                    <div className="flex flex-wrap gap-2 pt-1">
+                        <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() =>
+                                router.post(
+                                    channelRoutes.test.url(key),
+                                    {},
+                                    { preserveScroll: true },
+                                )
+                            }
+                        >
+                            {t('projects.channel.test')}
+                        </Button>
+                        <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            onClick={() =>
+                                window.confirm(
+                                    t('projects.channel.confirmRemove'),
+                                ) &&
+                                router.delete(channelRoutes.destroy.url(key), {
+                                    preserveScroll: true,
+                                })
+                            }
+                        >
+                            {t('projects.channel.remove')}
+                        </Button>
+                    </div>
+                </div>
+            )}
+
+            <form onSubmit={save} className="grid gap-4">
+                <div className="grid gap-2">
+                    <Label htmlFor="channel-url">
+                        {channel
+                            ? t('projects.channel.replaceAddress')
+                            : t('projects.channel.address')}
+                    </Label>
+                    <Input
+                        id="channel-url"
+                        type="url"
+                        dir="ltr"
+                        autoComplete="off"
+                        value={form.data.webhook_url}
+                        onChange={(e) =>
+                            form.setData('webhook_url', e.target.value)
+                        }
+                        placeholder={t('projects.channel.placeholder')}
+                        required={!channel}
+                    />
+                    <p className="text-xs text-muted-foreground">
+                        {t('projects.channel.how')}
+                    </p>
+                    <InputError message={form.errors.webhook_url} />
+                </div>
+
+                <fieldset className="grid gap-2">
+                    <legend className="mb-1 text-sm font-medium">
+                        {t('projects.channel.events')}
+                    </legend>
+                    {CHANNEL_EVENTS.map((name) => (
+                        <label
+                            key={name}
+                            className="flex items-center gap-2 text-sm"
+                        >
+                            <Checkbox
+                                checked={form.data.events.includes(name)}
+                                onCheckedChange={(on) =>
+                                    toggle(name, on === true)
+                                }
+                            />
+                            {t(`projects.channel.event.${name}`)}
+                        </label>
+                    ))}
+                </fieldset>
+
+                <Button
+                    type="submit"
+                    className="justify-self-start"
+                    disabled={form.processing}
+                >
+                    {form.processing && <Spinner />}
+                    {channel?.disabled_at
+                        ? t('projects.channel.turnOn')
+                        : t('common.save')}
+                </Button>
+            </form>
+        </Section>
+    );
+}

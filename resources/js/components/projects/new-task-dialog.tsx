@@ -29,12 +29,21 @@ export function NewTaskDialog({
     projects,
     statuses,
     statusId,
+    dueOn,
+    projectKey,
+    sprintId,
 }: {
     open: boolean;
     onOpenChange: (open: boolean) => void;
     projects: Pick<Project, 'id' | 'key' | 'name'>[];
     statuses?: TaskStatus[];
     statusId?: number;
+    /** A due date to start with, as when adding from the Calendar. */
+    dueOn?: string;
+    /** The project to start with, when there are several. */
+    projectKey?: string;
+    /** The sprint it goes in, as when adding from a sprint's Board. */
+    sprintId?: number | null;
 }) {
     const { t } = useTranslation();
     const form = useForm({
@@ -50,12 +59,14 @@ export function NewTaskDialog({
         if (open) {
             form.setData((data) => ({
                 ...data,
-                project: data.project || (projects[0]?.key ?? ''),
+                project:
+                    projectKey ?? (data.project || (projects[0]?.key ?? '')),
                 status_id: statusId ? String(statusId) : data.status_id,
+                due_on: dueOn ?? data.due_on,
             }));
         }
         // Only when the dialog opens.
-    }, [open, statusId]);
+    }, [open, statusId, dueOn, projectKey]);
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
@@ -65,6 +76,7 @@ export function NewTaskDialog({
             priority: data.priority,
             due_on: data.due_on || null,
             ...(data.status_id ? { status_id: Number(data.status_id) } : {}),
+            ...(sprintId ? { sprint_id: sprintId } : {}),
         }));
         form.post(store.url({ project: form.data.project }), {
             preserveScroll: true,

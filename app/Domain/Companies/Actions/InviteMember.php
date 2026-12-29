@@ -25,7 +25,7 @@ class InviteMember
     public function __construct(private UsageLimits $limits) {}
 
     /**
-     * @param  array{email: string, role: CompanyRole, department_id?: int|null, job_title?: string|null}  $data
+     * @param  array{email: string, role: CompanyRole, department_id?: int|null, job_title?: string|null, name?: string|null}  $data
      */
     public function handle(Company $company, Membership $inviter, array $data): Invitation
     {
@@ -54,6 +54,7 @@ class InviteMember
 
             $invitation = $existing ?? new Invitation(['company_id' => $company->id, 'email' => $email]);
             $invitation->fill([
+                'name' => $data['name'] ?? $invitation->name,
                 'role' => $role,
                 'department_id' => $data['department_id'] ?? null,
                 'job_title' => $data['job_title'] ?? null,

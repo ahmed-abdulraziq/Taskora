@@ -52,7 +52,9 @@ return [
     |
     */
 
-    'expiration' => null,
+    // Mobile and API tokens last 60 days by default (H2). Browser sessions
+    // are not affected.
+    'expiration' => env('SANCTUM_TOKEN_EXPIRATION', 60 * 24 * 60),
 
     /*
     |--------------------------------------------------------------------------

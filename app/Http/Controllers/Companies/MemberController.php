@@ -2,13 +2,16 @@
 
 namespace App\Http\Controllers\Companies;
 
+use App\Domain\Companies\Actions\DeactivateMember;
 use App\Domain\Companies\Actions\RemoveMember;
 use App\Domain\Companies\Actions\TransferOwnership;
 use App\Domain\Companies\Actions\UpdateMember;
 use App\Domain\Companies\Enums\CompanyRole;
 use App\Domain\Companies\Models\Company;
+use App\Domain\Companies\Models\CustomRole;
 use App\Domain\Companies\Models\Department;
 use App\Domain\Companies\Models\Invitation;
+use App\Domain\Companies\Models\JoinRequest;
 use App\Domain\Companies\Models\Membership;
 use App\Domain\Companies\Support\CurrentCompany;
 use App\Domain\Companies\Support\UsageLimits;
@@ -16,6 +19,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\V1\MembershipResource;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -44,6 +48,7 @@ class MemberController extends Controller
                 ? Invitation::query()->pending()->latest()->get()->map(fn (Invitation $i) => [
                     'id' => $i->id,
                     'email' => $i->email,
+                    'name' => $i->name,
                     'role' => $i->role->value,
                     'expires_at' => $i->expires_at->toIso8601String(),
                 ])
@@ -56,8 +61,44 @@ class MemberController extends Controller
                 'transfer' => Gate::allows('transferOwnership', $company),
             ],
             'actorRole' => $actor?->role->value,
+            // Open tasks per person, for handing them over (T-120).
+            'openTasks' => Gate::allows('manageMembers', $company) ? $this->openTasks() : (object) [],
             'seats' => $limits->usageFor($company)['members'],
+            // The company's own roles, given to Members (T-509).
+            'customRoles' => Gate::allows('manageMembers', $company)
+                ? CustomRole::query()->orderBy('name')->get(['id', 'name'])->map(fn (CustomRole $r) => ['id' => $r->id, 'name' => $r->name])
+                : [],
+            // Asked to join by the verified domain (T-119).
+            'joinRequests' => Gate::allows('manageMembers', $company)
+                ? JoinRequest::query()->with('user:id,name,email,avatar_url')->where('status', 'pending')->oldest()->get()
+                    ->map(fn (JoinRequest $r) => [
+                        'id' => $r->id,
+                        'name' => $r->user->name,
+                        'email' => $r->user->email,
+                        'avatar_url' => $r->user->avatar_url,
+                        'created_at' => $r->created_at?->toIso8601String(),
+                    ])
+                : [],
         ]);
+    }
+
+    /**
+     * @return array<int, int> open tasks assigned, by user id
+     */
+    private function openTasks(): array
+    {
+        /** @var array<int, int> $counts */
+        $counts = DB::table('task_user')
+            ->join('tasks', 'tasks.id', '=', 'task_user.task_id')
+            ->where('tasks.company_id', $this->current->id())
+            ->whereNull('tasks.completed_at')
+            ->groupBy('task_user.user_id')
+            ->selectRaw('task_user.user_id, COUNT(*) as open')
+            ->pluck('open', 'task_user.user_id')
+            ->map(fn ($n) => (int) $n)
+            ->all();
+
+        return $counts;
     }
 
     public function update(Request $request, Company $company, Membership $member, UpdateMember $updateMember): RedirectResponse
@@ -66,6 +107,7 @@ class MemberController extends Controller
 
         $data = $request->validate([
             'role' => ['sometimes', 'nullable', Rule::enum(CompanyRole::class)],
+            'custom_role_id' => ['sometimes', 'nullable', 'integer'],
             'job_title' => ['sometimes', 'nullable', 'string', 'max:100'],
             'department_id' => ['sometimes', 'nullable', 'integer'],
             'manager_id' => ['sometimes', 'nullable', 'integer'],
@@ -98,6 +140,31 @@ class MemberController extends Controller
         }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('companies.member_removed')]);
+
+        return back();
+    }
+
+    /**
+     * Offboarding (T-120): locks the member out and hands over their open tasks.
+     */
+    public function deactivate(Request $request, Company $company, Membership $member, DeactivateMember $deactivate): RedirectResponse
+    {
+        Gate::authorize('manageMembers', $company);
+
+        $data = $request->validate(['hand_over_to' => ['nullable', 'integer']]);
+        $moved = $deactivate->deactivate($member, $this->current->membership() ?? abort(403), isset($data['hand_over_to']) ? (int) $data['hand_over_to'] : null);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('companies.member_deactivated', ['name' => $member->user->name, 'tasks' => $moved])]);
+
+        return back();
+    }
+
+    public function reactivate(Company $company, Membership $member, DeactivateMember $deactivate): RedirectResponse
+    {
+        Gate::authorize('manageMembers', $company);
+
+        $deactivate->reactivate($member, $this->current->membership() ?? abort(403));
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('companies.member_reactivated', ['name' => $member->user->name])]);
 
         return back();
     }

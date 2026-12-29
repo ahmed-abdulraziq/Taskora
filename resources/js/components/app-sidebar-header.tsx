@@ -1,4 +1,6 @@
 import { Breadcrumbs } from '@/components/breadcrumbs';
+import { ChatButton } from '@/components/chat/chat-button';
+import { NotificationBell } from '@/components/collaboration/notification-bell';
 import { LanguageSwitcher } from '@/components/language-switcher';
 import { TimerWidget } from '@/components/time/timer-widget';
 import { SidebarTrigger } from '@/components/ui/sidebar';
@@ -16,6 +18,8 @@ export function AppSidebarHeader({
                 <Breadcrumbs breadcrumbs={breadcrumbs} />
             </div>
             <TimerWidget />
+            <ChatButton />
+            <NotificationBell />
             <LanguageSwitcher variant="ghost" />
         </header>
     );

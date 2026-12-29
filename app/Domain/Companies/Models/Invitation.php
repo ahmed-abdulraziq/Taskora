@@ -19,6 +19,7 @@ use Illuminate\Support\Carbon;
  * @property int $id
  * @property int $company_id
  * @property string $email
+ * @property string|null $name The name given in a bulk invite (T-120)
  * @property CompanyRole $role
  * @property int|null $department_id
  * @property string|null $job_title
@@ -37,7 +38,7 @@ class Invitation extends Model
     /** @use HasFactory<InvitationFactory> */
     use BelongsToCompany, HasFactory;
 
-    protected $fillable = ['company_id', 'email', 'role', 'department_id', 'job_title', 'token_hash', 'invited_by', 'expires_at'];
+    protected $fillable = ['company_id', 'email', 'name', 'role', 'department_id', 'job_title', 'token_hash', 'invited_by', 'expires_at'];
 
     protected $hidden = ['token_hash'];
 

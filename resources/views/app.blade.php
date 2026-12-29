@@ -5,7 +5,7 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
 
         {{-- Inline script to detect system dark mode preference and apply it immediately --}}
-        <script>
+        <script nonce="{{ Vite::cspNonce() }}">
             (function() {
                 const appearance = '{{ $appearance ?? "system" }}';
 
@@ -20,7 +20,7 @@
         </script>
 
         {{-- Inline style to set the HTML background color based on our theme in app.css --}}
-        <style>
+        <style nonce="{{ Vite::cspNonce() }}">
             html {
                 background-color: oklch(1 0 0);
             }
@@ -37,8 +37,25 @@
 
         @viteReactRefresh
         @vite(['resources/css/app.css', 'resources/js/app.tsx', "resources/js/pages/{$page['component']}.tsx"])
+        @isset($meta)
+            {{-- The public pages (T-601): for search engines and link previews. --}}
+            <meta name="description" content="{{ $meta['description'] }}">
+            <link rel="canonical" href="{{ $meta['canonical'] }}">
+            @foreach ($meta['alternates'] as $hreflang => $href)
+                <link rel="alternate" hreflang="{{ $hreflang }}" href="{{ $href }}">
+            @endforeach
+            <meta property="og:type" content="website">
+            <meta property="og:site_name" content="Taskora">
+            <meta property="og:title" content="{{ $meta['title'] }}">
+            <meta property="og:description" content="{{ $meta['description'] }}">
+            <meta property="og:url" content="{{ $meta['canonical'] }}">
+            <meta property="og:locale" content="{{ $meta['locale'] }}">
+            <meta property="og:image" content="{{ asset('images/landing/og.png') }}">
+            <meta name="twitter:card" content="summary_large_image">
+        @endisset
+
         <x-inertia::head>
-            <title>{{ config('app.name', 'Taskora') }}</title>
+            <title>{{ $meta['title'] ?? config('app.name', 'Taskora') }}</title>
         </x-inertia::head>
     </head>
     <body class="font-sans antialiased">

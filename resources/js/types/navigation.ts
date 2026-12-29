@@ -12,4 +12,6 @@ export type NavItem = {
     icon?: LucideIcon | null;
     isActive?: boolean;
     badge?: number;
+    /** Active on its own page only, not on the pages under it. */
+    exact?: boolean;
 };

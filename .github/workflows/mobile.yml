@@ -1,0 +1,45 @@
+name: mobile
+
+# The phone app (mobile/): format, lint and tests.
+# mobile-android.yml builds the apps themselves.
+
+on:
+  push:
+    branches:
+      - main
+    paths: &paths
+      - mobile/**
+      # The app says the same words.
+      - resources/js/i18n/locales/**
+      - .github/workflows/mobile.yml
+  pull_request:
+    paths: *paths
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    defaults:
+      run:
+        working-directory: mobile
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@1c5eb12d812966ca84680edc38353a0851c8fd56 # v2.14.0
+        with:
+          flutter-version: 3.50.4
+          cache: true
+
+      - run: flutter pub get --enforce-lockfile
+      - run: dart format --output none --set-exit-if-changed lib test integration_test
+      - run: flutter analyze
+      - run: flutter test

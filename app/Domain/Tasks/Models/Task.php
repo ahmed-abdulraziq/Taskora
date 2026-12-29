@@ -4,8 +4,10 @@ namespace App\Domain\Tasks\Models;
 
 use App\Domain\Companies\Support\BelongsToCompany;
 use App\Domain\Projects\Models\Label;
+use App\Domain\Projects\Models\Milestone;
 use App\Domain\Projects\Models\Project;
 use App\Domain\Projects\Models\TaskStatus;
+use App\Domain\Sprints\Models\Sprint;
 use App\Domain\Tasks\Enums\StatusCategory;
 use App\Domain\Tasks\Enums\TaskPriority;
 use App\Domain\Tasks\Enums\TaskType;
@@ -21,6 +23,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * A task or, with a parent, a subtask. Numbered per project: VTX-123.
@@ -29,6 +32,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int $company_id
  * @property int $project_id
  * @property int|null $parent_id
+ * @property int|null $milestone_id
+ * @property int|null $sprint_id
  * @property int $status_id
  * @property int $number
  * @property string $title
@@ -48,7 +53,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property-read Project $project
  * @property-read TaskStatus $status
  * @property-read Task|null $parent
+ * @property-read Milestone|null $milestone
+ * @property-read Sprint|null $sprint
  * @property-read Collection<int, Task> $subtasks
+ * @property-read TaskRepeat|null $repeat
  * @property-read Collection<int, User> $assignees
  * @property-read Collection<int, Label> $labels
  * @property-read Collection<int, Task> $blockers
@@ -61,7 +69,7 @@ class Task extends Model
     use BelongsToCompany, HasFactory;
 
     protected $fillable = [
-        'company_id', 'project_id', 'parent_id', 'status_id', 'number', 'title', 'description',
+        'company_id', 'project_id', 'parent_id', 'milestone_id', 'sprint_id', 'status_id', 'number', 'title', 'description',
         'type', 'priority', 'story_points', 'estimate_minutes', 'starts_on', 'due_on',
         'position', 'created_by',
     ];
@@ -78,6 +86,8 @@ class Task extends Model
             'company_id' => 'integer',
             'project_id' => 'integer',
             'parent_id' => 'integer',
+            'milestone_id' => 'integer',
+            'sprint_id' => 'integer',
             'status_id' => 'integer',
             'number' => 'integer',
             'type' => TaskType::class,
@@ -119,6 +129,22 @@ class Task extends Model
     }
 
     /**
+     * @return BelongsTo<Milestone, $this>
+     */
+    public function milestone(): BelongsTo
+    {
+        return $this->belongsTo(Milestone::class);
+    }
+
+    /**
+     * @return BelongsTo<Sprint, $this>
+     */
+    public function sprint(): BelongsTo
+    {
+        return $this->belongsTo(Sprint::class);
+    }
+
+    /**
      * @return BelongsTo<TaskStatus, $this>
      */
     public function status(): BelongsTo
@@ -140,6 +166,16 @@ class Task extends Model
     public function subtasks(): HasMany
     {
         return $this->hasMany(Task::class, 'parent_id')->orderBy('position')->orderBy('id');
+    }
+
+    /**
+     * How it comes back, on the latest task of a series.
+     *
+     * @return HasOne<TaskRepeat, $this>
+     */
+    public function repeat(): HasOne
+    {
+        return $this->hasOne(TaskRepeat::class);
     }
 
     /**
@@ -193,6 +229,11 @@ class Task extends Model
      */
     public function isBlocked(): bool
     {
+        // withListData() asks the database instead of loading each blocker.
+        if (array_key_exists('has_open_blockers', $this->attributes)) {
+            return (bool) $this->attributes['has_open_blockers'];
+        }
+
         if ($this->relationLoaded('blockers')) {
             return $this->blockers->contains(fn (Task $t) => $t->completed_at === null);
         }
@@ -207,7 +248,8 @@ class Task extends Model
      */
     public function scopeWithListData(Builder $query): void
     {
-        $query->with(['project', 'status', 'assignees', 'labels', 'blockers'])
+        $query->with(['project', 'status', 'assignees', 'labels', 'repeat'])
+            ->withExists(['blockers as has_open_blockers' => fn ($q) => $q->whereNull('completed_at')])
             ->withCount([
                 'subtasks',
                 'subtasks as subtasks_done_count' => fn ($q) => $q->whereNotNull('completed_at'),

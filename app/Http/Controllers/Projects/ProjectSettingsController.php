@@ -2,15 +2,19 @@
 
 namespace App\Http\Controllers\Projects;
 
+use App\Domain\Clients\Models\Client;
 use App\Domain\Companies\Enums\ProjectRole;
 use App\Domain\Companies\Models\Company;
 use App\Domain\Companies\Models\Team;
+use App\Domain\GitHub\Models\GitHubConnection;
+use App\Domain\GitHub\Queries\RepositoryFeed;
 use App\Domain\Projects\Actions\DeleteTaskStatus;
 use App\Domain\Projects\Actions\SaveLabel;
 use App\Domain\Projects\Actions\SaveTaskStatus;
 use App\Domain\Projects\Actions\SetProjectMember;
 use App\Domain\Projects\Models\Label;
 use App\Domain\Projects\Models\Project;
+use App\Domain\Projects\Models\ProjectTemplate;
 use App\Domain\Projects\Models\TaskStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Projects\ProjectRules;
@@ -32,7 +36,7 @@ class ProjectSettingsController extends Controller
     {
         Gate::authorize('update', $project);
 
-        $project->load(['members', 'teams', 'labels']);
+        $project->load(['members', 'teams', 'labels', 'client', 'channel']);
         $statuses = $project->statuses()->withCount('tasks')->get();
 
         return Inertia::render('projects/settings', [
@@ -49,6 +53,30 @@ class ProjectSettingsController extends Controller
                     'company_role' => $u->getRelationValue('membership')->role->value,
                 ]),
             'teams' => Team::query()->orderBy('name')->get(['id', 'name', 'color']),
+            // Clients to pick from (T-508): the current ones, and the one
+            // the project already has even if it was archived.
+            'clients' => Client::query()
+                ->where(fn ($q) => $q->whereNull('archived_at')->orWhere('id', $project->client_id))
+                ->orderBy('name')
+                ->get(['id', 'name']),
+            'canManageClients' => Gate::allows('manageClients', $company),
+            // T-505: the merge status is offered once the company has GitHub.
+            'githubConnected' => GitHubConnection::query()->exists(),
+            'repositories' => app(RepositoryFeed::class)->repositories($project),
+            'canLinkRepositories' => Gate::allows('update', $company),
+            // T-506: the address itself never leaves the server.
+            'channel' => $project->channel ? [
+                'host' => $project->channel->host(),
+                'events' => $project->channel->events,
+                'failures' => $project->channel->failures,
+                'last_error' => $project->channel->last_error ? ProjectChannelController::problem($project->channel->last_error) : null,
+                'last_sent_at' => $project->channel->last_sent_at?->toIso8601String(),
+                'disabled_at' => $project->channel->disabled_at?->toIso8601String(),
+            ] : null,
+            // Projects kept to start new ones from, for whoever makes projects.
+            'templates' => Gate::allows('create', Project::class)
+                ? ProjectTemplate::query()->orderBy('name')->get()->map(fn (ProjectTemplate $t) => [...$t->present(), 'can_delete' => Gate::allows('delete', $t)])
+                : null,
             'canDelete' => Gate::allows('delete', $project),
         ]);
     }

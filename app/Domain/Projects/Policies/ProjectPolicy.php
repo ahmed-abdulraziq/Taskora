@@ -42,4 +42,13 @@ class ProjectPolicy
     {
         return $this->access->canEdit($user, $project);
     }
+
+    /**
+     * Comment on the project or its tasks: anyone who sees it, while it's
+     * not archived (T-401).
+     */
+    public function comment(User $user, Project $project): bool
+    {
+        return $this->access->canView($user, $project) && ! $project->isArchived();
+    }
 }

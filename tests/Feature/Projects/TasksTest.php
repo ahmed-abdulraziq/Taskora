@@ -214,7 +214,8 @@ it('renders the project pages with the task drawer', function () {
     $task = makeTask($this->project, $this->owner, ['title' => 'Drawer task']);
 
     $this->actingAs($this->owner)->get(route('company.dashboard', $this->company))
-        ->assertInertia(fn ($page) => $page->component('dashboard')->has('projects', 1)->has('tasks', 1)->has('teams'));
+        ->assertInertia(fn ($page) => $page->component('dashboard')->has('projects', 1)->missing('tasks')->has('teams')
+            ->loadDeferredProps(fn ($reload) => $reload->has('tasks', 1)));
 
     $this->actingAs($this->owner)->get(route('projects.board', [$this->company, $this->project]))
         ->assertInertia(fn ($page) => $page->component('projects/show')->where('view', 'board')->where('can.edit', true));

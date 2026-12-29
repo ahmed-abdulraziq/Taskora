@@ -38,12 +38,15 @@ export function LogTimeDialog({
     tasks = [],
     taskId,
     day,
+    defaultBillable = false,
 }: {
     open: boolean;
     onOpenChange: (open: boolean) => void;
     tasks?: TaskOption[];
     taskId?: number;
     day: string;
+    /** Whether new time starts billable, when the task is fixed. */
+    defaultBillable?: boolean;
 }) {
     const { t } = useTranslation();
     const form = useForm({
@@ -51,20 +54,30 @@ export function LogTimeDialog({
         spent_on: day,
         duration: '',
         note: '',
-        billable: false,
+        billable: defaultBillable,
     });
     const minutes = parseDuration(form.data.duration);
+    // Billable by default when the task's project is (T-508).
+    const billableFor = (id: string) =>
+        taskId
+            ? defaultBillable
+            : (tasks.find((task) => String(task.id) === id)?.billable ?? false);
 
     useEffect(() => {
         if (open) {
             form.clearErrors();
-            form.setData((data) => ({
-                ...data,
-                task_id: taskId
+            form.setData((data) => {
+                const id = taskId
                     ? String(taskId)
-                    : data.task_id || String(tasks[0]?.id ?? ''),
-                spent_on: day,
-            }));
+                    : data.task_id || String(tasks[0]?.id ?? '');
+
+                return {
+                    ...data,
+                    task_id: id,
+                    spent_on: day,
+                    billable: billableFor(id),
+                };
+            });
         }
         // Only when the dialog opens.
     }, [open, taskId, day]);
@@ -88,7 +101,7 @@ export function LogTimeDialog({
         form.post(store.url(), {
             preserveScroll: true,
             onSuccess: () => {
-                form.reset('duration', 'note', 'billable');
+                form.reset('duration', 'note');
                 onOpenChange(false);
             },
         });
@@ -113,7 +126,11 @@ export function LogTimeDialog({
                                 id="log-task"
                                 value={form.data.task_id}
                                 onChange={(e) =>
-                                    form.setData('task_id', e.target.value)
+                                    form.setData((data) => ({
+                                        ...data,
+                                        task_id: e.target.value,
+                                        billable: billableFor(e.target.value),
+                                    }))
                                 }
                                 required
                             >

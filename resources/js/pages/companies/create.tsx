@@ -1,5 +1,5 @@
 import { Form, Head, Link, router } from '@inertiajs/react';
-import { Building2 } from 'lucide-react';
+import { Building2, RotateCcw } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import CompanyController from '@/actions/App/Http/Controllers/Companies/CompanyController';
@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { dashboard } from '@/routes';
+import { deleted, join as joinCompany } from '@/routes/companies';
 import { acceptPending } from '@/routes/invitations';
 import type { CompanyRole } from '@/types';
 
@@ -20,10 +21,20 @@ type PendingInvitation = {
     expires_at: string;
 };
 
+type DomainCompany = {
+    name: string;
+    slug: string;
+    logo_url: string | null;
+    policy: 'auto' | 'request';
+    requested: boolean;
+};
+
 type Props = {
     invitations: PendingInvitation[];
+    domainCompanies: DomainCompany[];
     timezones: string[];
     hasCompanies: boolean;
+    deletedCompanies: number;
 };
 
 function defaultTimezone(timezones: string[]): string {
@@ -34,12 +45,24 @@ function defaultTimezone(timezones: string[]): string {
 
 export default function CreateCompany({
     invitations,
+    domainCompanies,
     timezones,
     hasCompanies,
+    deletedCompanies,
 }: Props) {
     const { t } = useTranslation();
     const [slug, setSlug] = useState('');
     const [joining, setJoining] = useState<number | null>(null);
+    const [joiningDomain, setJoiningDomain] = useState<string | null>(null);
+
+    const joinByDomain = (slug: string) => {
+        setJoiningDomain(slug);
+        router.post(
+            joinCompany.url(slug),
+            {},
+            { onFinish: () => setJoiningDomain(null) },
+        );
+    };
 
     const join = (id: number) => {
         setJoining(id);
@@ -55,6 +78,22 @@ export default function CreateCompany({
             <Head title={t('onboarding.headTitle')} />
 
             <div className="flex flex-col gap-8">
+                {deletedCompanies > 0 && (
+                    <div className="flex items-center gap-3 rounded-xl border border-dashed p-3 text-sm">
+                        <RotateCcw className="size-4 shrink-0 text-muted-foreground" />
+                        <span className="flex-1">
+                            {t('onboarding.deletedNotice', {
+                                n: deletedCompanies,
+                            })}
+                        </span>
+                        <Button size="sm" variant="outline" asChild>
+                            <Link href={deleted()}>
+                                {t('onboarding.deletedLink')}
+                            </Link>
+                        </Button>
+                    </div>
+                )}
+
                 {invitations.length > 0 && (
                     <section className="grid gap-3">
                         <h2 className="text-sm font-medium">
@@ -92,6 +131,62 @@ export default function CreateCompany({
                     </section>
                 )}
 
+                {domainCompanies.length > 0 && (
+                    <section className="grid gap-3">
+                        <h2 className="text-sm font-medium">
+                            {t('onboarding.domainTitle')}
+                        </h2>
+                        {domainCompanies.map((company) => (
+                            <div
+                                key={company.slug}
+                                className="flex items-center gap-3 rounded-xl border p-3"
+                            >
+                                {company.logo_url ? (
+                                    <img
+                                        src={company.logo_url}
+                                        alt=""
+                                        className="size-9 shrink-0 rounded-lg border object-contain"
+                                    />
+                                ) : (
+                                    <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent">
+                                        <Building2 className="size-4" />
+                                    </span>
+                                )}
+                                <div className="grid flex-1 leading-tight">
+                                    <span className="text-sm font-medium">
+                                        {company.name}
+                                    </span>
+                                    <span className="text-xs text-muted-foreground">
+                                        {company.requested
+                                            ? t('onboarding.domainRequested')
+                                            : t(
+                                                  company.policy === 'auto'
+                                                      ? 'onboarding.domainAuto'
+                                                      : 'onboarding.domainRequest',
+                                              )}
+                                    </span>
+                                </div>
+                                {!company.requested && (
+                                    <Button
+                                        size="sm"
+                                        disabled={joiningDomain !== null}
+                                        onClick={() =>
+                                            joinByDomain(company.slug)
+                                        }
+                                    >
+                                        {joiningDomain === company.slug && (
+                                            <Spinner />
+                                        )}
+                                        {company.policy === 'auto'
+                                            ? t('onboarding.join')
+                                            : t('onboarding.askToJoin')}
+                                    </Button>
+                                )}
+                            </div>
+                        ))}
+                    </section>
+                )}
+
                 <Form
                     {...CompanyController.store.form()}
                     className="grid gap-6"
@@ -99,7 +194,8 @@ export default function CreateCompany({
                 >
                     {({ processing, errors }) => (
                         <>
-                            {invitations.length > 0 && (
+                            {(invitations.length > 0 ||
+                                domainCompanies.length > 0) && (
                                 <h2 className="text-sm font-medium">
                                     {t('onboarding.createTitle')}
                                 </h2>

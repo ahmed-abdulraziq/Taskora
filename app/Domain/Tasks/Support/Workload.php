@@ -13,6 +13,8 @@ use Illuminate\Support\Facades\DB;
  */
 class Workload
 {
+    private ?string $todayString = null;
+
     public function __construct(private CurrentCompany $current) {}
 
     /**
@@ -66,8 +68,11 @@ class Workload
      */
     public function isOverdue(Task $task): bool
     {
+        // Worked out once: a long list asks for every task.
+        $this->todayString ??= $this->today()->toDateString();
+
         return $task->completed_at === null
             && $task->due_on !== null
-            && $task->due_on->toDateString() < $this->today()->toDateString();
+            && $task->due_on->toDateString() < $this->todayString;
     }
 }

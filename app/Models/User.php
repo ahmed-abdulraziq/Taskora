@@ -30,12 +30,22 @@ use Laravel\Sanctum\HasApiTokens;
  * @property string|null $avatar_url
  * @property string|null $locale
  * @property int|null $current_company_id
+ * @property Carbon|null $anonymized_at When the account was deleted (H16)
+ * @property array<string, mixed>|null $notification_preferences Which notifications they get (T-403)
  * @property Carbon|null $email_verified_at
  * @property string|null $password
  * @property string|null $two_factor_secret
  * @property string|null $two_factor_recovery_codes
  * @property Carbon|null $two_factor_confirmed_at
  * @property string|null $remember_token
+ * @property string|null $last_sign_in_via password, google or microsoft (T-121)
+ * @property Carbon|null $terms_accepted_at When they accepted the terms and privacy policy (T-602)
+ * @property string|null $terms_version Which version they accepted
+ * @property Carbon|null $deletes_at When the account they asked to delete is erased (T-603)
+ * @property Carbon|null $super_admin_at May open the platform admin panel (T-605); set from the command line only
+ * @property Carbon|null $suspended_at Suspended by a platform admin: can't sign in
+ * @property string|null $suspension_reason
+ * @property Carbon|null $last_active_at Within the hour
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read Collection<int, Membership> $memberships
@@ -43,7 +53,7 @@ use Laravel\Sanctum\HasApiTokens;
  * @property-read Company|null $currentCompany
  */
 #[Fillable(['name', 'email', 'password', 'avatar_url'])]
-#[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
+#[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token', 'notification_preferences'])]
 class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 {
     /** @use HasFactory<UserFactory> */
@@ -58,9 +68,16 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     {
         return [
             'email_verified_at' => 'datetime',
+            'terms_accepted_at' => 'datetime',
             'current_company_id' => 'integer',
             'password' => 'hashed',
             'two_factor_confirmed_at' => 'datetime',
+            'anonymized_at' => 'datetime',
+            'deletes_at' => 'datetime',
+            'super_admin_at' => 'datetime',
+            'suspended_at' => 'datetime',
+            'last_active_at' => 'datetime',
+            'notification_preferences' => 'array',
         ];
     }
 
@@ -82,7 +99,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         return $this->belongsToMany(Company::class, 'company_user')
             ->using(Membership::class)
             ->as('membership')
-            ->withPivot(['id', 'role', 'status', 'job_title', 'department_id', 'manager_id', 'joined_at'])
+            ->withPivot(['id', 'role', 'custom_role_id', 'status', 'job_title', 'department_id', 'manager_id', 'joined_at'])
             ->wherePivot('status', MemberStatus::Active->value)
             ->withTimestamps();
     }
@@ -105,9 +122,48 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         return $this->hasMany(SocialAccount::class);
     }
 
+    /**
+     * Notes that they accepted the current terms and privacy policy (T-602).
+     */
+    public function recordTermsAccepted(): static
+    {
+        $this->forceFill([
+            'terms_accepted_at' => now(),
+            'terms_version' => (string) config('taskora.legal.version'),
+        ])->save();
+
+        return $this;
+    }
+
     public function hasPassword(): bool
     {
         return $this->password !== null;
+    }
+
+    /**
+     * Whether they asked to delete the account and it waits out its grace
+     * period (T-603).
+     */
+    public function isLeaving(): bool
+    {
+        return $this->deletes_at !== null && $this->anonymized_at === null;
+    }
+
+    /**
+     * Whether they may open the platform admin panel (T-605). The panel
+     * also needs two-factor sign-in.
+     */
+    public function isSuperAdmin(): bool
+    {
+        return $this->super_admin_at !== null && $this->anonymized_at === null;
+    }
+
+    /**
+     * No email goes to an account being deleted, or already deleted.
+     */
+    public function routeNotificationForMail(): ?string
+    {
+        return $this->deletes_at === null && $this->anonymized_at === null ? $this->email : null;
     }
 
     /**

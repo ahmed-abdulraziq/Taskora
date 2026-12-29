@@ -1,0 +1,92 @@
+name: performance
+
+# Seeds MySQL with 300 companies full of data (LoadTestSeeder) and times
+# the main pages (taskora:perf). Runs by hand from the Actions tab, and on
+# pull requests that change the seeder or the measuring.
+
+on:
+  workflow_dispatch:
+    inputs:
+      companies:
+        description: Companies to seed
+        default: '300'
+  pull_request:
+    paths:
+      - database/seeders/**
+      - app/Support/PageTimings.php
+      - .github/workflows/perf.yml
+
+permissions:
+  contents: read
+
+jobs:
+  perf:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: secret
+          MYSQL_DATABASE: taskora
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -psecret"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      APP_ENV: local
+      APP_DEBUG: 'false'
+      DB_CONNECTION: mysql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_DATABASE: taskora
+      DB_USERNAME: root
+      DB_PASSWORD: secret
+      QUEUE_CONNECTION: sync
+      MAIL_MAILER: array
+      BROADCAST_CONNECTION: 'null'
+      # Inertia's DevTools record every prop of every page in local; that
+      # is a development cost, not what people get, so leave it out.
+      INERTIA_DEVTOOLS_ENABLED: 'false'
+      SEED_COMPANIES: ${{ github.event.inputs.companies || '300' }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: '8.3'
+          tools: composer:v2
+          coverage: none
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+
+      - name: Setup Application
+        run: composer setup
+
+      - name: Seed companies
+        run: php -d memory_limit=1G artisan db:seed --class=LoadTestSeeder --force
+
+      - name: Count rows
+        run: |
+          for table in companies users company_user projects tasks time_entries timesheets files meetings meeting_attendees conversations messages; do
+            echo "$table: $(mysql -h127.0.0.1 -uroot -psecret -N -e "select count(*) from taskora.$table" 2>/dev/null)"
+          done | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Time the main pages
+        run: |
+          php artisan optimize
+          php -d memory_limit=1G artisan taskora:perf --companies=3 --runs=5 --json=perf.json | tee perf.txt
+          { echo '```'; cat perf.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,97 @@
+name: backup
+
+# Restore drill (H15): seeds MySQL with demo companies and their files,
+# backs them up (encrypted), wipes the database and the files, restores
+# the backup and fails if any table's rows or any file is missing. Weekly,
+# by hand from the Actions tab, and on pull requests that change backups.
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '30 4 * * 1'
+  pull_request:
+    paths:
+      - app/Support/Backup/**
+      - routes/console.php
+      - .github/workflows/backup.yml
+
+permissions:
+  contents: read
+
+jobs:
+  drill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: secret
+          MYSQL_DATABASE: taskora
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -psecret"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      APP_ENV: local
+      DB_CONNECTION: mysql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_DATABASE: taskora
+      DB_USERNAME: root
+      DB_PASSWORD: secret
+      QUEUE_CONNECTION: sync
+      MAIL_MAILER: array
+      BROADCAST_CONNECTION: 'null'
+      SEED_COMPANIES: '3'
+      TASKORA_BACKUP_PASSWORD: drill-only-password
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: '8.3'
+          tools: composer:v2
+          coverage: none
+
+      - name: Install
+        run: |
+          composer install --no-interaction --prefer-dist --no-progress
+          cp .env.example .env
+          php artisan key:generate
+          php artisan migrate --force
+
+      - name: Seed companies with files
+        run: |
+          php -d memory_limit=1G artisan db:seed --class=LoadTestSeeder --force
+          find storage/app/private/companies -type f | sort > files-before.txt
+          echo "Stored files: $(wc -l < files-before.txt)" | tee -a "$GITHUB_STEP_SUMMARY"
+          test -s files-before.txt
+
+      - name: Back up
+        run: php artisan taskora:backup | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Lose everything
+        run: |
+          php artisan db:wipe --force
+          rm -rf storage/app/private/companies storage/app/public/companies
+
+      - name: Restore
+        run: php artisan taskora:restore --force --strict | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Check it is all back
+        run: |
+          find storage/app/private/companies -type f | sort > files-after.txt
+          diff files-before.txt files-after.txt
+          php artisan migrate:status | tail -n 3
+          php artisan taskora:health

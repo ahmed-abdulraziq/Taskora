@@ -3,6 +3,7 @@
 use App\Domain\Companies\Enums\CompanyRole;
 use App\Domain\Companies\Models\Company;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 
 it('lets a verified user register a company and become its owner', function () {
     $user = User::factory()->create();
@@ -92,6 +93,30 @@ it('lets owners and admins edit the company profile', function () {
     expect($company->fresh())
         ->name->toBe('Renamed')
         ->timezone->toBe('Asia/Riyadh');
+});
+
+it('keeps the work week as numbers when the form sends text', function () {
+    [$owner, $company] = memberOf();
+
+    $this->actingAs($owner)
+        ->post(route('company.update', $company), [
+            'name' => $company->name,
+            'work_week' => ['6', '7', '1'],
+        ])
+        ->assertSessionHasNoErrors();
+
+    expect(json_decode($company->fresh()->getRawOriginal('work_week')))->toBe([6, 7, 1]);
+
+    $this->actingAs($owner)
+        ->get(route('company.edit', $company))
+        ->assertInertia(fn ($page) => $page->where('company.work_week', [6, 7, 1]));
+});
+
+it('reads a work week that was already saved as text', function () {
+    [, $company] = memberOf();
+    DB::table('companies')->where('id', $company->id)->update(['work_week' => '["6","7"]']);
+
+    expect($company->fresh()->work_week)->toBe([6, 7]);
 });
 
 it('hides company settings from members', function () {

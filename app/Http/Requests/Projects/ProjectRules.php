@@ -5,6 +5,7 @@ namespace App\Http\Requests\Projects;
 use App\Domain\Companies\Enums\ProjectRole;
 use App\Domain\Projects\Enums\ProjectStatus;
 use App\Domain\Shared\Enums\Color;
+use App\Domain\Tasks\Enums\RepeatFrequency;
 use App\Domain\Tasks\Enums\StatusCategory;
 use App\Domain\Tasks\Enums\TaskPriority;
 use App\Domain\Tasks\Enums\TaskType;
@@ -37,6 +38,11 @@ class ProjectRules
             'due_on' => ['nullable', 'date', 'after_or_equal:starts_on'],
             'team_ids' => ['nullable', 'array', 'max:50'],
             'team_ids.*' => ['integer'],
+            'client_id' => ['nullable', 'integer'],
+            // Only read when a project is made.
+            'template_id' => ['nullable', 'integer'],
+            'billable' => ['sometimes', 'boolean'],
+            'github_merge_status_id' => ['nullable', 'integer'],
         ];
     }
 
@@ -93,10 +99,41 @@ class ProjectRules
             'due_on' => ['nullable', 'date'],
             'status_id' => ['sometimes', 'nullable', 'integer'],
             'parent_id' => $partial ? ['prohibited'] : ['nullable', 'integer'],
+            'milestone_id' => ['sometimes', 'nullable', 'integer'],
+            'sprint_id' => ['sometimes', 'nullable', 'integer'],
             'assignee_ids' => ['sometimes', 'nullable', 'array', 'max:20'],
             'assignee_ids.*' => ['integer'],
             'label_ids' => ['sometimes', 'nullable', 'array', 'max:20'],
             'label_ids.*' => ['integer'],
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function milestone(bool $partial = false): array
+    {
+        $required = $partial ? 'sometimes' : 'required';
+
+        return [
+            'name' => [$required, 'string', 'max:120'],
+            'description' => ['sometimes', 'nullable', 'string', 'max:2000'],
+            'due_on' => [$required, 'date'],
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function sprint(bool $partial = false): array
+    {
+        $required = $partial ? 'sometimes' : 'required';
+
+        return [
+            'name' => [$required, 'string', 'max:120'],
+            'goal' => ['sometimes', 'nullable', 'string', 'max:500'],
+            'starts_on' => [$required, 'date_format:Y-m-d'],
+            'ends_on' => [$required, 'date_format:Y-m-d', 'after_or_equal:starts_on'],
         ];
     }
 
@@ -112,6 +149,25 @@ class ProjectRules
             'lead_user_id' => ['nullable', 'integer'],
             'member_ids' => ['nullable', 'array', 'max:200'],
             'member_ids.*' => ['integer'],
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function template(): array
+    {
+        return ['name' => ['required', 'string', 'max:100']];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function repeat(): array
+    {
+        return [
+            'frequency' => ['required', Rule::enum(RepeatFrequency::class)],
+            'ends_on' => ['nullable', 'date_format:Y-m-d'],
         ];
     }
 }

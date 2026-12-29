@@ -10,6 +10,7 @@ use App\Domain\Companies\Support\CurrentCompany;
 use App\Domain\Projects\Models\Project;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 
 /**
  * What a user may do in a project: their project role, raised or capped by
@@ -74,6 +75,36 @@ class ProjectAccess
     }
 
     /**
+     * Looks up the user's own role in each of these projects in one query,
+     * so that roleFor(), canView() and canEdit() on them ask nothing more.
+     * It loads a members relation holding only this user: use it on
+     * projects loaded for access checks, never on ones whose members are
+     * shown.
+     *
+     * @param  iterable<Project>  $projects
+     */
+    public function loadRoles(User $user, iterable $projects): void
+    {
+        $membership = $this->current->membership();
+
+        // Owners and Admins are Leads everywhere: roleFor() doesn't look.
+        if ($membership?->user_id === $user->id && $membership->can(CompanyPermission::ManageAllProjects)) {
+            return;
+        }
+
+        /** @var EloquentCollection<int, Project> $missing */
+        $missing = new EloquentCollection;
+
+        foreach ($projects as $project) {
+            if (! $project->relationLoaded('members')) {
+                $missing->push($project);
+            }
+        }
+
+        $missing->load(['members' => fn ($q) => $q->where('users.id', $user->id)]);
+    }
+
+    /**
      * The projects of the current company that the user can see.
      *
      * @return Builder<Project>
@@ -88,6 +119,15 @@ class ProjectAccess
         }
 
         return $query;
+    }
+
+    /**
+     * Guests (a client or a contractor) never see internal comments or
+     * anyone's hours (T-508).
+     */
+    public function isGuest(User $user, int $companyId): bool
+    {
+        return $this->membership($user, $companyId)?->role === CompanyRole::Guest;
     }
 
     private function membership(User $user, int $companyId): ?Membership

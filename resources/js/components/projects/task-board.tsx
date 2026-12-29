@@ -27,6 +27,7 @@ import { useTranslation } from 'react-i18next';
 import {
     AvatarStack,
     BlockedBadge,
+    RepeatMark,
     ColorDot,
     DueDate,
     LabelChip,
@@ -75,6 +76,7 @@ function TaskCard({
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
                 <TypeIcon type={task.type} />
                 <span className="tabular-nums">{task.ref}</span>
+                {task.repeat && <RepeatMark />}
                 {task.is_blocked && <BlockedBadge />}
                 <span className="ms-auto">
                     <PriorityBadge priority={task.priority} />
@@ -215,12 +217,15 @@ export function TaskBoard({
     tasks,
     canEdit,
     filtered,
+    sprintId = null,
     onAdd,
 }: {
     statuses: TaskStatus[];
     tasks: Task[];
     canEdit: boolean;
     filtered: boolean;
+    /** The sprint the board shows, when it shows one (T-501). */
+    sprintId?: number | null;
     onAdd?: (statusId: number) => void;
 }) {
     const [columns, setColumns] = useState<Columns>(() =>
@@ -334,7 +339,11 @@ export function TaskBoard({
 
         router.post(
             move.url({ task: Number(a.id) }),
-            { status_id: to, index },
+            {
+                status_id: to,
+                index,
+                ...(sprintId ? { sprint_id: sprintId } : {}),
+            },
             { preserveScroll: true, preserveState: true },
         );
     };

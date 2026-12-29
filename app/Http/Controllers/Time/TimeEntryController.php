@@ -29,7 +29,7 @@ class TimeEntryController extends Controller
         $data = $request->validate(TimeRules::timer());
         $task = TimeRules::resolveTask($data);
 
-        $start->handle($request->user(), $task, $data['note'] ?? null, (bool) ($data['billable'] ?? false));
+        $start->handle($request->user(), $task, $data['note'] ?? null, isset($data['billable']) ? (bool) $data['billable'] : null);
 
         return back();
     }

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Settings;
 
+use App\Domain\Identity\Actions\DeleteAccount;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\ProfileDeleteRequest;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
@@ -44,18 +45,20 @@ class ProfileController extends Controller
     }
 
     /**
-     * Delete the user's profile.
+     * Deletes the account (H16) after a 14-day grace period (T-603). It's
+     * refused, with the reason under the password, while the user alone
+     * owns a company others are in.
      */
-    public function destroy(ProfileDeleteRequest $request): RedirectResponse
+    public function destroy(ProfileDeleteRequest $request, DeleteAccount $delete): RedirectResponse
     {
-        $user = $request->user();
+        $deletesAt = $delete->schedule($request->user());
 
         Auth::logout();
 
-        $user->delete();
-
         $request->session()->invalidate();
         $request->session()->regenerateToken();
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('identity.leaving.scheduled', ['days' => (int) now()->diffInDays($deletesAt, true)])]);
 
         return redirect('/');
     }

@@ -2,9 +2,12 @@
 
 namespace App\Http\Controllers\Settings;
 
+use App\Domain\Identity\Enums\SecurityEventType;
+use App\Domain\Identity\Models\SecurityEvent;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\PasswordUpdateRequest;
 use App\Http\Requests\Settings\TwoFactorAuthenticationRequest;
+use App\Support\UserAgent;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
@@ -39,6 +42,21 @@ class SecurityController extends Controller
                 : [],
             'passwordRules' => Password::defaults()->toPasswordRulesString(),
             'hasPassword' => $request->user()->hasPassword(),
+            // What happened to this account lately (H10).
+            'activity' => SecurityEvent::query()
+                ->where('user_id', $request->user()->id)
+                ->latest('id')
+                ->limit(15)
+                ->get()
+                ->map(fn (SecurityEvent $event) => [
+                    'id' => $event->id,
+                    'event' => $event->event->value,
+                    'data' => $event->data,
+                    'ip' => $event->ip,
+                    'device' => UserAgent::summary($event->user_agent),
+                    'created_at' => $event->created_at?->toIso8601String(),
+                ])
+                ->all(),
         ];
 
         if (Features::canManageTwoFactorAuthentication()) {
@@ -59,6 +77,7 @@ class SecurityController extends Controller
         $request->user()->update([
             'password' => $request->password,
         ]);
+        SecurityEvent::record(SecurityEventType::PasswordChanged, $request->user());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Password updated.')]);
 

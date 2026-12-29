@@ -7,6 +7,7 @@ use App\Domain\Companies\Support\CurrentCompany;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\URL;
+use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -34,6 +35,13 @@ class SetCurrentCompany
         $membership = $company->activeMembershipFor($user);
 
         abort_if(! $membership, 404);
+
+        // Suspended by a platform admin (T-605): closed, with nothing deleted.
+        if ($company->suspended_at !== null) {
+            return $request->expectsJson() && ! $request->header('X-Inertia')
+                ? response()->json(['message' => __('platform.suspended_company')], Response::HTTP_FORBIDDEN)
+                : Inertia::render('companies/suspended', ['company' => $company->name])->toResponse($request)->setStatusCode(Response::HTTP_FORBIDDEN);
+        }
 
         $membership->setRelation('company', $company);
         $this->current->set($company, $membership);

@@ -47,6 +47,17 @@ return [
             'report' => false,
         ],
 
+        // Where taskora:backup keeps its ZIPs (TASKORA_BACKUP_DISK). On this
+        // server they don't survive losing it: copy them off, or use a
+        // bucket elsewhere.
+        'backups' => [
+            'driver' => 'local',
+            'root' => storage_path('app/backups'),
+            'serve' => false,
+            'throw' => false,
+            'report' => false,
+        ],
+
         's3' => [
             'driver' => 's3',
             'key' => env('AWS_ACCESS_KEY_ID'),

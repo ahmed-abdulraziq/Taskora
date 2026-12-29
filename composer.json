@@ -10,17 +10,24 @@
     "license": "MIT",
     "require": {
         "php": "^8.3",
+        "aws/aws-sdk-php": "^3.415",
+        "brick/math": "^1.0",
+        "dedoc/scramble": "^0.13.55",
+        "fakerphp/faker": "^1.24",
+        "firebase/php-jwt": "^7.0",
         "inertiajs/inertia-laravel": "^3.0",
         "laravel/chisel": "^0.1.0",
         "laravel/fortify": "^1.45.0",
         "laravel/framework": "^13.17",
+        "laravel/reverb": "^1.15",
         "laravel/sanctum": "^4.0",
         "laravel/socialite": "^5.20",
         "laravel/tinker": "^3.0",
-        "laravel/wayfinder": "^0.1.14"
+        "laravel/wayfinder": "^0.1.14",
+        "mpdf/mpdf": "^8.3",
+        "sentry/sentry-laravel": "^4.32"
     },
     "require-dev": {
-        "fakerphp/faker": "^1.24",
         "larastan/larastan": "^3.9",
         "laravel/pail": "^1.2.5",
         "laravel/pao": "^1.0.6",
@@ -45,6 +52,7 @@
         }
     },
     "scripts": {
+        "pre-autoload-dump": "Aws\\Script\\Composer\\Composer::removeUnusedServices",
         "setup": [
             "composer install",
             "@php -r \"file_exists('.env') || copy('.env.example', '.env');\"",
@@ -65,11 +73,14 @@
         ],
         "ci:check": [
             "Composer\\Config::disableProcessTimeout",
+            "@check:frontend",
+            "@test"
+        ],
+        "check:frontend": [
             "npm run check",
             "npm run check:rtl",
             "npm run types:check",
-            "npm test",
-            "@test"
+            "npm test"
         ],
         "types:check": [
             "phpstan analyse"
@@ -79,6 +90,14 @@
             "@lint:check",
             "@types:check",
             "@php artisan test"
+        ],
+        "test:coverage": [
+            "Composer\\Config::disableProcessTimeout",
+            "@php artisan config:clear --ansi",
+            "@lint:check",
+            "@types:check",
+            "@php artisan test --coverage-clover=build/coverage/clover.xml",
+            "@php scripts/coverage-check.php build/coverage/clover.xml app/Domain 80"
         ],
         "post-autoload-dump": [
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
@@ -103,10 +122,12 @@
         "laravel": {
             "dont-discover": [],
             "installer": {
-                "post-create-project": [
-                ]
+                "post-create-project": []
             }
-        }
+        },
+        "aws/aws-sdk-php": [
+            "S3"
+        ]
     },
     "config": {
         "optimize-autoloader": true,

@@ -1,5 +1,5 @@
 import { Link, router } from '@inertiajs/react';
-import { LogOut, Settings } from 'lucide-react';
+import { LogOut, Settings, ShieldHalf } from 'lucide-react';
 import {
     DropdownMenuGroup,
     DropdownMenuItem,
@@ -9,6 +9,7 @@ import {
 import { UserInfo } from '@/components/user-info';
 import { useMobileNavigation } from '@/hooks/use-mobile-navigation';
 import { logout } from '@/routes';
+import { overview as platform } from '@/routes/platform';
 import { edit } from '@/routes/profile';
 import type { User } from '@/types';
 import { useTranslation } from 'react-i18next';
@@ -46,6 +47,18 @@ export function UserMenuContent({ user }: Props) {
                         {t('common.settings')}
                     </Link>
                 </DropdownMenuItem>
+                {user.super_admin_at ? (
+                    <DropdownMenuItem asChild>
+                        <Link
+                            className="block w-full cursor-pointer"
+                            href={platform()}
+                            onClick={cleanup}
+                        >
+                            <ShieldHalf className="me-2" />
+                            {t('platform.title')}
+                        </Link>
+                    </DropdownMenuItem>
+                ) : null}
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <DropdownMenuItem asChild>

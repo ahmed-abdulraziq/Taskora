@@ -2,7 +2,15 @@
 
 namespace App\Http\Middleware;
 
+use App\Domain\Chat\Actions\MarkDelivered;
+use App\Domain\Chat\Queries\ChatPresenter;
+use App\Domain\Collaboration\Queries\NotificationCenter;
+use App\Domain\Companies\Enums\CompanyPermission;
+use App\Domain\Companies\Models\Company;
+use App\Domain\Companies\Models\Membership;
 use App\Domain\Companies\Support\CurrentCompany;
+use App\Domain\Erp\Support\Erp;
+use App\Domain\Files\Queries\AccessReviewers;
 use App\Domain\Identity\Enums\SocialProvider;
 use App\Domain\Projects\Models\Project;
 use App\Domain\Projects\Support\ProjectAccess;
@@ -12,6 +20,7 @@ use App\Domain\TimeTracking\Support\Approvers;
 use App\Http\Presenters\TimerState;
 use App\Rules\Turnstile;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -67,6 +76,12 @@ class HandleInertiaRequests extends Middleware
             // Timesheets waiting for this user's approval; null when they
             // review nobody (no Approvals menu item).
             'approvals' => fn () => $this->approvals($request),
+            // Unread chat messages, for the Chat menu item (T-413).
+            'chatUnread' => fn () => $this->chatUnread($request),
+            // The bell (T-403): the unread count on every page, the latest
+            // ones only when it opens.
+            'notificationsUnread' => fn () => $this->notificationsUnread($request),
+            'notificationFeed' => Inertia::optional(fn () => $this->notificationFeed($request)),
             'socialProviders' => fn () => array_map(
                 fn (SocialProvider $p) => ['key' => $p->value, 'label' => $p->label()],
                 SocialProvider::enabled(),
@@ -74,6 +89,42 @@ class HandleInertiaRequests extends Middleware
             'turnstileSiteKey' => fn () => Turnstile::enabled() ? config('services.turnstile.site_key') : null,
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
+    }
+
+    /**
+     * A page that shows what is unread has received it: that is what the
+     * delivered marks in chat mean.
+     */
+    private function chatUnread(Request $request): int
+    {
+        $user = $request->user();
+
+        if (! $user || ! app(CurrentCompany::class)->check()) {
+            return 0;
+        }
+
+        app(MarkDelivered::class)->handle($user);
+
+        return app(ChatPresenter::class)->totalUnread($user);
+    }
+
+    private function notificationsUnread(Request $request): int
+    {
+        $company = app(CurrentCompany::class)->get();
+
+        return $request->user() && $company ? app(NotificationCenter::class)->unread($request->user(), $company) : 0;
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    private function notificationFeed(Request $request): array
+    {
+        $company = app(CurrentCompany::class)->get();
+
+        return $request->user() && $company
+            ? app(NotificationCenter::class)->page($request->user(), $company, null, 10)['items']
+            : [];
     }
 
     /**
@@ -99,17 +150,27 @@ class HandleInertiaRequests extends Middleware
     }
 
     /**
+     * Timesheets and file access requests waiting for this user. Null when
+     * they review nobody's time and no request waits (no Approvals item).
+     *
      * @return array{pending: int}|null
      */
     private function approvals(Request $request): ?array
     {
         $user = $request->user();
 
-        if (! $user || ! app(CurrentCompany::class)->check() || ! app(Approvers::class)->reviewsAnyone($user)) {
+        if (! $user || ! app(CurrentCompany::class)->check()) {
             return null;
         }
 
-        return ['pending' => app(ApprovalQueue::class)->pendingCount($user)];
+        $requests = app(AccessReviewers::class)->pendingFor($user)->count();
+        $reviewsTime = app(Approvers::class)->reviewsAnyone($user);
+
+        if (! $reviewsTime && $requests === 0) {
+            return null;
+        }
+
+        return ['pending' => ($reviewsTime ? app(ApprovalQueue::class)->pendingCount($user) : 0) + $requests];
     }
 
     /**
@@ -142,7 +203,28 @@ class HandleInertiaRequests extends Middleware
             'slug' => $company->slug,
             'logo_url' => $company->logo_url,
             'role' => $membership->role->value,
-            'permissions' => array_map(fn ($p) => $p->value, $membership->role->permissions()),
+            'permissions' => array_map(fn ($p) => $p->value, $membership->permissions()),
+            // The ERP section in the menu: null when it's off, or for Guests.
+            'erp' => $this->erp($request, $company, $membership),
+        ];
+    }
+
+    /**
+     * @return array{profit: bool, stock: bool}|null
+     */
+    private function erp(Request $request, Company $company, Membership $membership): ?array
+    {
+        $erp = app(Erp::class);
+
+        if (! $erp->visibleTo($membership) || ! $erp->enabled($company)) {
+            return null;
+        }
+
+        return [
+            // A project's lead may see profit without erp.finance.
+            'profit' => $membership->can(CompanyPermission::ErpFinance)
+                || (app(CurrentCompany::class)->check() && $request->user() && $erp->profitProjectIds($request->user()) !== []),
+            'stock' => $membership->can(CompanyPermission::ErpStock) && $erp->settings($company)->uses_stock,
         ];
     }
 }

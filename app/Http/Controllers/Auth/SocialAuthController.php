@@ -7,6 +7,7 @@ use App\Domain\Identity\Actions\SignInWithSocialAccount;
 use App\Domain\Identity\Data\SocialProfile;
 use App\Domain\Identity\Enums\SocialProvider;
 use App\Domain\Identity\Exceptions\SocialSignInException;
+use App\Domain\Identity\Support\SignInMethod;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -83,6 +84,9 @@ class SocialAuthController extends Controller
         } catch (SocialSignInException $e) {
             return $this->fail($failRoute, $e->getMessage());
         }
+
+        // Remembered for the Login event, after two-factor if they use it.
+        SignInMethod::expect($request, $user, $provider);
 
         // Two-factor still applies to Google and Microsoft sign-ins.
         if ($user->hasEnabledTwoFactorAuthentication()) {
