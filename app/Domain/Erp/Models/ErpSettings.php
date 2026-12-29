@@ -29,6 +29,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable|null $attendance_from null while attendance is off
  * @property int $late_grace_minutes
  * @property AttendanceCheck $attendance_check how it makes sure people are at work, see Whereabouts
+ * @property list<string>|null $attendance_networks the company's own addresses, see OfficeNetwork
  * @property string|null $payroll_country whose insurance and tax rules it follows
  * @property string $payroll_day_basis 30 or calendar
  * @property bool $payroll_deducts_absence
@@ -46,7 +47,7 @@ class ErpSettings extends Model
     protected $fillable = [
         'company_id', 'currency', 'tax_registered', 'tax_rate', 'payment_days', 'quote_valid_days',
         'terms', 'legal', 'leads_see_profit', 'uses_stock', 'locked_until', 'remind_clients', 'account_codes',
-        'attendance_from', 'late_grace_minutes', 'attendance_check',
+        'attendance_from', 'late_grace_minutes', 'attendance_check', 'attendance_networks',
         'payroll_country', 'payroll_day_basis', 'payroll_deducts_absence', 'pay_rules', 'wages_file',
     ];
 
@@ -68,6 +69,7 @@ class ErpSettings extends Model
             'attendance_from' => 'immutable_date',
             'late_grace_minutes' => 'integer',
             'attendance_check' => AttendanceCheck::class,
+            'attendance_networks' => 'array',
             'payroll_deducts_absence' => 'boolean',
             'pay_rules' => 'array',
             'wages_file' => 'array',

@@ -2963,6 +2963,9 @@
                 "both": "It takes both. This is the strictest."
             },
             "checkHomeNote": "Someone approved to work from home clocks in from anywhere on their days. Clocking out always works, and you see when it was from elsewhere.",
+            "networks": "The company’s internet addresses (optional)",
+            "networksHelp": "When you list addresses, clocking in also has to come from one of them, on top of the check above. One address or range per line. People approved to work from home are not affected.",
+            "addMyNetwork": "Add my current address ({{address}})",
             "places": "Work places",
             "addPlace": "Add a place",
             "editPlace": "Edit place",

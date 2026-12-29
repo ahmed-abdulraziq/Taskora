@@ -47,7 +47,10 @@ type Props = {
         enabled: boolean;
         late_grace_minutes: number;
         check: AttendanceCheck;
+        networks: string[];
     };
+    /** This person's internet address, as the server sees it. */
+    your_address: string | null;
     places: WorkPlace[];
     devices: AttendanceDevice[];
     workHours: { start: string; end: string };
@@ -71,19 +74,28 @@ export default function AttendanceSetup(props: Props) {
     );
 }
 
-function Rules({ settings, workHours }: Props) {
+function Rules({ settings, workHours, your_address }: Props) {
     const { t } = useTranslation();
     const { time: clock } = useErpFormat();
     const form = useForm({
         enabled: settings.enabled,
         late_grace_minutes: String(settings.late_grace_minutes),
         check: settings.check,
+        networks: (settings.networks ?? []).join('\n'),
     });
+    const listed = splitAddresses(form.data.networks);
+    const networkError = Object.entries(form.errors).find(([key]) =>
+        key.startsWith('networks'),
+    )?.[1];
 
     return (
         <form
             onSubmit={(event) => {
                 event.preventDefault();
+                form.transform((data) => ({
+                    ...data,
+                    networks: splitAddresses(data.networks),
+                }));
                 form.put(saveSettings.url(), KEEP);
             }}
         >
@@ -161,6 +173,43 @@ function Rules({ settings, workHours }: Props) {
                         </p>
                         <InputError message={form.errors.check} />
                     </fieldset>
+                    <Field
+                        id="as-networks"
+                        label={t('erp.attendance.networks')}
+                        error={networkError}
+                        hint={t('erp.attendance.networksHelp')}
+                    >
+                        <textarea
+                            id="as-networks"
+                            dir="ltr"
+                            rows={3}
+                            className="min-h-20 w-full max-w-sm rounded-md border bg-transparent px-3 py-2 font-mono text-sm shadow-xs"
+                            placeholder="41.33.10.25"
+                            value={form.data.networks}
+                            onChange={(e) =>
+                                form.setData('networks', e.target.value)
+                            }
+                        />
+                    </Field>
+                    {your_address && !listed.includes(your_address) && (
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            className="justify-self-start"
+                            onClick={() =>
+                                form.setData(
+                                    'networks',
+                                    [...listed, your_address].join('\n'),
+                                )
+                            }
+                        >
+                            <Plus />
+                            {t('erp.attendance.addMyNetwork', {
+                                address: your_address,
+                            })}
+                        </Button>
+                    )}
                     <Button
                         type="submit"
                         className="justify-self-start"
@@ -173,6 +222,14 @@ function Rules({ settings, workHours }: Props) {
             </Panel>
         </form>
     );
+}
+
+/** One address or range per line (or separated by commas). */
+function splitAddresses(text: string): string[] {
+    return text
+        .split(/[\s,]+/)
+        .map((one) => one.trim())
+        .filter((one) => one !== '');
 }
 
 function Places({ places }: { places: WorkPlace[] }) {

@@ -14,8 +14,11 @@ use Illuminate\Support\Facades\DB;
  * in both: "شركة النيل الرقمية" in Arabic (large) and "Delta Labs" in
  * English (medium).
  *
- * - owner@taskora.test owns both, and is a platform admin (/admin, once
- *   two-factor sign-in is on).
+ * - owner@taskora.test owns both. On a computer of your own (not in
+ *   production) it is also a platform admin (/admin, once two-factor
+ *   sign-in is on). Never online: everyone who has the demo password
+ *   could then see and suspend every company on the server. Give a real
+ *   account that access with `php artisan taskora:super-admin`.
  * - admin@, manager@, member@ and guest@taskora.test have that role in
  *   both, with work, time and messages of their own.
  *
@@ -40,6 +43,10 @@ class DemoSeeder extends Seeder
             $this->command->error('The demo data signs everyone in with "password": in production, set SEED_PASSWORD first.');
 
             return;
+        }
+
+        if (app()->isProduction()) {
+            $this->dropDemoPlatformAdmin();
         }
 
         if (User::query()->where('email', 'owner@taskora.test')->exists()) {
@@ -70,12 +77,28 @@ class DemoSeeder extends Seeder
             $user->forceFill(['current_company_id' => $first->id])->save();
         }
 
-        $owner->forceFill(['super_admin_at' => now()])->save();
+        if (! app()->isProduction()) {
+            $owner->forceFill(['super_admin_at' => now()])->save();
+        }
 
         $extra = max(0, (int) (config('taskora.seed_companies') ?? 3) - 2);
 
         for ($i = 0; $i < $extra; $i++) {
             $builder->build(3 + $i, ['small', 'medium', 'large'][$i % 3], $i % 3 === 1 ? 'en' : 'ar');
+        }
+    }
+
+    /**
+     * Online demos seeded before this rule kept the Owner as a platform
+     * admin; seeding runs at every start there, so this takes it back.
+     */
+    private function dropDemoPlatformAdmin(): void
+    {
+        $emails = ['owner@taskora.test', ...array_column(self::ACCOUNTS, 0)];
+        $dropped = User::query()->whereIn('email', $emails)->whereNotNull('super_admin_at')->update(['super_admin_at' => null]);
+
+        if ($dropped > 0) {
+            $this->command->warn("Took platform admin access away from {$dropped} demo account(s).");
         }
     }
 

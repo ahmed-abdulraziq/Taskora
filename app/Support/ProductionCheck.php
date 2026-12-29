@@ -98,6 +98,8 @@ class ProductionCheck
 
         if (! config('taskora.security.trusted_proxies')) {
             $warnings[] = 'TRUSTED_PROXIES is empty: behind Cloudflare or a load balancer, set it so HTTPS and visitor IPs are seen.';
+        } elseif (config('taskora.security.trusted_proxies') === '*') {
+            $warnings[] = 'TRUSTED_PROXIES is "*": safe only when nothing but the proxy can reach the app (Railway, or a firewall that lets only Cloudflare in). Otherwise anyone can name their own IP, which sign-in limits, the audit log and clocking in from the company network rely on. List the proxy addresses instead.';
         }
 
         return ['errors' => $errors, 'warnings' => $warnings];

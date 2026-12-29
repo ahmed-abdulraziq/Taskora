@@ -553,6 +553,8 @@ return [
         'location_far' => 'You’re :distance from :place. Clock in at work.',
         'device_unknown' => 'This device isn’t registered for attendance. Use a company device, or ask to register this one.',
         'device_waiting' => 'This device waits for approval. Use a registered one until then.',
+        'network_outside' => 'Clock in from the company’s internet connection. This device is on another network.',
+        'network_invalid' => 'Enter a valid IP address, or a range such as 41.33.10.0/24.',
         'neither_seen' => ':reason You can also use a registered device.',
         'check_needs_place' => 'Add a work place first, or nobody could clock in.',
         'check_needs_device' => 'Register a device first, or nobody could clock in.',
