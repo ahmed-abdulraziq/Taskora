@@ -47,6 +47,15 @@ Set `TASKORA_PUSH=true` and `FIREBASE_CREDENTIALS_BASE64` to the Firebase
 service account key file in base64 (`base64 -w0 key.json`). The container
 writes it to a file only the app can read.
 
+## Visitors' addresses
+
+nginx gives the app Railway's `X-Real-IP` as the visitor's address
+(attendance from the company's network and sign-in limits go by it).
+Checked on the live site on 29 December 2026: a visitor's own address is
+stored, and one made up in `X-Real-IP` or `X-Forwarded-For` is replaced
+by Railway. Check again after putting Cloudflare or another proxy in
+front.
+
 ## What it uses
 
 About 0.5 GB of memory in all and 250 MB for the database. Each deploy
