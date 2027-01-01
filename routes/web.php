@@ -64,6 +64,7 @@ use App\Http\Controllers\Meetings\MeetingController;
 use App\Http\Controllers\Meetings\MeetingWorkController;
 use App\Http\Controllers\Meetings\OnlineMeetingController;
 use App\Http\Controllers\Meetings\RsvpController;
+use App\Http\Controllers\Performance\PerformanceController;
 use App\Http\Controllers\Projects\MilestoneController;
 use App\Http\Controllers\Projects\MyTasksController;
 use App\Http\Controllers\Projects\ProjectBudgetController;
@@ -230,6 +231,9 @@ Route::prefix('{company}')
         Route::get('dashboard', [DashboardController::class, 'show'])->name('company.dashboard');
         Route::post('getting-started/hide', [DashboardController::class, 'hideGettingStarted'])->name('company.getting-started.hide');
         Route::get('search', SearchController::class)->middleware('throttle:120,1')->name('search');
+
+        // What someone finished, for them, their manager and the Owner.
+        Route::get('performance/{user?}', [PerformanceController::class, 'show'])->whereNumber('user')->withoutScopedBindings()->name('performance.show');
 
         Route::get('members', [MemberController::class, 'index'])->name('members.index');
         Route::patch('members/{member}', [MemberController::class, 'update'])->name('members.update');

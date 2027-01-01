@@ -34,6 +34,7 @@ import {
     ShieldCheck,
     Timer,
     TreePalm,
+    TrendingUp,
     Truck,
     UserCog,
     Users,
@@ -83,6 +84,7 @@ import { index as integrations } from '@/routes/integrations';
 import { index as meetings } from '@/routes/meetings';
 import { index as members } from '@/routes/members';
 import { index as myTasks } from '@/routes/my-tasks';
+import { show as performance } from '@/routes/performance';
 import { edit as settings } from '@/routes/profile';
 import { index as reports } from '@/routes/reports';
 import { index as teams } from '@/routes/teams';
@@ -141,6 +143,15 @@ export function mainNavItems(
         ...(company.permissions.includes('reports.view')
             ? [{ title: 'nav.reports', href: reports(), icon: ChartColumn }]
             : []),
+        ...(company.role === 'guest'
+            ? []
+            : [
+                  {
+                      title: 'nav.performance',
+                      href: performance(),
+                      icon: TrendingUp,
+                  },
+              ]),
         { title: 'nav.settings', href: settings(), icon: Settings },
     ];
 }

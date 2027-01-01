@@ -25,6 +25,7 @@ use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\MeetingController;
 use App\Http\Controllers\Api\V1\MemberController;
 use App\Http\Controllers\Api\V1\NotificationController;
+use App\Http\Controllers\Api\V1\PerformanceController;
 use App\Http\Controllers\Api\V1\ProjectController;
 use App\Http\Controllers\Api\V1\ProjectSetupController;
 use App\Http\Controllers\Api\V1\ProjectTemplateController;
@@ -169,6 +170,8 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
             Route::post('notifications/read', [NotificationController::class, 'readAll'])->name('notifications.read-all');
             Route::post('notifications/{notification}/read', [NotificationController::class, 'read'])->whereUuid('notification')->name('notifications.read');
 
+            Route::get('performance', [PerformanceController::class, 'index'])->name('performance.index');
+            Route::get('performance/{user}', [PerformanceController::class, 'show'])->whereNumber('user')->name('performance.show');
             Route::get('dashboard', DashboardController::class)->name('dashboard');
             Route::get('search', SearchController::class)->name('search');
 
