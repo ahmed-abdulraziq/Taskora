@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Clients;
 
 use App\Domain\Clients\Actions\ManageClient;
+use App\Domain\Clients\Actions\ManageClientPage;
 use App\Domain\Clients\Models\Client;
+use App\Domain\Clients\Queries\ClientPagePresenter;
 use App\Domain\Companies\Models\Company;
 use App\Domain\Projects\Models\Project;
 use App\Http\Controllers\Controller;
@@ -20,12 +22,12 @@ use Inertia\Response;
  */
 class ClientController extends Controller
 {
-    public function index(Company $company): Response
+    public function index(Company $company, ClientPagePresenter $pages, ManageClientPage $managePage): Response
     {
         Gate::authorize('manageClients', $company);
 
         $clients = Client::query()
-            ->with(['projects' => fn ($q) => $q->orderBy('name')->select(['id', 'client_id', 'key', 'name', 'color', 'archived_at'])])
+            ->with(['page', 'projects' => fn ($q) => $q->orderBy('name')->select(['id', 'client_id', 'key', 'name', 'color', 'archived_at'])])
             ->orderByRaw('archived_at IS NOT NULL')
             ->orderBy('name')
             ->get();
@@ -38,6 +40,7 @@ class ClientController extends Controller
                 'contact_email' => $client->contact_email,
                 'notes' => $client->notes,
                 'archived' => $client->isArchived(),
+                'page' => $client->page ? $pages->settings($client->page) : null,
                 'projects' => $client->projects->map(fn (Project $p) => [
                     'id' => $p->id,
                     'key' => $p->key,
@@ -46,6 +49,7 @@ class ClientController extends Controller
                     'archived' => $p->isArchived(),
                 ])->values(),
             ])->values(),
+            'canShowDocuments' => $managePage->canShowDocuments(),
             'canViewReports' => Gate::allows('viewReports', $company),
         ]);
     }

@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\V1\AppController;
 use App\Http\Controllers\Api\V1\ApprovalController;
 use App\Http\Controllers\Api\V1\AuthTokenController;
 use App\Http\Controllers\Api\V1\ChatController;
+use App\Http\Controllers\Api\V1\ClientPageController;
 use App\Http\Controllers\Api\V1\CommentController;
 use App\Http\Controllers\Api\V1\CompanyController;
 use App\Http\Controllers\Api\V1\DashboardController;
@@ -108,6 +109,12 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
             Route::post('teams', [TeamController::class, 'store'])->name('teams.store');
             Route::patch('teams/{team}', [TeamController::class, 'update'])->name('teams.update');
             Route::delete('teams/{team}', [TeamController::class, 'destroy'])->name('teams.destroy');
+
+            // A client's own page and its link.
+            Route::get('clients/{client}/page', [ClientPageController::class, 'show'])->name('clients.page.show');
+            Route::put('clients/{client}/page', [ClientPageController::class, 'update'])->name('clients.page.update');
+            Route::post('clients/{client}/page/renew', [ClientPageController::class, 'renew'])->name('clients.page.renew');
+            Route::delete('clients/{client}/page', [ClientPageController::class, 'destroy'])->name('clients.page.destroy');
 
             // Jobs the company is hiring for, and who applied.
             Route::get('jobs', [HiringController::class, 'index'])->name('jobs.index');

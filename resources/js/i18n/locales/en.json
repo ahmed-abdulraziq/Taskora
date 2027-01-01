@@ -1869,6 +1869,46 @@
             "contactName": "Contact person",
             "contactEmail": "Contact email",
             "notes": "Notes"
+        },
+        "page": {
+            "title": "{{name}}’s page",
+            "description": "One link where the client follows their projects, quotes and statements without an account.",
+            "make": "Make a client page",
+            "button": "Client page",
+            "create": "Make the page",
+            "link": "The page’s link",
+            "copy": "Copy the link",
+            "open": "Open the page",
+            "viewed": "The client last opened it on {{date}}",
+            "notViewed": "The client hasn’t opened it yet.",
+            "projects": "Projects the client sees",
+            "documents": "Show quotes, statements and what they owe",
+            "renew": "New link",
+            "confirmRenew": "Make a new link? The current one will stop working.",
+            "off": "Turn the page off",
+            "confirmOff": "Turn the page off? Its link will stop working."
+        },
+        "shared": {
+            "waiting": "Quotes waiting for your answer",
+            "owed": "You owe",
+            "late": "Of it, late",
+            "projects": "Projects",
+            "noProjects": "There are no projects now.",
+            "statuses": {
+                "active": "In progress",
+                "on_hold": "On hold",
+                "done": "Done"
+            },
+            "starts": "Started on {{date}}",
+            "due": "Due on {{date}}",
+            "statements": "Statements",
+            "quotes": "Quotes",
+            "number": "Number",
+            "state": "State",
+            "dueOn": "Pay by",
+            "validUntil": "Valid until",
+            "total": "Total",
+            "left": "Left to pay"
         }
     },
     "github": {
