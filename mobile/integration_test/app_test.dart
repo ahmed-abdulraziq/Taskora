@@ -4,6 +4,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:taskora/api/client.dart';
 import 'package:taskora/core/app.dart';
@@ -204,7 +205,11 @@ void main() {
     await phone.back();
 
     await phone.press('مرتبي');
-    await phone.press('نوفمبر ٢٠٢٦');
+    // The demo data's last paid month is the one before this.
+    final today = DateTime.now();
+    await phone.press(
+      DateFormat.yMMMM('ar_EG').format(DateTime(today.year, today.month - 1)),
+    );
     await phone.sees(find.text('PDF'));
     await phone.shoot('16-payslip');
     await phone.closePanel();
