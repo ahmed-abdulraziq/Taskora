@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Every stored file of a company, whichever table points at it: the file
- * manager's versions, expense receipts and signed contracts.
+ * manager's versions, expense receipts, signed contracts and CVs.
  */
 class CompanyFiles
 {
@@ -17,6 +17,7 @@ class CompanyFiles
         'file_versions' => ['disk' => 'disk', 'path' => 'path', 'size' => 'size', 'name' => null, 'mime' => 'mime_type'],
         'erp_expenses' => ['disk' => 'receipt_disk', 'path' => 'receipt_path', 'size' => 'receipt_size', 'name' => 'receipt_name', 'mime' => 'receipt_mime'],
         'erp_contracts' => ['disk' => 'file_disk', 'path' => 'file_path', 'size' => 'file_size', 'name' => 'file_name', 'mime' => 'file_mime'],
+        'job_applications' => ['disk' => 'cv_disk', 'path' => 'cv_path', 'size' => 'cv_size', 'name' => 'cv_name', 'mime' => 'cv_mime'],
     ];
 
     /**

@@ -33,6 +33,7 @@ use App\Domain\Files\Models\AccessRequest;
 use App\Domain\Files\Models\File;
 use App\Domain\Files\Models\Folder;
 use App\Domain\Files\Models\StorageConnection;
+use App\Domain\Hiring\Models\JobOpening;
 use App\Domain\Intake\Models\RequestForm;
 use App\Domain\Meetings\Models\Meeting;
 use App\Domain\Projects\Models\Project;
@@ -375,6 +376,16 @@ class Company extends Model
     public function settlements(): HasMany
     {
         return $this->hasMany(Settlement::class);
+    }
+
+    /**
+     * Named for the {jobOpening} route parameter.
+     *
+     * @return HasMany<JobOpening, $this>
+     */
+    public function jobOpenings(): HasMany
+    {
+        return $this->hasMany(JobOpening::class);
     }
 
     /**

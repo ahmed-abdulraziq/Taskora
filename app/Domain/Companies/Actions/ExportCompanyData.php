@@ -31,7 +31,7 @@ class ExportCompanyData
         'company_user', 'departments', 'teams', 'invitations', 'projects', 'task_statuses', 'labels', 'milestones', 'sprints', 'tasks', 'task_repeats', 'project_budgets', 'project_templates', 'sprint_snapshots',
         'time_entries', 'timesheets', 'meeting_series', 'meetings', 'meeting_attendees', 'meeting_agenda_items',
         'meeting_action_items', 'comments', 'activities', 'audit_logs',
-        'clients', 'erp_settings', 'erp_items', 'erp_bill_rates', 'erp_cost_rates', 'erp_leads', 'erp_lead_notes', 'request_forms', 'form_entries', 'erp_statement_repeats', 'erp_documents', 'erp_document_lines',
+        'clients', 'erp_settings', 'erp_items', 'erp_bill_rates', 'erp_cost_rates', 'erp_leads', 'erp_lead_notes', 'request_forms', 'form_entries', 'job_openings', 'job_applications', 'job_application_notes', 'erp_statement_repeats', 'erp_documents', 'erp_document_lines',
         'erp_billed_entries', 'erp_payments', 'erp_expenses',
         'erp_leave_types', 'erp_leave_allowances', 'erp_leave_requests', 'erp_leave_days', 'erp_attendance', 'erp_work_places', 'erp_attendance_devices', 'erp_home_requests', 'erp_advances', 'erp_advance_repayments',
         'erp_payroll_rates', 'erp_employee_files', 'erp_contracts', 'erp_payrolls', 'erp_payslips', 'erp_payslip_lines', 'erp_settlements',
@@ -116,6 +116,7 @@ class ExportCompanyData
             $this->addFiles($zip, $work, $company);
             $this->addErpFiles($zip, $work, $company, 'erp_expenses', 'receipt', 'receipts');
             $this->addErpFiles($zip, $work, $company, 'erp_contracts', 'file', 'contracts');
+            $this->addErpFiles($zip, $work, $company, 'job_applications', 'cv', 'cvs');
 
             $people = DB::table('users')->whereIn('id', array_keys($this->people))->orderBy('id')->get(['id', 'name', 'email']);
             $zip->addFromString('people.json', $this->json($people->all()));
@@ -232,7 +233,7 @@ class ExportCompanyData
     }
 
     /**
-     * Receipts of expenses and signed contracts, each named by its row's id
+     * Receipts of expenses, signed contracts and CVs, each named by its row's id
      * in data/<table>.json.
      */
     private function addErpFiles(ZipArchive $zip, string $work, Company $company, string $table, string $prefix, string $folder): void

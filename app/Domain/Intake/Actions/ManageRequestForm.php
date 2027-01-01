@@ -4,10 +4,10 @@ namespace App\Domain\Intake\Actions;
 
 use App\Domain\Companies\Models\Company;
 use App\Domain\Intake\Enums\FormTarget;
-use App\Domain\Intake\Enums\QuestionType;
 use App\Domain\Intake\Models\FormEntry;
 use App\Domain\Intake\Models\RequestForm;
 use App\Domain\Intake\Support\FormAccess;
+use App\Domain\Intake\Support\Questions;
 use App\Models\User;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -96,37 +96,8 @@ class ManageRequestForm
             'project_id' => $projectId,
             'owner_id' => (int) $data['owner_id'],
             'asks' => array_intersect_key($asks, array_flip(RequestForm::ASKS)),
-            'questions' => $this->questions($data['questions'] ?? []),
+            'questions' => Questions::clean($data['questions'] ?? []),
             'open' => (bool) $data['open'],
         ];
-    }
-
-    /**
-     * @param  array<int, array<string, mixed>>  $questions
-     * @return list<array{id: string, label: string, type: string, required: bool, options: list<string>}>
-     */
-    private function questions(array $questions): array
-    {
-        $clean = [];
-
-        foreach (array_values($questions) as $i => $question) {
-            $options = $question['type'] === QuestionType::Choice->value
-                ? array_values(array_unique(array_filter(array_map(fn ($o) => trim((string) $o), $question['options'] ?? []))))
-                : [];
-
-            if ($question['type'] === QuestionType::Choice->value && count($options) < 2) {
-                throw ValidationException::withMessages(["questions.{$i}.options" => __('intake.errors.options')]);
-            }
-
-            $clean[] = [
-                'id' => 'q'.($i + 1),
-                'label' => trim((string) $question['label']),
-                'type' => (string) $question['type'],
-                'required' => (bool) ($question['required'] ?? false),
-                'options' => $options,
-            ];
-        }
-
-        return $clean;
     }
 }

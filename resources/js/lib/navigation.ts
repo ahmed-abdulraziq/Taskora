@@ -37,6 +37,7 @@ import {
     TrendingUp,
     Truck,
     UserCog,
+    UserPlus,
     Users,
     Video,
     Wallet,
@@ -80,6 +81,7 @@ import { index as erpStock } from '@/routes/erp/stock';
 import { index as erpSuppliers } from '@/routes/erp/suppliers';
 import { index as files } from '@/routes/files';
 import { index as forms } from '@/routes/forms';
+import { index as hiring } from '@/routes/hiring';
 import { index as integrations } from '@/routes/integrations';
 import { index as meetings } from '@/routes/meetings';
 import { index as members } from '@/routes/members';
@@ -194,6 +196,12 @@ export function companyNavItems(company: CurrentCompany | null): NavItem[] {
             href: forms(),
             icon: Inbox,
             permission: 'clients.manage',
+        },
+        {
+            title: 'nav.hiring',
+            href: hiring(),
+            icon: UserPlus,
+            permission: 'hiring.manage',
         },
         {
             title: 'nav.companySettings',

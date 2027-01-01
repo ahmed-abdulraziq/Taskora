@@ -56,6 +56,9 @@ use App\Http\Controllers\Files\FileBlobController;
 use App\Http\Controllers\Files\FileController;
 use App\Http\Controllers\Files\SharedLinkController;
 use App\Http\Controllers\Files\TaskAttachmentController;
+use App\Http\Controllers\Hiring\HiringController;
+use App\Http\Controllers\Hiring\JobApplicationController;
+use App\Http\Controllers\Hiring\PublicJobsController;
 use App\Http\Controllers\Import\ImportController;
 use App\Http\Controllers\Intake\PublicFormController;
 use App\Http\Controllers\Intake\RequestFormController;
@@ -169,6 +172,11 @@ Route::post('webhooks/github/{hook}', GitHubWebhookController::class)
     ->withoutMiddleware(PreventRequestForgery::class)
     ->middleware('throttle:120,1')
     ->name('webhooks.github');
+
+// A company's jobs, for anyone, and applying to one without an account.
+Route::get('jobs/{slug}', [PublicJobsController::class, 'index'])->middleware('throttle:shared-links')->name('public-jobs.index');
+Route::get('jobs/{slug}/{job}', [PublicJobsController::class, 'show'])->whereNumber('job')->middleware('throttle:shared-links')->name('public-jobs.show');
+Route::post('jobs/{slug}/{job}', [PublicJobsController::class, 'store'])->whereNumber('job')->middleware('throttle:public-forms')->name('public-jobs.store');
 
 // A company's form, for anyone with its link, also inside the company's
 // own site, where there's no session to check a CSRF token against.
@@ -317,6 +325,21 @@ Route::prefix('{company}')
         Route::delete('teams/{team}', [TeamController::class, 'destroy'])->name('teams.destroy');
 
         // Clients (T-508).
+        // Jobs the company is hiring for, and who applied.
+        Route::get('hiring', [HiringController::class, 'index'])->name('hiring.index');
+        Route::post('hiring', [HiringController::class, 'store'])->name('hiring.store');
+        Route::get('hiring/{jobOpening}', [HiringController::class, 'show'])->whereNumber('jobOpening')->name('hiring.show');
+        Route::put('hiring/{jobOpening}', [HiringController::class, 'update'])->whereNumber('jobOpening')->name('hiring.update');
+        Route::delete('hiring/{jobOpening}', [HiringController::class, 'destroy'])->whereNumber('jobOpening')->name('hiring.destroy');
+        Route::prefix('hiring/{jobOpening}/applications/{application}')->whereNumber(['jobOpening', 'application'])->name('hiring.applications.')->group(function () {
+            Route::get('/', [JobApplicationController::class, 'show'])->name('show');
+            Route::get('cv', [JobApplicationController::class, 'cv'])->name('cv');
+            Route::post('stage', [JobApplicationController::class, 'move'])->name('move');
+            Route::post('hire', [JobApplicationController::class, 'hire'])->name('hire');
+            Route::post('notes', [JobApplicationController::class, 'note'])->name('note');
+            Route::delete('/', [JobApplicationController::class, 'destroy'])->name('destroy');
+        });
+
         // Public forms and what came in from them.
         Route::get('forms', [RequestFormController::class, 'index'])->name('forms.index');
         Route::post('forms', [RequestFormController::class, 'store'])->name('forms.store');

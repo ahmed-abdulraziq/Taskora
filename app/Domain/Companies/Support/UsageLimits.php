@@ -10,6 +10,7 @@ use App\Domain\Erp\Models\Contract;
 use App\Domain\Erp\Models\Expense;
 use App\Domain\Files\Models\FileVersion;
 use App\Domain\Files\Models\StorageConnection;
+use App\Domain\Hiring\Models\JobApplication;
 use App\Domain\Projects\Models\Project;
 use App\Models\User;
 use Illuminate\Validation\ValidationException;
@@ -129,7 +130,8 @@ class UsageLimits
             ->where('disk', 'not like', $own)
             ->sum('size')
             + (int) Expense::withoutGlobalScopes()->where('company_id', $company->id)->where('receipt_disk', 'not like', $own)->sum('receipt_size')
-            + (int) Contract::withoutGlobalScopes()->where('company_id', $company->id)->where('file_disk', 'not like', $own)->sum('file_size');
+            + (int) Contract::withoutGlobalScopes()->where('company_id', $company->id)->where('file_disk', 'not like', $own)->sum('file_size')
+            + (int) JobApplication::withoutGlobalScopes()->where('company_id', $company->id)->where('cv_disk', 'not like', $own)->sum('cv_size');
     }
 
     /**

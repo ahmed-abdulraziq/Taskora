@@ -3,8 +3,8 @@
 namespace App\Http\Requests\Intake;
 
 use App\Domain\Intake\Enums\FormTarget;
-use App\Domain\Intake\Enums\QuestionType;
 use App\Domain\Intake\Models\RequestForm;
+use App\Domain\Intake\Support\Questions;
 use App\Rules\Turnstile;
 use Illuminate\Validation\Rule;
 
@@ -28,12 +28,7 @@ class IntakeRules
             'open' => ['required', 'boolean'],
             'asks' => ['required', 'array:'.implode(',', RequestForm::ASKS)],
             ...array_fill_keys(array_map(fn (string $ask) => 'asks.'.$ask, RequestForm::ASKS), ['required', Rule::in(RequestForm::MODES)]),
-            'questions' => ['nullable', 'array', 'max:'.RequestForm::MAX_QUESTIONS],
-            'questions.*.label' => ['required', 'string', 'max:200'],
-            'questions.*.type' => ['required', Rule::enum(QuestionType::class)],
-            'questions.*.required' => ['nullable', 'boolean'],
-            'questions.*.options' => ['nullable', 'array', 'max:20'],
-            'questions.*.options.*' => ['nullable', 'string', 'max:100'],
+            ...Questions::rules(),
         ];
     }
 
@@ -48,7 +43,6 @@ class IntakeRules
         $rules = [
             'name' => ['required', 'string', 'max:100'],
             'message' => ['required', 'string', 'max:5000'],
-            'answers' => ['nullable', 'array'],
             'cf-turnstile-response' => [new Turnstile],
         ];
 
@@ -58,28 +52,6 @@ class IntakeRules
             }
         }
 
-        foreach ($form->questions as $question) {
-            $rules['answers.'.$question['id']] = [
-                $question['required'] ? 'required' : 'nullable',
-                'string',
-                ...match (QuestionType::from($question['type'])) {
-                    QuestionType::Choice => [Rule::in($question['options'])],
-                    QuestionType::Text => ['max:300'],
-                    QuestionType::Long => ['max:5000'],
-                },
-            ];
-        }
-
-        return $rules;
-    }
-
-    /**
-     * The questions' own words in place of answers.q1.
-     *
-     * @return array<string, string>
-     */
-    public static function names(RequestForm $form): array
-    {
-        return collect($form->questions)->mapWithKeys(fn (array $q) => ['answers.'.$q['id'] => $q['label']])->all();
+        return [...$rules, ...Questions::answerRules($form->questions)];
     }
 }

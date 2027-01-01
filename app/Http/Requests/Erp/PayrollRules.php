@@ -8,8 +8,8 @@ use App\Domain\Erp\Enums\LeavingReason;
 use App\Domain\Erp\Enums\OvertimeKind;
 use App\Domain\Erp\Enums\PaymentMethod;
 use App\Domain\Erp\Enums\PayrollScheme;
-use App\Domain\Erp\Support\PrivateUploads;
 use App\Domain\Erp\Support\WagesFile;
+use App\Domain\Files\Support\PrivateUploads;
 use Closure;
 use Illuminate\Validation\Rule;
 
