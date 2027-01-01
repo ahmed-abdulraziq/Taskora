@@ -57,6 +57,8 @@ use App\Http\Controllers\Files\FileController;
 use App\Http\Controllers\Files\SharedLinkController;
 use App\Http\Controllers\Files\TaskAttachmentController;
 use App\Http\Controllers\Import\ImportController;
+use App\Http\Controllers\Intake\PublicFormController;
+use App\Http\Controllers\Intake\RequestFormController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\Meetings\MeetingController;
 use App\Http\Controllers\Meetings\MeetingWorkController;
@@ -166,6 +168,13 @@ Route::post('webhooks/github/{hook}', GitHubWebhookController::class)
     ->withoutMiddleware(PreventRequestForgery::class)
     ->middleware('throttle:120,1')
     ->name('webhooks.github');
+
+// A company's form, for anyone with its link, also inside the company's
+// own site, where there's no session to check a CSRF token against.
+Route::get('forms/{token}', [PublicFormController::class, 'show'])
+    ->where('token', '[A-Za-z0-9]{20}')->middleware('throttle:shared-links')->name('public-forms.show');
+Route::post('forms/{token}', [PublicFormController::class, 'store'])
+    ->where('token', '[A-Za-z0-9]{20}')->withoutMiddleware(PreventRequestForgery::class)->middleware('throttle:public-forms')->name('public-forms.store');
 
 // File bytes, through a link signed for a few minutes after an access check.
 Route::get('files/blob/{version}', FileBlobController::class)
@@ -304,6 +313,14 @@ Route::prefix('{company}')
         Route::delete('teams/{team}', [TeamController::class, 'destroy'])->name('teams.destroy');
 
         // Clients (T-508).
+        // Public forms and what came in from them.
+        Route::get('forms', [RequestFormController::class, 'index'])->name('forms.index');
+        Route::post('forms', [RequestFormController::class, 'store'])->name('forms.store');
+        Route::get('forms/{requestForm}', [RequestFormController::class, 'show'])->whereNumber('requestForm')->name('forms.show');
+        Route::put('forms/{requestForm}', [RequestFormController::class, 'update'])->whereNumber('requestForm')->name('forms.update');
+        Route::delete('forms/{requestForm}', [RequestFormController::class, 'destroy'])->whereNumber('requestForm')->name('forms.destroy');
+        Route::delete('forms/{requestForm}/entries/{entry}', [RequestFormController::class, 'destroyEntry'])->whereNumber(['requestForm', 'entry'])->name('forms.entries.destroy');
+
         Route::get('clients', [ClientController::class, 'index'])->name('clients.index');
         Route::post('clients', [ClientController::class, 'store'])->name('clients.store');
         Route::patch('clients/{client}', [ClientController::class, 'update'])->name('clients.update');

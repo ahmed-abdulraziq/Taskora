@@ -97,7 +97,8 @@
         "erpPurchases": "Purchases",
         "erpSuppliers": "Suppliers",
         "erpJournal": "Journal",
-        "storage": "File storage"
+        "storage": "File storage",
+        "forms": "Request forms"
     },
     "welcome": {
         "title": "Welcome",
@@ -3763,5 +3764,82 @@
             "region": "The bucket is in another region.",
             "full": "It is full."
         }
+    },
+    "forms": {
+        "title": "Request forms",
+        "description": "A form people fill in from a public link or inside your site. Every request becomes a possible client or a task.",
+        "new": "New form",
+        "edit": "Edit the form",
+        "emptyTitle": "No forms yet",
+        "emptyText": "Make a “Get a quote” or “Report a problem” form and put its link on your site.",
+        "received": "Requests received: {{n}}",
+        "nothingYet": "Nothing came in yet",
+        "nothingYetText": "Copy the form’s link and send it, or put it on your site.",
+        "copyLink": "Copy link",
+        "copyEmbed": "Copy the code",
+        "copied": "Copied.",
+        "open": "Open the form",
+        "delete": "Delete",
+        "confirmDelete": "Delete the form and what came in from it? The possible clients and tasks stay.",
+        "confirmDeleteEntry": "Delete this request?",
+        "deleteEntry": "Delete the request",
+        "embedTitle": "Put it on your site",
+        "embedHelp": "Paste this code into a page of your site to show the form there.",
+        "openLead": "Open the possible client",
+        "projectGone": "The project was deleted",
+        "states": {
+            "open": "Taking requests",
+            "closed": "Closed"
+        },
+        "targets": {
+            "lead": "A possible client",
+            "task": "A task in a project"
+        },
+        "asks": {
+            "email": "Email",
+            "phone": "Phone",
+            "organization": "Company name"
+        },
+        "modes": {
+            "required": "Required",
+            "optional": "Optional",
+            "hidden": "Not shown"
+        },
+        "types": {
+            "text": "Short answer",
+            "long": "Long answer",
+            "choice": "Choose from a list"
+        },
+        "fields": {
+            "name": "Form name",
+            "intro": "Text above the form (optional)",
+            "target": "Each request becomes",
+            "project": "Project",
+            "chooseProject": "Choose a project",
+            "owner": "Who looks after requests",
+            "ownerHint": "They get an email for each new one.",
+            "asks": "Contact details",
+            "questions": "More questions",
+            "question": "Question",
+            "removeQuestion": "Remove the question",
+            "addQuestion": "Add a question",
+            "answerType": "Kind of answer",
+            "options": "Choices, one on each line",
+            "thanks": "Thank-you message (optional)",
+            "thanksHint": "Shown after sending.",
+            "open": "The form takes requests"
+        },
+        "public": {
+            "name": "Your name",
+            "message": "Your message",
+            "send": "Send",
+            "choose": "Choose",
+            "optional": "{{label}} (optional)",
+            "closed": "This form isn’t taking requests now.",
+            "failed": "It wasn’t sent. Try again in a minute."
+        }
+    },
+    "publicPage": {
+        "poweredBy": "This page runs on"
     }
 }

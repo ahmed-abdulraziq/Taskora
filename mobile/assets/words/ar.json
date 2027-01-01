@@ -97,7 +97,8 @@
   "erpPurchases": "المشتريات",
   "erpSuppliers": "الموردون",
   "erpJournal": "القيود المحاسبية",
-  "storage": "مساحة التخزين"
+  "storage": "مساحة التخزين",
+  "forms": "نماذج الطلبات"
  },
  "auth": {
   "login": {

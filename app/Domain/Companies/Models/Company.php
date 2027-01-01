@@ -33,6 +33,7 @@ use App\Domain\Files\Models\AccessRequest;
 use App\Domain\Files\Models\File;
 use App\Domain\Files\Models\Folder;
 use App\Domain\Files\Models\StorageConnection;
+use App\Domain\Intake\Models\RequestForm;
 use App\Domain\Meetings\Models\Meeting;
 use App\Domain\Projects\Models\Project;
 use App\Domain\Projects\Models\ProjectTemplate;
@@ -374,6 +375,16 @@ class Company extends Model
     public function settlements(): HasMany
     {
         return $this->hasMany(Settlement::class);
+    }
+
+    /**
+     * Named for the {requestForm} route parameter.
+     *
+     * @return HasMany<RequestForm, $this>
+     */
+    public function requestForms(): HasMany
+    {
+        return $this->hasMany(RequestForm::class);
     }
 
     /**
