@@ -7,6 +7,7 @@ use App\Domain\Companies\Models\AuditLog;
 use App\Domain\Companies\Models\CustomRole;
 use App\Domain\Companies\Models\Department;
 use App\Domain\Companies\Models\Membership;
+use App\Domain\Companies\Support\UsageLimits;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -21,6 +22,8 @@ use Illuminate\Validation\ValidationException;
  */
 class UpdateMember
 {
+    public function __construct(private UsageLimits $limits) {}
+
     /**
      * @param  array{role?: CompanyRole|null, custom_role_id?: int|null, job_title?: string|null, department_id?: int|null, manager_id?: int|null}  $data
      */
@@ -58,6 +61,13 @@ class UpdateMember
             }
 
             $previousRole = $member->role;
+
+            // A freelancer the company keeps takes a seat like anyone.
+            if ($member->via_market) {
+                $this->limits->ensureCanAddMembers($member->company, field: 'role');
+                $member->via_market = false;
+            }
+
             $member->role = $data['role'];
         }
 

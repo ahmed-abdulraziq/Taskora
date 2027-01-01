@@ -18,6 +18,7 @@ export * from './forms';
 export * from './assets';
 export * from './handbook';
 export * from './hiring';
+export * from './market';
 export * from './requests';
 export * from './performance';
 export * from './reviews';

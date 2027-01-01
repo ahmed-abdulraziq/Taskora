@@ -129,7 +129,7 @@ class Project extends Model
         return $this->belongsToMany(User::class)
             ->using(ProjectMember::class)
             ->as('membership')
-            ->withPivot('role')
+            ->withPivot('role', 'agreement_id')
             ->withTimestamps();
     }
 
@@ -211,9 +211,16 @@ class Project extends Model
 
     public function roleOf(User $user): ?ProjectRole
     {
-        $role = $this->members()->where('users.id', $user->id)->value('project_user.role');
+        return $this->placeOf($user)?->role;
+    }
 
-        return is_string($role) ? ProjectRole::from($role) : null;
+    /**
+     * The user's place in the project: their role, and the agreement that
+     * gave it to them, when there was one.
+     */
+    public function placeOf(User $user): ?ProjectMember
+    {
+        return ProjectMember::query()->where('project_id', $this->id)->where('user_id', $user->id)->first();
     }
 
     public function isArchived(): bool

@@ -20,7 +20,9 @@ use Illuminate\Database\Eloquent\Collection as EloquentCollection;
  * - Anyone with projects.view-all sees every project, as Viewer where they
  *   aren't a member.
  * - Everyone else sees only the projects they were added to.
- * - Guests are always Viewers, whatever their project role says.
+ * - Guests are Viewers, whatever their project role says, unless a
+ *   marketplace agreement gave them their place: a freelancer works on the
+ *   project's tasks as a Member, until the agreement ends.
  */
 class ProjectAccess
 {
@@ -38,12 +40,13 @@ class ProjectAccess
             return ProjectRole::Lead;
         }
 
-        $role = $project->relationLoaded('members')
-            ? $project->members->firstWhere('id', $user->id)?->getRelationValue('membership')?->role
-            : $project->roleOf($user);
+        $place = $project->relationLoaded('members')
+            ? $project->members->firstWhere('id', $user->id)?->getRelationValue('membership')
+            : $project->placeOf($user);
+        $role = $place?->role;
 
         if ($role && $membership->role === CompanyRole::Guest) {
-            return ProjectRole::Viewer;
+            return $place->agreement_id !== null && $role === ProjectRole::Member ? $role : ProjectRole::Viewer;
         }
 
         if (! $role && $membership->can(CompanyPermission::ViewAllProjects)) {
@@ -64,6 +67,15 @@ class ProjectAccess
     public function canEdit(User $user, Project $project): bool
     {
         return (bool) $this->roleFor($user, $project)?->canEdit() && ! $project->isArchived();
+    }
+
+    /**
+     * Plan the work and track time on it: milestones, sprints, imports,
+     * removing tasks. A freelancer works on tasks but doesn't do these.
+     */
+    public function canPlan(User $user, Project $project): bool
+    {
+        return $this->canEdit($user, $project) && ! $this->isGuest($user, $project->company_id);
     }
 
     /**

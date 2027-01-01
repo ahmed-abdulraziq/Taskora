@@ -23,6 +23,7 @@ export type CompanyPermission =
     | 'audit.view'
     | 'clients.manage'
     | 'hiring.manage'
+    | 'market.manage'
     | 'requests.manage'
     | 'handbook.manage'
     | 'assets.manage'

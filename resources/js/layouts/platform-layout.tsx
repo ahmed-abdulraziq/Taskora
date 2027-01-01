@@ -7,12 +7,14 @@ import { useCurrentUrl } from '@/hooks/use-current-url';
 import { cn, toUrl } from '@/lib/utils';
 import { log, overview } from '@/routes/platform';
 import { index as companies } from '@/routes/platform/companies';
+import { index as market } from '@/routes/platform/market';
 import { index as users } from '@/routes/platform/users';
 
 const NAV = [
     { title: 'platform.nav.overview', href: overview(), exact: true },
     { title: 'platform.nav.companies', href: companies(), exact: false },
     { title: 'platform.nav.users', href: users(), exact: false },
+    { title: 'platform.nav.market', href: market(), exact: false },
     { title: 'platform.nav.log', href: log(), exact: false },
 ] as const;
 

@@ -766,14 +766,14 @@ function DrawerBody({
                 <TaskAttachments
                     taskId={task.id}
                     attachments={data.attachments}
-                    canEdit={canEdit}
+                    canEdit={data.canPlan}
                 />
 
                 <TaskGitHubLinks links={data.github} />
 
                 <TaskConversation data={data} onOpen={onOpen} />
 
-                {canEdit && (
+                {data.canPlan && (
                     <div className="flex justify-end">
                         <Button
                             variant="ghost"
@@ -906,7 +906,7 @@ function TaskConversation({
                             ? storeComment.url({ task: data.task.id })
                             : null
                     }
-                    allowFiles={data.canEdit}
+                    allowFiles={data.canPlan}
                     allowInternal={data.canPostInternal}
                     closedNotice={t('collaboration.comments.closed')}
                 />

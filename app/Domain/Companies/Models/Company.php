@@ -37,6 +37,7 @@ use App\Domain\Files\Models\StorageConnection;
 use App\Domain\Handbook\Models\CompanyPage;
 use App\Domain\Hiring\Models\JobOpening;
 use App\Domain\Intake\Models\RequestForm;
+use App\Domain\Market\Models\MarketProject;
 use App\Domain\Meetings\Models\Meeting;
 use App\Domain\Performance\Models\PerformanceReview;
 use App\Domain\Projects\Models\Project;
@@ -672,5 +673,16 @@ class Company extends Model
     public function storageConnections(): HasMany
     {
         return $this->hasMany(StorageConnection::class);
+    }
+
+    /**
+     * Work posted for freelancers. Named for the {marketProject} route
+     * parameter.
+     *
+     * @return HasMany<MarketProject, $this>
+     */
+    public function marketProjects(): HasMany
+    {
+        return $this->hasMany(MarketProject::class);
     }
 }

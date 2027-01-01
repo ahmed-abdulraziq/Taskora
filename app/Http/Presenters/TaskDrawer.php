@@ -96,6 +96,7 @@ class TaskDrawer
                 ->get(['id', 'number', 'title'])
                 ->map(fn (Task $t) => ['id' => $t->id, 'ref' => $project->key.'-'.$t->number, 'title' => $t->title]),
             'canEdit' => $this->access->canEdit($user, $project),
+            'canPlan' => $this->access->canPlan($user, $project),
             // Files on the task, kept in the project's folder (T-115).
             'attachments' => $this->attachments->for($task, $user),
             // The conversation and the history of the task (T-401, T-402).

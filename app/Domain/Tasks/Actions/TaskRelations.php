@@ -9,6 +9,7 @@ use App\Domain\Companies\Enums\ProjectRole;
 use App\Domain\Companies\Models\Membership;
 use App\Domain\Projects\Models\Label;
 use App\Domain\Projects\Models\Project;
+use App\Domain\Projects\Support\ProjectAccess;
 use App\Domain\Tasks\Models\Task;
 use App\Domain\Tasks\Support\BulkTasks;
 use App\Models\User;
@@ -21,7 +22,7 @@ use Illuminate\Validation\ValidationException;
  */
 class TaskRelations
 {
-    public function __construct(private ActivityLog $log, private BulkTasks $bulk) {}
+    public function __construct(private ActivityLog $log, private BulkTasks $bulk, private ProjectAccess $access) {}
 
     public function statusId(Project $project, int $statusId): int
     {
@@ -80,7 +81,16 @@ class TaskRelations
         $project = $task->project;
         $inProject = $project->members()->whereIn('users.id', $userIds)->pluck('users.id')->all();
 
-        foreach (array_diff($userIds, $inProject) as $userId) {
+        $joining = array_diff($userIds, $inProject);
+        $actor = Auth::user();
+
+        // A freelancer gives tasks to the project's people, and brings
+        // nobody else in.
+        if ($joining !== [] && $actor && $this->access->isGuest($actor, $project->company_id)) {
+            throw ValidationException::withMessages(['assignee_ids' => __('companies.errors.unknown_member')]);
+        }
+
+        foreach ($joining as $userId) {
             $project->members()->attach($userId, [
                 'role' => ($memberships[$userId]->role === CompanyRole::Guest ? ProjectRole::Viewer : ProjectRole::Member)->value,
             ]);
@@ -108,8 +118,6 @@ class TaskRelations
         }
 
         // Everyone newly assigned hears about it, except whoever did it.
-        $actor = Auth::user();
-
         foreach ($attached as $userId) {
             if ($userId === $actor?->id || ! isset($people[$userId])) {
                 continue;

@@ -151,7 +151,7 @@ class CalendarFeed
         return array_values($milestones->map(fn (Milestone $m) => [
             ...$this->milestoneList->present($m),
             'project' => $this->projectOf($m->project),
-            'can_edit' => $this->canEdit($user, $m->project),
+            'can_edit' => $this->canEdit($user, $m->project) && ! $this->projects->isGuest($user, $m->company_id),
         ])->all());
     }
 

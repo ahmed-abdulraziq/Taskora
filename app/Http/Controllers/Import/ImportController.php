@@ -74,7 +74,7 @@ class ImportController extends Controller
         abort_if(($target === 'tasks') !== ($project !== null), 404);
 
         if ($project !== null) {
-            Gate::authorize('editTasks', $project);
+            Gate::authorize('plan', $project);
 
             return new TaskImport($project);
         }

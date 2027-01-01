@@ -13,4 +13,12 @@ return [
         'title' => 'Privacy Policy · Taskora',
         'description' => 'What Taskora collects, why, and the choices you have.',
     ],
+    'freelance' => [
+        'title' => 'Freelance projects · Taskora',
+        'description' => 'Projects companies posted for freelancers: read what each needs and its budget, and send your offer. Free, in Arabic and English.',
+    ],
+    'freelancers' => [
+        'title' => 'Freelancers · Taskora',
+        'description' => 'Freelancers in development, design, writing, marketing and more, with their work and how companies rated them.',
+    ],
 ];

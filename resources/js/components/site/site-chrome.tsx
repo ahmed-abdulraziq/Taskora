@@ -4,6 +4,7 @@ import { AppLogoMark } from '@/components/app-logo';
 import { LanguageSwitcher } from '@/components/language-switcher';
 import { Button } from '@/components/ui/button';
 import { dashboard, home, login, privacy, register, terms } from '@/routes';
+import { index as freelance } from '@/routes/freelance';
 
 /**
  * The top bar of the public pages (T-601): the logo, the language and
@@ -11,7 +12,7 @@ import { dashboard, home, login, privacy, register, terms } from '@/routes';
  */
 export function SiteHeader({ canRegister = true }: { canRegister?: boolean }) {
     const { t } = useTranslation();
-    const { auth } = usePage().props;
+    const { auth, market } = usePage().props;
 
     return (
         <header className="sticky top-0 z-20 border-b bg-background/85 backdrop-blur">
@@ -26,6 +27,15 @@ export function SiteHeader({ canRegister = true }: { canRegister?: boolean }) {
                     </span>
                 </Link>
                 <nav className="flex items-center gap-1.5 md:gap-2">
+                    {market && (
+                        <Button
+                            variant="ghost"
+                            className="hidden sm:inline-flex"
+                            asChild
+                        >
+                            <Link href={freelance()}>{t('market.title')}</Link>
+                        </Button>
+                    )}
                     <LanguageSwitcher variant="ghost" />
                     {auth.user ? (
                         <Button asChild>
@@ -64,6 +74,7 @@ export function SiteHeader({ canRegister = true }: { canRegister?: boolean }) {
 
 export function SiteFooter() {
     const { t } = useTranslation();
+    const { market } = usePage().props;
 
     return (
         <footer className="border-t">
@@ -76,7 +87,15 @@ export function SiteFooter() {
                         })}
                     </span>
                 </div>
-                <nav className="flex items-center gap-4">
+                <nav className="flex flex-wrap items-center gap-4">
+                    {market && (
+                        <Link
+                            href={freelance()}
+                            className="hover:text-foreground"
+                        >
+                            {t('market.title')}
+                        </Link>
+                    )}
                     <Link href={terms()} className="hover:text-foreground">
                         {t('legal.terms')}
                     </Link>

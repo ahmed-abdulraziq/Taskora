@@ -1,4 +1,4 @@
-import { Form, Head, Link, router } from '@inertiajs/react';
+import { Form, Head, Link, router, usePage } from '@inertiajs/react';
 import { Building2, RotateCcw } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -11,6 +11,7 @@ import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { dashboard } from '@/routes';
 import { deleted, join as joinCompany } from '@/routes/companies';
+import { profile as freelancerPage } from '@/routes/freelance';
 import { acceptPending } from '@/routes/invitations';
 import type { CompanyRole } from '@/types';
 
@@ -51,6 +52,7 @@ export default function CreateCompany({
     deletedCompanies,
 }: Props) {
     const { t } = useTranslation();
+    const { market } = usePage().props;
     const [slug, setSlug] = useState('');
     const [joining, setJoining] = useState<number | null>(null);
     const [joiningDomain, setJoiningDomain] = useState<string | null>(null);
@@ -302,6 +304,19 @@ export default function CreateCompany({
                         </>
                     )}
                 </Form>
+
+                {market && (
+                    <div className="flex flex-wrap items-center gap-3 rounded-xl border p-3 text-sm">
+                        <span className="me-auto">
+                            {t('onboarding.freelancer')}
+                        </span>
+                        <Button size="sm" variant="outline" asChild>
+                            <Link href={freelancerPage()}>
+                                {t('onboarding.freelancerLink')}
+                            </Link>
+                        </Button>
+                    </div>
+                )}
             </div>
         </>
     );

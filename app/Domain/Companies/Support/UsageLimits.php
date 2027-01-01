@@ -11,6 +11,8 @@ use App\Domain\Erp\Models\Expense;
 use App\Domain\Files\Models\FileVersion;
 use App\Domain\Files\Models\StorageConnection;
 use App\Domain\Hiring\Models\JobApplication;
+use App\Domain\Market\Models\MarketDelivery;
+use App\Domain\Market\Models\MarketMessage;
 use App\Domain\Projects\Models\Project;
 use App\Models\User;
 use Illuminate\Validation\ValidationException;
@@ -59,10 +61,11 @@ class UsageLimits
 
     /**
      * Active members plus pending invitations: an invitation holds a seat.
+     * A freelancer here for an agreement takes none.
      */
     public function seatsUsed(Company $company): int
     {
-        $members = $company->memberships()->where('status', MemberStatus::Active)->count();
+        $members = $company->memberships()->where('status', MemberStatus::Active)->where('via_market', false)->count();
         $invites = Invitation::withoutGlobalScopes()
             ->where('company_id', $company->id)
             ->pending()
@@ -71,14 +74,14 @@ class UsageLimits
         return $members + $invites;
     }
 
-    public function ensureCanAddMembers(Company $company, int $count = 1, bool $hasReservedSeat = false): void
+    public function ensureCanAddMembers(Company $company, int $count = 1, bool $hasReservedSeat = false, string $field = 'email'): void
     {
         $limit = $this->limitsFor($company)['max_members'];
         $used = $this->seatsUsed($company) - ($hasReservedSeat ? 1 : 0);
 
         if ($used + $count > $limit) {
             throw ValidationException::withMessages([
-                'email' => __('companies.limits.members', ['limit' => $limit]),
+                $field => __('companies.limits.members', ['limit' => $limit]),
             ]);
         }
     }
@@ -131,7 +134,9 @@ class UsageLimits
             ->sum('size')
             + (int) Expense::withoutGlobalScopes()->where('company_id', $company->id)->where('receipt_disk', 'not like', $own)->sum('receipt_size')
             + (int) Contract::withoutGlobalScopes()->where('company_id', $company->id)->where('file_disk', 'not like', $own)->sum('file_size')
-            + (int) JobApplication::withoutGlobalScopes()->where('company_id', $company->id)->where('cv_disk', 'not like', $own)->sum('cv_size');
+            + (int) JobApplication::withoutGlobalScopes()->where('company_id', $company->id)->where('cv_disk', 'not like', $own)->sum('cv_size')
+            + (int) MarketMessage::withoutGlobalScopes()->where('company_id', $company->id)->where('file_disk', 'not like', $own)->sum('file_size')
+            + (int) MarketDelivery::withoutGlobalScopes()->where('company_id', $company->id)->where('file_disk', 'not like', $own)->sum('file_size');
     }
 
     /**

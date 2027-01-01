@@ -253,6 +253,42 @@ class ExportPersonalData
                 ->orderBy('x.id')
                 ->select(['companies.name as company', 'x.name', 'x.size', 'x.mime_type', 'x.created_at']),
 
+            'freelancer_page' => DB::table('freelancer_profiles as x')
+                ->where('x.user_id', $user->id)
+                ->orderBy('x.id')
+                ->select(['x.slug', 'x.headline', 'x.specialty', 'x.skills', 'x.bio', 'x.city', 'x.works', 'x.published', 'x.verify_status', 'x.created_at']),
+
+            'freelance_offers' => DB::table('market_offers as x')
+                ->join('companies', 'companies.id', '=', 'x.company_id')
+                ->join('market_projects', 'market_projects.id', '=', 'x.market_project_id')
+                ->where('x.user_id', $user->id)
+                ->orderBy('x.id')
+                ->select(['companies.name as company', 'market_projects.title as project', 'x.amount', 'market_projects.currency', 'x.days', 'x.message', 'x.status', 'x.created_at']),
+
+            'freelance_agreements' => DB::table('market_agreements as x')
+                ->join('companies', 'companies.id', '=', 'x.company_id')
+                ->join('market_projects', 'market_projects.id', '=', 'x.market_project_id')
+                ->where('x.user_id', $user->id)
+                ->orderBy('x.id')
+                ->select([
+                    'companies.name as company', 'market_projects.title as project', 'x.amount', 'x.currency', 'x.deliverables', 'x.due_on', 'x.status',
+                    'x.started_at', 'x.completed_at', 'x.cancelled_at', 'x.paid_at', 'x.received_at',
+                ]),
+
+            'freelance_messages' => DB::table('market_messages as x')
+                ->join('companies', 'companies.id', '=', 'x.company_id')
+                ->join('market_offers', 'market_offers.id', '=', 'x.market_offer_id')
+                ->join('market_projects', 'market_projects.id', '=', 'market_offers.market_project_id')
+                ->where('x.user_id', $user->id)
+                ->orderBy('x.id')
+                ->select(['companies.name as company', 'market_projects.title as project', 'x.body', 'x.file_name', 'x.created_at']),
+
+            'freelance_reviews' => DB::table('market_reviews as x')
+                ->join('companies', 'companies.id', '=', 'x.company_id')
+                ->where('x.author_id', $user->id)
+                ->orderBy('x.id')
+                ->select(['companies.name as company', 'x.side', 'x.rating', 'x.body', 'x.created_at']),
+
             'account_history' => DB::table('security_events as x')
                 ->where('x.user_id', $user->id)
                 ->orderBy('x.id')
@@ -333,6 +369,8 @@ class ExportPersonalData
             'meetings              Meetings you organized or were invited to.',
             'messages              Chat messages you sent.',
             'uploads               Files you uploaded (their names; the files belong to the company).',
+            'freelancer_page       Your page on the freelancer marketplace.',
+            'freelance_*           Your offers, agreements, messages and reviews there.',
             'account_history       Sign-ins and changes to your account.',
             '',
             'Each list comes as JSON and as CSV (opens in Excel or Google Sheets).',

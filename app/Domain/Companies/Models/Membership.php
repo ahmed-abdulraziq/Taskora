@@ -19,6 +19,7 @@ use Illuminate\Support\Carbon;
  * @property int $user_id
  * @property CompanyRole $role
  * @property int|null $custom_role_id A company role (T-509) adding permissions to a Member
+ * @property bool $via_market A Guest here for a marketplace agreement: takes no seat, leaves with it
  * @property MemberStatus $status
  * @property Carbon|null $deactivated_at
  * @property int|null $deactivated_by
@@ -50,6 +51,7 @@ class Membership extends Pivot
             'manager_id' => 'integer',
             'custom_role_id' => 'integer',
             'role' => CompanyRole::class,
+            'via_market' => 'boolean',
             'status' => MemberStatus::class,
             'joined_at' => 'datetime',
             'deactivated_at' => 'datetime',

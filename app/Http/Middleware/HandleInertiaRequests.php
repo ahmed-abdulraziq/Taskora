@@ -13,6 +13,7 @@ use App\Domain\Erp\Support\Erp;
 use App\Domain\Files\Queries\AccessReviewers;
 use App\Domain\Handbook\Support\Readers;
 use App\Domain\Identity\Enums\SocialProvider;
+use App\Domain\Market\Support\Market;
 use App\Domain\Projects\Models\Project;
 use App\Domain\Projects\Support\ProjectAccess;
 use App\Domain\Requests\Support\RequestAccess;
@@ -92,6 +93,8 @@ class HandleInertiaRequests extends Middleware
                 fn (SocialProvider $p) => ['key' => $p->value, 'label' => $p->label()],
                 SocialProvider::enabled(),
             ),
+            // Whether the freelancer marketplace is there for this visitor.
+            'market' => fn () => Market::openTo($request->user()),
             'turnstileSiteKey' => fn () => Turnstile::enabled() ? config('services.turnstile.site_key') : null,
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];

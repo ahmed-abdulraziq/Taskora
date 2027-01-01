@@ -56,7 +56,8 @@ class PlatformController extends Controller
             'subject' => match ($entry->subject_type) {
                 'company' => $companies->get((int) $entry->subject_id),
                 'user' => ($person = $users->get((int) $entry->subject_id)) ? $person->name.' <'.$person->email.'>' : null,
-                default => null,
+                // On the marketplace: as it was called then.
+                default => is_string($entry->data['name'] ?? null) ? $entry->data['name'] : null,
             },
             'data' => $entry->data,
             'ip' => $entry->ip,

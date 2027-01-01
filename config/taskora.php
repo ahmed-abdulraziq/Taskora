@@ -18,6 +18,20 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | The freelancer marketplace
+    |--------------------------------------------------------------------------
+    |
+    | Closed in production until TASKORA_MARKET=true, so the terms can be
+    | reviewed first. While it's closed only platform admins see it.
+    |
+    */
+
+    'market' => [
+        'open' => (bool) env('TASKORA_MARKET', env('APP_ENV', 'production') !== 'production'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Abuse protection
     |--------------------------------------------------------------------------
     |
@@ -32,6 +46,7 @@ return [
         'invitations_per_hour' => (int) env('TASKORA_INVITATIONS_PER_HOUR', 50),
         'api_per_minute' => (int) env('TASKORA_API_PER_MINUTE', 120),
         'api_docs_per_minute' => (int) env('TASKORA_API_DOCS_PER_MINUTE', 30),
+        'market_posts_per_hour' => (int) env('TASKORA_MARKET_POSTS_PER_HOUR', 20),
         'companies_per_hour' => (int) env('TASKORA_COMPANIES_PER_HOUR', 5),
     ],
 

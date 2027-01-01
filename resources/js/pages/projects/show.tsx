@@ -97,6 +97,8 @@ type Props = {
     view: View;
     can: {
         edit: boolean;
+        /** Milestones, sprints and imports: not for a freelancer. */
+        plan: boolean;
         manage: boolean;
         delete: boolean;
         comment: boolean;
@@ -304,7 +306,7 @@ export default function ProjectShow({
                                 </Link>
                             </Button>
                         )}
-                        {can.edit && (
+                        {can.plan && (
                             <SheetImportButton
                                 target="tasks"
                                 project={project.key}
@@ -440,7 +442,7 @@ export default function ProjectShow({
                         timeline={timeline}
                         milestones={milestones ?? []}
                         meetingForm={meetingForm}
-                        canEdit={can.edit}
+                        canEdit={can.plan}
                     />
                 )}
 
@@ -449,7 +451,7 @@ export default function ProjectShow({
                         projectKey={project.key}
                         plan={plan}
                         report={report}
-                        canEdit={can.edit}
+                        canEdit={can.plan}
                         canManage={can.manage}
                     />
                 )}
