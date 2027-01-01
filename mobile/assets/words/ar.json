@@ -101,7 +101,8 @@
   "forms": "نماذج الطلبات",
   "performance": "الأداء",
   "hiring": "الوظائف",
-  "requests": "الطلبات"
+  "requests": "الطلبات",
+  "handbook": "دليل الشركة"
  },
  "auth": {
   "login": {

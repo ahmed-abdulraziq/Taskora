@@ -101,7 +101,8 @@
   "forms": "Request forms",
   "performance": "Performance",
   "hiring": "Jobs",
-  "requests": "Requests"
+  "requests": "Requests",
+  "handbook": "Handbook"
  },
  "auth": {
   "login": {

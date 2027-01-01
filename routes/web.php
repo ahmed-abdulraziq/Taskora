@@ -58,6 +58,7 @@ use App\Http\Controllers\Files\FileBlobController;
 use App\Http\Controllers\Files\FileController;
 use App\Http\Controllers\Files\SharedLinkController;
 use App\Http\Controllers\Files\TaskAttachmentController;
+use App\Http\Controllers\Handbook\HandbookController;
 use App\Http\Controllers\Hiring\HiringController;
 use App\Http\Controllers\Hiring\JobApplicationController;
 use App\Http\Controllers\Hiring\PublicJobsController;
@@ -330,6 +331,15 @@ Route::prefix('{company}')
         Route::delete('teams/{team}', [TeamController::class, 'destroy'])->name('teams.destroy');
 
         // Clients (T-508).
+        // The handbook and announcements, and who read them.
+        Route::get('handbook', [HandbookController::class, 'index'])->name('handbook.index');
+        Route::post('handbook', [HandbookController::class, 'store'])->name('handbook.store');
+        Route::get('handbook/{companyPage}', [HandbookController::class, 'show'])->whereNumber('companyPage')->name('handbook.show');
+        Route::put('handbook/{companyPage}', [HandbookController::class, 'update'])->whereNumber('companyPage')->name('handbook.update');
+        Route::delete('handbook/{companyPage}', [HandbookController::class, 'destroy'])->whereNumber('companyPage')->name('handbook.destroy');
+        Route::post('handbook/{companyPage}/confirm', [HandbookController::class, 'confirm'])->whereNumber('companyPage')->name('handbook.confirm');
+        Route::post('handbook/{companyPage}/remind', [HandbookController::class, 'remind'])->whereNumber('companyPage')->middleware('throttle:5,1')->name('handbook.remind');
+
         // What people ask the company for, and who approves it.
         Route::get('requests', [StaffRequestController::class, 'index'])->name('requests.index');
         Route::post('requests/types', [RequestTypeController::class, 'store'])->name('requests.types.store');

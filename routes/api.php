@@ -22,6 +22,7 @@ use App\Http\Controllers\Api\V1\ErpPayrollController;
 use App\Http\Controllers\Api\V1\ErpSettlementController;
 use App\Http\Controllers\Api\V1\ErpStockController;
 use App\Http\Controllers\Api\V1\FileController;
+use App\Http\Controllers\Api\V1\HandbookController;
 use App\Http\Controllers\Api\V1\HiringController;
 use App\Http\Controllers\Api\V1\JobApplicationController;
 use App\Http\Controllers\Api\V1\MeController;
@@ -116,6 +117,16 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
             Route::put('clients/{client}/page', [ClientPageController::class, 'update'])->name('clients.page.update');
             Route::post('clients/{client}/page/renew', [ClientPageController::class, 'renew'])->name('clients.page.renew');
             Route::delete('clients/{client}/page', [ClientPageController::class, 'destroy'])->name('clients.page.destroy');
+
+            // The handbook and announcements, and who read them.
+            Route::get('handbook', [HandbookController::class, 'index'])->name('handbook.index');
+            Route::post('handbook', [HandbookController::class, 'store'])->name('handbook.store');
+            Route::get('handbook/{companyPage}', [HandbookController::class, 'show'])->whereNumber('companyPage')->name('handbook.show');
+            Route::put('handbook/{companyPage}', [HandbookController::class, 'update'])->whereNumber('companyPage')->name('handbook.update');
+            Route::delete('handbook/{companyPage}', [HandbookController::class, 'destroy'])->whereNumber('companyPage')->name('handbook.destroy');
+            Route::get('handbook/{companyPage}/readers', [HandbookController::class, 'readers'])->whereNumber('companyPage')->name('handbook.readers');
+            Route::post('handbook/{companyPage}/confirm', [HandbookController::class, 'confirm'])->whereNumber('companyPage')->name('handbook.confirm');
+            Route::post('handbook/{companyPage}/remind', [HandbookController::class, 'remind'])->whereNumber('companyPage')->middleware('throttle:5,1')->name('handbook.remind');
 
             // What people ask the company for, and who approves it.
             Route::get('request-types', [StaffRequestController::class, 'types'])->name('request-types.index');

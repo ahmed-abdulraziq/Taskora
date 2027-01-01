@@ -101,7 +101,8 @@
         "forms": "Request forms",
         "performance": "Performance",
         "hiring": "Jobs",
-        "requests": "Requests"
+        "requests": "Requests",
+        "handbook": "Handbook"
     },
     "welcome": {
         "title": "Welcome",
@@ -2081,7 +2082,8 @@
         "erp_payroll": "Run contracts and payroll, and see people’s salaries",
         "erp_stock": "Run suppliers, purchases and stock",
         "hiring_manage": "Run jobs and see who applied",
-        "requests_manage": "Manage kinds of request and decide on all of them"
+        "requests_manage": "Manage kinds of request and decide on all of them",
+        "handbook_manage": "Write the handbook and announcements, and see who read them"
     },
     "rolesPage": {
         "title": "Roles and permissions",
@@ -4101,5 +4103,62 @@
             "typesText": "Each kind has its questions and who approves it. You can start with common ones and change them."
         },
         "reject": "Reject"
+    },
+    "handbook": {
+        "title": "Handbook",
+        "description": "The company’s announcements, its policies and how things are done, in one place.",
+        "search": "Search the handbook",
+        "everyone": "The whole company",
+        "draft": "Draft",
+        "unread": "New",
+        "toConfirm": "Confirm you read it",
+        "noDepartment": "Its department was deleted",
+        "noSection": "No section",
+        "saveDraft": "Save as a draft",
+        "editPage": "Edit",
+        "delete": "Delete",
+        "confirmDelete": "Delete “{{title}}” and who read it? This can’t be undone.",
+        "confirm": "I read it",
+        "confirmed": "You confirmed you read it",
+        "readers": "Who read it",
+        "notRead": "Haven’t ({{n}})",
+        "didRead": "Have ({{n}})",
+        "allRead": "Everyone read it.",
+        "noneRead": "Nobody read it yet.",
+        "opened": "Opened, not confirmed",
+        "remind": "Email those who haven’t",
+        "kinds": {
+            "announcement": "Announcements",
+            "handbook": "Handbook"
+        },
+        "new": {
+            "announcement": "New announcement",
+            "handbook": "New page"
+        },
+        "edit": {
+            "announcement": "Edit the announcement",
+            "handbook": "Edit the page"
+        },
+        "fields": {
+            "title": "Title",
+            "body": "Content",
+            "bodyHint": "Start a line with # for a heading or - for a list, and put words between ** to make them bold.",
+            "section": "Section",
+            "for": "Who is it for?",
+            "pinned": "Keep it at the top of the announcements",
+            "confirm": "Ask each person to confirm they read it",
+            "published": "Published",
+            "email": "Email people about it",
+            "read_again": "Ask everyone to read it again after this change"
+        },
+        "empty": {
+            "announcement": "No announcements",
+            "handbook": "The handbook is empty",
+            "text": "What your company publishes shows here.",
+            "announcementWrite": "Write one, and see who read it and who hasn’t.",
+            "handbookWrite": "Start with what people often ask about, like leave or working hours.",
+            "search": "Nothing found",
+            "searchText": "Try other words."
+        }
     }
 }
