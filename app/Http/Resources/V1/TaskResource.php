@@ -34,6 +34,8 @@ class TaskResource extends JsonResource
             'estimate_minutes' => $this->estimate_minutes,
             'starts_on' => $this->starts_on?->toDateString(),
             'due_on' => $this->due_on?->toDateString(),
+            // The project's own fields, by their id.
+            'fields' => (object) ($this->field_values ?? []),
             'completed_at' => $this->completed_at?->toIso8601String(),
             'is_done' => $this->completed_at !== null,
             'is_overdue' => app(Workload::class)->isOverdue($this->resource),

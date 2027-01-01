@@ -47,7 +47,7 @@ import { cn } from '@/lib/utils';
 import { complete, destroy, store as storeTask, update } from '@/routes/tasks';
 import { store as storeComment } from '@/routes/tasks/comments';
 import dependencyRoutes from '@/routes/tasks/dependencies';
-import type { Task, TaskDrawerData } from '@/types';
+import type { Task, TaskDrawerData, TaskField, TaskFieldValue } from '@/types';
 
 const TYPES = ['feature', 'bug', 'chore', 'spike'] as const;
 const PRIORITIES = ['low', 'medium', 'high', 'urgent'] as const;
@@ -108,6 +108,66 @@ function InlineInput({
                     setDraft(value);
                 }
             }}
+        />
+    );
+}
+
+/** One of the project's own fields, saved on its own like the others. */
+function CustomField({
+    field,
+    value,
+    disabled,
+    onSave,
+}: {
+    field: TaskField;
+    value: TaskFieldValue | undefined;
+    disabled: boolean;
+    onSave: (value: TaskFieldValue | null) => void;
+}) {
+    if (field.kind === 'check') {
+        return (
+            <Checkbox
+                checked={value === true}
+                disabled={disabled}
+                aria-label={field.name}
+                onCheckedChange={(v) => onSave(v === true)}
+            />
+        );
+    }
+
+    if (field.kind === 'choice') {
+        const current = String(value ?? '');
+        // One taken off the field since stays until it's changed.
+        const options =
+            current === '' || field.options.includes(current)
+                ? field.options
+                : [...field.options, current];
+
+        return (
+            <NativeSelect
+                value={current}
+                disabled={disabled}
+                aria-label={field.name}
+                onChange={(e) => onSave(e.target.value || null)}
+            >
+                <option value="">—</option>
+                {options.map((option) => (
+                    <option key={option} value={option}>
+                        {option}
+                    </option>
+                ))}
+            </NativeSelect>
+        );
+    }
+
+    return (
+        <InlineInput
+            type={field.kind}
+            value={String(value ?? '')}
+            disabled={disabled}
+            label={field.name}
+            className={field.kind === 'number' ? 'w-28' : undefined}
+            onSave={(v) => onSave(v === '' ? null : v)}
         />
     );
 }
@@ -435,6 +495,18 @@ function DrawerBody({
                                 </NativeSelect>
                             </Field>
                         )}
+                    {project.task_fields.map((field) => (
+                        <Field key={field.id} label={field.name}>
+                            <CustomField
+                                field={field}
+                                value={task.fields[field.id]}
+                                disabled={!canEdit}
+                                onSave={(value) =>
+                                    save({ fields: { [field.id]: value } })
+                                }
+                            />
+                        </Field>
+                    ))}
                     <Field label={t('tasks.fields.storyPoints')}>
                         <InlineInput
                             type="number"

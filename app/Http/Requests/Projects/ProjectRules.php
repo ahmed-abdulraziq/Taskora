@@ -5,6 +5,8 @@ namespace App\Http\Requests\Projects;
 use App\Domain\Companies\Enums\ProjectRole;
 use App\Domain\Projects\Enums\BudgetKind;
 use App\Domain\Projects\Enums\ProjectStatus;
+use App\Domain\Projects\Enums\TaskFieldKind;
+use App\Domain\Projects\Models\TaskField;
 use App\Domain\Shared\Enums\Color;
 use App\Domain\Tasks\Enums\RepeatFrequency;
 use App\Domain\Tasks\Enums\StatusCategory;
@@ -117,6 +119,22 @@ class ProjectRules
             'assignee_ids.*' => ['integer'],
             'label_ids' => ['sometimes', 'nullable', 'array', 'max:20'],
             'label_ids.*' => ['integer'],
+            // The project's own fields, by their id.
+            'fields' => ['sometimes', 'nullable', 'array', 'max:'.TaskField::MAX],
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function taskField(int $projectId, ?int $ignoreId = null): array
+    {
+        return [
+            'name' => ['required', 'string', 'max:60', Rule::unique('task_fields', 'name')->where('project_id', $projectId)->ignore($ignoreId)],
+            ...($ignoreId ? [] : ['kind' => ['required', Rule::enum(TaskFieldKind::class)]]),
+            'options' => ['nullable', 'array', 'max:50'],
+            'options.*' => ['nullable', 'string', 'max:100'],
+            'on_list' => ['nullable', 'boolean'],
         ];
     }
 

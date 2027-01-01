@@ -7,6 +7,7 @@ use App\Domain\Collaboration\Queries\CommentThread;
 use App\Domain\Files\Queries\TaskAttachments;
 use App\Domain\GitHub\Models\GitHubLink;
 use App\Domain\Projects\Models\Milestone;
+use App\Domain\Projects\Models\TaskField;
 use App\Domain\Projects\Support\ProjectAccess;
 use App\Domain\Sprints\Enums\SprintStatus;
 use App\Domain\Sprints\Models\Sprint;
@@ -52,7 +53,7 @@ class TaskDrawer
         }
 
         $project = $task->project;
-        $project->load(['statuses', 'labels', 'members', 'milestones']);
+        $project->load(['statuses', 'labels', 'members', 'milestones', 'taskFields']);
         $guest = $this->access->isGuest($user, $project->company_id);
 
         $subtasks = $task->subtasks()->withListData()->get();
@@ -75,6 +76,7 @@ class TaskDrawer
                 'statuses' => TaskStatusResource::collection($project->statuses)->resolve(),
                 'labels' => LabelResource::collection($project->labels)->resolve(),
                 'members' => $project->members->map(fn ($u) => ['id' => $u->id, 'name' => $u->name, 'avatar_url' => $u->avatar_url])->values(),
+                'task_fields' => $project->taskFields->map(fn (TaskField $f) => $f->present())->values(),
                 // For the milestone picker (T-304).
                 'milestones' => $project->milestones->map(fn (Milestone $m) => ['id' => $m->id, 'name' => $m->name, 'due_on' => $m->due_on->toDateString()])->values(),
                 // For the sprint picker (T-501): the open sprints, and the

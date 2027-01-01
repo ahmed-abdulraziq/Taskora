@@ -4,11 +4,13 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Projects\Actions\DeleteTaskStatus;
 use App\Domain\Projects\Actions\ManageProjectBudget;
+use App\Domain\Projects\Actions\ManageTaskField;
 use App\Domain\Projects\Actions\SaveLabel;
 use App\Domain\Projects\Actions\SaveTaskStatus;
 use App\Domain\Projects\Enums\BudgetKind;
 use App\Domain\Projects\Models\Label;
 use App\Domain\Projects\Models\Project;
+use App\Domain\Projects\Models\TaskField;
 use App\Domain\Projects\Models\TaskStatus;
 use App\Domain\Projects\Queries\BudgetUse;
 use App\Http\Controllers\Controller;
@@ -22,7 +24,7 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
 
 /**
- * A project's budget, statuses and labels.
+ * A project's budget, statuses, labels and its own task fields.
  */
 class ProjectSetupController extends Controller
 {
@@ -122,6 +124,39 @@ class ProjectSetupController extends Controller
         Gate::authorize('update', $project);
 
         $label->delete();
+
+        return response()->noContent();
+    }
+
+    /**
+     * The project's own task fields. A task's `fields` holds their values
+     * by id.
+     */
+    public function taskFields(Project $project): JsonResponse
+    {
+        Gate::authorize('view', $project);
+
+        return response()->json(['data' => $project->taskFields()->get()->map(fn (TaskField $field) => $field->present())]);
+    }
+
+    public function storeTaskField(Request $request, Project $project, ManageTaskField $manage): JsonResponse
+    {
+        Gate::authorize('update', $project);
+
+        return response()->json(['data' => $manage->create($project, $request->validate(ProjectRules::taskField($project->id)))->present()], 201);
+    }
+
+    public function updateTaskField(Request $request, Project $project, TaskField $taskField, ManageTaskField $manage): JsonResponse
+    {
+        Gate::authorize('update', $project);
+
+        return response()->json(['data' => $manage->update($taskField, $request->validate(ProjectRules::taskField($project->id, $taskField->id)))->present()]);
+    }
+
+    public function destroyTaskField(Project $project, TaskField $taskField, ManageTaskField $manage): Response
+    {
+        Gate::authorize('update', $project);
+        $manage->delete($taskField);
 
         return response()->noContent();
     }

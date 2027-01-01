@@ -168,6 +168,10 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
                 Route::post('projects/{project}/labels', [ProjectSetupController::class, 'storeLabel'])->name('projects.labels.store');
                 Route::patch('projects/{project}/labels/{label}', [ProjectSetupController::class, 'updateLabel'])->name('projects.labels.update');
                 Route::delete('projects/{project}/labels/{label}', [ProjectSetupController::class, 'destroyLabel'])->name('projects.labels.destroy');
+                Route::get('projects/{project}/task-fields', [ProjectSetupController::class, 'taskFields'])->name('projects.task-fields.index');
+                Route::post('projects/{project}/task-fields', [ProjectSetupController::class, 'storeTaskField'])->name('projects.task-fields.store');
+                Route::put('projects/{project}/task-fields/{taskField}', [ProjectSetupController::class, 'updateTaskField'])->name('projects.task-fields.update');
+                Route::delete('projects/{project}/task-fields/{taskField}', [ProjectSetupController::class, 'destroyTaskField'])->name('projects.task-fields.destroy');
 
                 Route::get('projects/{project}/tasks', [TaskController::class, 'index'])->name('projects.tasks.index');
                 Route::post('projects/{project}/tasks', [TaskController::class, 'store'])->name('projects.tasks.store');

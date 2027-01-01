@@ -718,6 +718,27 @@
             },
             "remove": "Remove the budget",
             "hidden": "This project has a budget in money, seen only by people who see what projects cost."
+        },
+        "taskFields": {
+            "title": "Custom task fields",
+            "help": "Add what this project’s tasks need, like “Platform” or “Order number”. They show inside the task, and the list and board can be filtered by the ones to choose from.",
+            "add": "Add a field",
+            "edit": "Edit the field",
+            "delete": "Delete the field",
+            "confirmDelete": "Delete “{{name}}” and what every task has in it? This can’t be undone.",
+            "name": "Field name",
+            "kind": "Kind",
+            "kinds": {
+                "text": "Text",
+                "number": "Number",
+                "date": "Date",
+                "choice": "Choose from a list",
+                "check": "Yes or no"
+            },
+            "onList": "Show it on the task list too",
+            "shownOnList": "Shown on the list",
+            "yes": "Yes",
+            "any": "{{name}}: any"
         }
     },
     "colors": {

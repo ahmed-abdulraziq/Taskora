@@ -57,6 +57,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property-read Sprint|null $sprint
  * @property-read Collection<int, Task> $subtasks
  * @property-read TaskRepeat|null $repeat
+ * @property array<int|string, string|int|float|bool>|null $field_values what the project's own fields hold, by field id
  * @property-read Collection<int, User> $assignees
  * @property-read Collection<int, Label> $labels
  * @property-read Collection<int, Task> $blockers
@@ -71,7 +72,7 @@ class Task extends Model
     protected $fillable = [
         'company_id', 'project_id', 'parent_id', 'milestone_id', 'sprint_id', 'status_id', 'number', 'title', 'description',
         'type', 'priority', 'story_points', 'estimate_minutes', 'starts_on', 'due_on',
-        'position', 'created_by',
+        'position', 'created_by', 'field_values',
     ];
 
     /** @var array<string, class-string> */
@@ -98,6 +99,7 @@ class Task extends Model
             'due_on' => 'date',
             'completed_at' => 'datetime',
             'position' => 'integer',
+            'field_values' => 'array',
         ];
     }
 

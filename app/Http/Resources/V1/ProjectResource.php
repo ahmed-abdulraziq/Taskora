@@ -3,6 +3,7 @@
 namespace App\Http\Resources\V1;
 
 use App\Domain\Projects\Models\Project;
+use App\Domain\Projects\Models\TaskField;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -44,6 +45,7 @@ class ProjectResource extends JsonResource
             ])->values()),
             'statuses' => $this->whenLoaded('statuses', fn () => TaskStatusResource::collection($this->statuses)->resolve()),
             'labels' => $this->whenLoaded('labels', fn () => LabelResource::collection($this->labels)->resolve()),
+            'task_fields' => $this->whenLoaded('taskFields', fn () => $this->taskFields->map(fn (TaskField $f) => $f->present())->values()),
             'created_at' => $this->created_at?->toIso8601String(),
         ];
     }

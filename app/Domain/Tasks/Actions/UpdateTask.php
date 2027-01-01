@@ -3,6 +3,7 @@
 namespace App\Domain\Tasks\Actions;
 
 use App\Domain\Tasks\Models\Task;
+use App\Domain\Tasks\Support\FieldValues;
 
 /**
  * Changes one or more fields of a task. The drawer saves each field on its
@@ -15,7 +16,7 @@ class UpdateTask
         'starts_on', 'due_on',
     ];
 
-    public function __construct(private TaskRelations $relations) {}
+    public function __construct(private TaskRelations $relations, private FieldValues $fields) {}
 
     /**
      * @param  array<string, mixed>  $data
@@ -37,6 +38,10 @@ class UpdateTask
 
         if (array_key_exists('status_id', $data) && $data['status_id'] !== null) {
             $task->status_id = $this->relations->statusId($task->project, (int) $data['status_id']);
+        }
+
+        if (is_array($data['fields'] ?? null)) {
+            $task->field_values = $this->fields->merge($task->project, $data['fields'], $task->field_values ?? []);
         }
 
         $task->save();

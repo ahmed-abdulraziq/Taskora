@@ -41,6 +41,12 @@ function fieldValue(
             return t(`projects.statuses.${value}`);
         case 'estimate_minutes':
             return formatMinutes(Number(value));
+        case 'custom':
+            return String(value) === 'true'
+                ? t('projects.taskFields.yes')
+                : /^\d{4}-\d\d-\d\d$/.test(String(value))
+                  ? formatDate(String(value))
+                  : String(value);
         case 'starts_on':
         case 'due_on':
             return formatDate(String(value));
@@ -98,7 +104,10 @@ export function activitySentence(
                     : t('collaboration.activity.projectRestored');
             }
 
-            const label = t(`collaboration.activity.fields.${field}`);
+            const label =
+                field === 'custom'
+                    ? str(p.name)
+                    : t(`collaboration.activity.fields.${field}`);
             const from = value(p.from);
             const to = value(p.to);
 

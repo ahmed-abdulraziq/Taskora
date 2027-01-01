@@ -50,6 +50,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property-read Collection<int, Team> $teams
  * @property-read Collection<int, TaskStatus> $statuses
  * @property-read Collection<int, Label> $labels
+ * @property-read Collection<int, TaskField> $taskFields
  * @property-read Collection<int, Milestone> $milestones
  * @property-read Collection<int, Sprint> $sprints
  * @property-read Collection<int, Task> $tasks
@@ -154,6 +155,16 @@ class Project extends Model
     public function labels(): HasMany
     {
         return $this->hasMany(Label::class)->orderBy('name');
+    }
+
+    /**
+     * Its own task fields. Named for the {taskField} route parameter.
+     *
+     * @return HasMany<TaskField, $this>
+     */
+    public function taskFields(): HasMany
+    {
+        return $this->hasMany(TaskField::class)->orderBy('position')->orderBy('id');
     }
 
     /**

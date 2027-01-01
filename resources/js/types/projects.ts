@@ -75,6 +75,7 @@ export type Project = {
     members?: (Person & { role: ProjectRole })[];
     statuses?: TaskStatus[];
     labels?: Label[];
+    task_fields?: TaskField[];
 };
 
 export type Task = {
@@ -111,8 +112,23 @@ export type Task = {
     status?: TaskStatus;
     assignees?: Person[];
     labels?: Label[];
+    /** What the project's own fields hold, by field id. */
+    fields: Record<string, TaskFieldValue>;
     subtasks_count?: number;
     subtasks_done_count?: number;
+};
+
+export type TaskFieldKind = 'text' | 'number' | 'date' | 'choice' | 'check';
+export type TaskFieldValue = string | number | boolean;
+
+/** A field a project adds to its tasks. */
+export type TaskField = {
+    id: number;
+    name: string;
+    kind: TaskFieldKind;
+    options: string[];
+    /** Shown on the project's list too. */
+    on_list: boolean;
 };
 
 /** What a project may take, and how much of it is spent. */
@@ -163,6 +179,7 @@ export type TaskDrawerData =
               color: ColorName;
               statuses: TaskStatus[];
               labels: Label[];
+              task_fields: TaskField[];
               members: Person[];
               milestones: { id: number; name: string; due_on: string }[];
               sprints: {

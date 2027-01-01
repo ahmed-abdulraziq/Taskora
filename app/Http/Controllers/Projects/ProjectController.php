@@ -89,7 +89,7 @@ class ProjectController extends Controller
             $request->routeIs('projects.backlog') => 'backlog',
             default => 'list',
         };
-        $project->load(['statuses', 'labels', 'members', 'teams']);
+        $project->load(['statuses', 'labels', 'members', 'teams', 'taskFields']);
         $user = $request->user();
         // Guests don't see what happens in the code.
         $guest = $this->access->isGuest($user, $company->id);
