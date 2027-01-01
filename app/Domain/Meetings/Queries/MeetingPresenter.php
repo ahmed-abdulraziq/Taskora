@@ -6,13 +6,16 @@ use App\Domain\Files\Models\File;
 use App\Domain\Files\Queries\FileBrowser;
 use App\Domain\Files\Support\FileAccess;
 use App\Domain\Meetings\Actions\LogMeetingTime;
+use App\Domain\Meetings\Actions\SummarizeMeeting;
 use App\Domain\Meetings\Enums\AttendeeResponse;
 use App\Domain\Meetings\Enums\MeetingProvider;
 use App\Domain\Meetings\Enums\OnlineOrigin;
+use App\Domain\Meetings\Enums\SummaryStatus;
 use App\Domain\Meetings\Models\Meeting;
 use App\Domain\Meetings\Models\MeetingActionItem;
 use App\Domain\Meetings\Models\MeetingAgendaItem;
 use App\Domain\Meetings\Models\MeetingAttendee;
+use App\Domain\Meetings\Summaries\SummaryAccess;
 use App\Domain\Meetings\Support\MeetingAccess;
 use App\Domain\Meetings\Support\MeetingConnections;
 use App\Domain\Tasks\Models\Task;
@@ -32,6 +35,8 @@ class MeetingPresenter
         private FileBrowser $files,
         private FileAccess $fileAccess,
         private MeetingConnections $connections,
+        private SummarizeMeeting $summarize,
+        private SummaryAccess $summaries,
     ) {}
 
     /**
@@ -132,6 +137,7 @@ class MeetingPresenter
             'folder_id' => $meeting->folder_id,
             'series_id' => $meeting->series_id,
             'duration_minutes' => $meeting->durationMinutes(),
+            'summary' => $this->draft($meeting, $canEdit),
             'online' => $this->online($meeting, $canEdit),
             'can' => [
                 'edit' => $canEdit,
@@ -150,6 +156,31 @@ class MeetingPresenter
                     ->map(fn (Task $t) => ['id' => $t->id, 'ref' => $meeting->project->key.'-'.$t->number, 'title' => $t->title])
                     ->values()->all()
                 : [],
+        ];
+    }
+
+    /**
+     * The draft of the minutes, for whoever writes them; null when the
+     * server has no key for summaries or the minutes are already sent.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function draft(Meeting $meeting, bool $canEdit): ?array
+    {
+        if (! $canEdit || $meeting->isCancelled() || $meeting->minutes_closed_at || ! $this->summaries->available()) {
+            return null;
+        }
+
+        $on = $this->summaries->on($meeting->company);
+        $current = $on ? $this->summarize->current($meeting) : null;
+
+        return [
+            'on' => $on,
+            'can_turn_on' => $this->access->managesAll(),
+            'left' => $on ? $this->summaries->left() : 0,
+            'status' => $current?->status === SummaryStatus::Failed && ! $current->error ? null : $current?->status->value,
+            'error' => $current?->error,
+            'draft' => $current?->draft,
         ];
     }
 

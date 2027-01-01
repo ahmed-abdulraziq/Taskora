@@ -259,6 +259,9 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
             Route::post('meetings/{meeting}/respond', [MeetingController::class, 'respond'])->name('meetings.respond');
             Route::put('meetings/{meeting}/agenda', [MeetingController::class, 'agenda'])->name('meetings.agenda.update');
             Route::put('meetings/{meeting}/minutes', [MeetingController::class, 'minutes'])->name('meetings.minutes.update');
+            Route::post('meetings/{meeting}/summary', [MeetingController::class, 'summarize'])->middleware('throttle:10,1')->name('meetings.summary.store');
+            Route::put('meetings/{meeting}/summary', [MeetingController::class, 'useSummary'])->name('meetings.summary.update');
+            Route::delete('meetings/{meeting}/summary', [MeetingController::class, 'dismissSummary'])->name('meetings.summary.destroy');
             Route::put('meetings/{meeting}/attendance', [MeetingController::class, 'attendance'])->name('meetings.attendance.update');
             Route::post('meetings/{meeting}/attendance/confirm', [MeetingController::class, 'confirmAttendance'])->name('meetings.attendance.confirm');
             Route::post('meetings/{meeting}/action-items', [MeetingController::class, 'storeActionItem'])->name('meetings.action-items.store');

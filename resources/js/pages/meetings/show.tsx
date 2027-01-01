@@ -26,6 +26,10 @@ import { ItemIcon } from '@/components/files/file-icon';
 import InputError from '@/components/input-error';
 import { LinkOnlineDialog } from '@/components/meetings/link-online-dialog';
 import { MeetingFormDialog } from '@/components/meetings/meeting-form-dialog';
+import {
+    SummarizeButton,
+    SummaryDraft,
+} from '@/components/meetings/meeting-summary';
 import { NativeSelect } from '@/components/native-select';
 import { ColorDot, PersonAvatar } from '@/components/projects/bits';
 import { Button } from '@/components/ui/button';
@@ -307,7 +311,13 @@ export default function MeetingPage({
                             </p>
                         )}
                         <Agenda meeting={meeting} canEdit={canEdit} />
-                        <Minutes meeting={meeting} canEdit={canEdit} />
+                        <Minutes
+                            // Starts over with what a draft added.
+                            key={`${meeting.minutes}|${meeting.decisions}`}
+                            meeting={meeting}
+                            people={people}
+                            canEdit={canEdit}
+                        />
                         <ActionItems
                             meeting={meeting}
                             people={people}
@@ -715,9 +725,11 @@ function Agenda({
 
 function Minutes({
     meeting,
+    people,
     canEdit,
 }: {
     meeting: MeetingDetail;
+    people: MeetingPerson[];
     canEdit: boolean;
 }) {
     const { t } = useTranslation();
@@ -779,7 +791,15 @@ function Minutes({
     }
 
     return (
-        <Section title={t('meetings.minutes')}>
+        <Section
+            title={t('meetings.minutes')}
+            action={<SummarizeButton meeting={meeting} />}
+        >
+            <SummaryDraft
+                meeting={meeting}
+                people={people}
+                dirty={form.isDirty}
+            />
             <form onSubmit={save} className="space-y-3">
                 <Textarea
                     dir="auto"

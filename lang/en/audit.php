@@ -22,6 +22,8 @@ return [
             'join_rejected' => 'Turned down a request to join',
         ],
         'company' => [
+            'summaries_on' => 'Turned on meeting summaries',
+            'summaries_off' => 'Turned off meeting summaries',
             'ownership_transferred' => 'Handed over the company',
             'exported' => 'Exported the company’s data',
             'deleted' => 'Deleted the company',

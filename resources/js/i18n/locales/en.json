@@ -1263,6 +1263,40 @@
             "notReadYet": "Attendance is read 15 minutes after the meeting ends.",
             "notMember": "(not a member)",
             "syncedAt": "Read {{when}}"
+        },
+        "summary": {
+            "start": "Summarize from text",
+            "title": "Summary from the meeting’s text",
+            "hint": "Paste the meeting’s text from Google Meet or Teams, or your quick notes. You get a draft to review before it goes in the minutes.",
+            "text": "The meeting’s text",
+            "file": "Choose a file (txt, vtt or srt)",
+            "privacy": "The text goes to Claude, by Anthropic, to write the summary. We don’t keep it afterwards.",
+            "left": "Left this month: {{n}}",
+            "write": "Write the draft",
+            "offTitle": "Turn on meeting summaries",
+            "off": "A meeting’s text and the names of who attended go to Claude, by Anthropic, which may keep them for 30 days. Each meeting’s organizer can then ask for its summary.",
+            "turnOn": "Turn on for the company",
+            "askAdmin": "Ask the company’s Owner or an Admin to turn on meeting summaries.",
+            "setting": "AI meeting summaries",
+            "pending": "The draft is being written. It takes a minute or two, and you can leave this page.",
+            "draft": "Draft to review",
+            "draftHint": "Written by AI, which makes mistakes. Check it and change it, then add it to the minutes.",
+            "items": "Action items",
+            "nobody": "Nobody",
+            "add": "Add to the minutes",
+            "dismiss": "Discard draft",
+            "confirmDismiss": "Discard this draft?",
+            "saveFirst": "Save what you wrote in the minutes first.",
+            "again": "Try again",
+            "include": "Add “{{title}}”",
+            "assignee": "Who does “{{title}}”",
+            "due": "Due date of “{{title}}”",
+            "itemTitle": "Action item",
+            "failed": {
+                "unavailable": "We couldn’t write the summary now. Try again in a while.",
+                "refused": "No summary was written for this text. Write the minutes yourself.",
+                "unusable": "No usable summary came out of this text. Try a clearer one."
+            }
         }
     },
     "devices": {

@@ -22,6 +22,8 @@ return [
             'join_rejected' => 'رفض طلب انضمام',
         ],
         'company' => [
+            'summaries_on' => 'تشغيل ملخصات الاجتماعات',
+            'summaries_off' => 'إيقاف ملخصات الاجتماعات',
             'ownership_transferred' => 'نقل ملكية الشركة',
             'exported' => 'تصدير بيانات الشركة',
             'deleted' => 'حذف الشركة',

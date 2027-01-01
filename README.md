@@ -474,6 +474,17 @@ Pages: `/acme/meetings` (upcoming and past, by project) and
   task of its project.
 - **Files.** Each meeting gets a locked folder in the file library (inside
   the project's folder when it has one) that only its attendees can open.
+- **Summary from text.** With `ANTHROPIC_API_KEY` set, and once an Owner or
+  Admin turns it on for the company, whoever runs a meeting pastes its
+  transcript (from Google Meet or Teams, or a `.txt`, `.vtt` or `.srt`
+  file) or rough notes, and Claude drafts the minutes, decisions and action
+  items. The draft is theirs to edit; nothing is added until they say so.
+  It runs on the queue. Only the meeting's title, date, agenda, attendees'
+  names and text are sent. The text is stored encrypted until the draft is
+  written, then erased; Anthropic may keep it for 30 days. Each summary is
+  billed to the key's account (about $0.20 for an hour's talk with the
+  default model), up to `MEETING_SUMMARIES_PER_MONTH` (100) for each
+  company.
 - **Reminders.** `meetings:remind` (every 5 minutes) emails attendees 15
   minutes before the start.
 
@@ -1272,6 +1283,7 @@ Meetings (token and `X-Company`):
 | POST              | `/api/v1/meetings/{id}/cancel`                                  | Cancel (`following: true` for the rest of the series)            |
 | POST              | `/api/v1/meetings/{id}/respond`                                 | Answer: `accepted`, `tentative` or `declined`                    |
 | PUT               | `/api/v1/meetings/{id}/agenda`, `.../minutes`                   | Save the agenda / the minutes and decisions (`close` sends them) |
+| POST/PUT/DELETE   | `/api/v1/meetings/{id}/summary`                                 | Draft the minutes from `text` / add what you kept / discard it   |
 | PUT/POST          | `/api/v1/meetings/{id}/attendance`, `.../attendance/confirm`    | Mark who attended / confirm you attended                         |
 | POST/PATCH/DELETE | `/api/v1/meetings/{id}/action-items`, `.../action-items/{item}` | Action items                                                     |
 | POST              | `/api/v1/meetings/{id}/action-items/{item}/task`                | Turn an action item into a task                                  |

@@ -21,6 +21,19 @@ return [
         'declined' => 'Not going',
     ],
 
+    'summary' => [
+        'used' => 'Added to the minutes.',
+        'errors' => [
+            'off' => 'Meeting summaries are off for this company.',
+            'short' => 'That\'s too short to summarize. Paste the meeting\'s text or your notes.',
+            'long' => 'That\'s too long: up to 200,000 characters, about three hours of talk. Summarize it in parts.',
+            'pending' => 'A summary of this meeting is already being written.',
+            'limit' => 'The company has used all its summaries for this month.',
+            'gone' => 'This draft isn\'t there any more. Reload the page.',
+            'full' => 'The minutes would be too long. Shorten the draft first.',
+        ],
+    ],
+
     'errors' => [
         'guests_attend_only' => 'Guests can attend meetings but not organize them.',
         'project_not_yours' => 'You can only set meetings for projects you work on.',

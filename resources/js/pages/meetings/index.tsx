@@ -8,17 +8,19 @@ import { ColorDot } from '@/components/projects/bits';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
+    DropdownMenuCheckboxItem,
     DropdownMenuContent,
     DropdownMenuLabel,
     DropdownMenuRadioGroup,
     DropdownMenuRadioItem,
+    DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useLocale } from '@/hooks/use-locale';
 import { formatWhen, localDay } from '@/lib/meetings';
 import { cn } from '@/lib/utils';
 import { dashboard as companyDashboard } from '@/routes/company';
-import { index, settings, show } from '@/routes/meetings';
+import { index, settings, show, summaries } from '@/routes/meetings';
 import type {
     MeetingPerson,
     MeetingProjectOption,
@@ -32,6 +34,8 @@ type Props = {
     projectFilter: number | null;
     canOrganize: boolean;
     canManage: boolean;
+    /** Null when the server can't write summaries. */
+    summaries: boolean | null;
     providers: MeetingProvider[];
     defaultProvider: MeetingProvider;
     timezone: string;
@@ -130,6 +134,34 @@ export default function Meetings(props: Props) {
                                             </DropdownMenuRadioItem>
                                         ))}
                                     </DropdownMenuRadioGroup>
+                                    {props.summaries !== null && (
+                                        <>
+                                            <DropdownMenuSeparator />
+                                            <DropdownMenuCheckboxItem
+                                                checked={props.summaries}
+                                                onCheckedChange={(on) => {
+                                                    if (
+                                                        !on ||
+                                                        window.confirm(
+                                                            t(
+                                                                'meetings.summary.off',
+                                                            ),
+                                                        )
+                                                    ) {
+                                                        router.post(
+                                                            summaries.url(),
+                                                            { on },
+                                                            {
+                                                                preserveScroll: true,
+                                                            },
+                                                        );
+                                                    }
+                                                }}
+                                            >
+                                                {t('meetings.summary.setting')}
+                                            </DropdownMenuCheckboxItem>
+                                        </>
+                                    )}
                                 </DropdownMenuContent>
                             </DropdownMenu>
                         )}

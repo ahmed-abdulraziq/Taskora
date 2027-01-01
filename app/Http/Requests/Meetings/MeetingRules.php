@@ -80,6 +80,29 @@ class MeetingRules
     /**
      * @return array<string, mixed>
      */
+    public static function summaryText(): array
+    {
+        // With a captions file's times still in it.
+        return ['text' => ['required', 'string', 'max:600000']];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function summary(): array
+    {
+        return [
+            ...self::minutes(),
+            'items' => ['sometimes', 'array', 'max:50'],
+            'items.*.title' => ['required', 'string', 'max:200'],
+            'items.*.assignee_id' => ['sometimes', 'nullable', 'integer'],
+            'items.*.due_on' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
     public static function actionItem(bool $partial = false): array
     {
         return [
