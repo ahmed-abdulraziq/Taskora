@@ -13,6 +13,7 @@ use App\Domain\Hiring\Support\Hiring;
 use App\Domain\Intake\Support\Questions;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Throwable;
 
@@ -23,6 +24,8 @@ use Throwable;
  */
 class ApplyToJob
 {
+    public const MAILS_A_DAY = 3;
+
     public function __construct(private Hiring $hiring, private PrivateUploads $uploads) {}
 
     /**
@@ -56,8 +59,9 @@ class ApplyToJob
         $owner = $this->hiring->responsible($job);
         $owner?->notify((new JobApplied($application, $job->title, $company->slug))->locale($owner->locale ?? $company->locale));
 
-        // Once for each job, so the page can't be used to flood an address.
-        if (! $again) {
+        // Once for each job, and a few a day for one address across every
+        // company's jobs, so these pages can't be used to flood an inbox.
+        if (! $again && RateLimiter::attempt('application-mail:'.hash('sha256', $email), self::MAILS_A_DAY, fn () => true, 86400)) {
             Notification::route('mail', $email)->notify((new ApplicationReceived($job->title, $company->name))->locale(app()->getLocale()));
         }
 

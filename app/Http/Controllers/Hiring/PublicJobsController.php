@@ -79,8 +79,12 @@ class PublicJobsController extends Controller
         return $company;
     }
 
+    /**
+     * A draft, or a job taken down, isn't public: not even from its link.
+     * One whose last day passed still shows, with a note that it closed.
+     */
     private function job(Company $company, int $id): JobOpening
     {
-        return $this->current->runAs($company, fn () => JobOpening::query()->with('department')->findOrFail($id));
+        return $this->current->runAs($company, fn () => JobOpening::query()->with('department')->where('open', true)->findOrFail($id));
     }
 }
