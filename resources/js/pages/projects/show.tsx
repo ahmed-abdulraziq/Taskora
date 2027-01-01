@@ -24,6 +24,7 @@ import {
     ProgressBar,
     ProjectIcon,
 } from '@/components/projects/bits';
+import { BudgetBar } from '@/components/projects/project-budget';
 import { NewTaskDialog } from '@/components/projects/new-task-dialog';
 import {
     ProjectActivityTab,
@@ -64,6 +65,7 @@ import type {
     MeetingFormOptions,
     Milestone,
     Project,
+    ProjectBudget,
     RepositoryFeed,
     SprintPlan,
     SprintReport,
@@ -100,6 +102,7 @@ type Props = {
         comment: boolean;
         postInternal: boolean;
     };
+    budget: ProjectBudget | null;
     drawer: TaskDrawerData | null;
     files: { folder_id: number; files: FileItem[] } | null;
     discussion: CommentItem[] | null;
@@ -131,6 +134,7 @@ export default function ProjectShow({
     tasks,
     view,
     can,
+    budget,
     drawer,
     files,
     discussion,
@@ -265,6 +269,9 @@ export default function ProjectShow({
                                 color={project.color}
                                 className="w-48"
                             />
+                            {budget && (
+                                <BudgetBar budget={budget} className="w-56" />
+                            )}
                             {project.due_on && (
                                 <span className="flex items-center gap-1 text-muted-foreground">
                                     {t('projects.fields.dueOn')}

@@ -121,6 +121,9 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
             Route::delete('project-templates/{projectTemplate}', [ProjectTemplateController::class, 'destroy'])->whereNumber('projectTemplate')->name('project-templates.destroy');
 
             Route::scopeBindings()->group(function () {
+                Route::get('projects/{project}/budget', [ProjectSetupController::class, 'budget'])->name('projects.budget.show');
+                Route::put('projects/{project}/budget', [ProjectSetupController::class, 'setBudget'])->name('projects.budget.update');
+                Route::delete('projects/{project}/budget', [ProjectSetupController::class, 'removeBudget'])->name('projects.budget.destroy');
                 Route::get('projects/{project}/statuses', [ProjectSetupController::class, 'statuses'])->name('projects.statuses.index');
                 Route::post('projects/{project}/statuses', [ProjectSetupController::class, 'storeStatus'])->name('projects.statuses.store');
                 Route::patch('projects/{project}/statuses/{status}', [ProjectSetupController::class, 'updateStatus'])->name('projects.statuses.update');
