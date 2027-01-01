@@ -103,7 +103,8 @@
   "hiring": "Jobs",
   "requests": "Requests",
   "handbook": "Handbook",
-  "assets": "Equipment"
+  "assets": "Equipment",
+  "market": "Freelancers"
  },
  "auth": {
   "login": {
