@@ -4,8 +4,8 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Field } from '@/components/erp/bits';
+import { QuestionField } from '@/components/forms/questions';
 import InputError from '@/components/input-error';
-import { NativeSelect } from '@/components/native-select';
 import { PublicPage, SpamTrap } from '@/components/public/public-page';
 import type { PublicCompany } from '@/components/public/public-page';
 import { Turnstile } from '@/components/turnstile';
@@ -143,8 +143,6 @@ function Answers({
         }
     };
 
-    const answer = (id: string, value: string) =>
-        setData('answers', { ...data.answers, [id]: value });
     const optional = (label: string, required: boolean) =>
         required ? label : t('forms.public.optional', { label });
 
@@ -205,58 +203,20 @@ function Answers({
                     </Field>
                 ),
             )}
-            {form.questions.map((question) => {
-                const id = `form-${question.id}`;
-                const shared = {
-                    id,
-                    required: question.required,
-                    value: data.answers[question.id] ?? '',
-                };
-
-                return (
-                    <Field
-                        key={question.id}
-                        id={id}
-                        label={optional(question.label, question.required)}
-                        error={errors[`answers.${question.id}`]}
-                    >
-                        {question.type === 'choice' ? (
-                            <NativeSelect
-                                {...shared}
-                                onChange={(e) =>
-                                    answer(question.id, e.target.value)
-                                }
-                            >
-                                <option value="">
-                                    {t('forms.public.choose')}
-                                </option>
-                                {question.options.map((option) => (
-                                    <option key={option} value={option}>
-                                        {option}
-                                    </option>
-                                ))}
-                            </NativeSelect>
-                        ) : question.type === 'long' ? (
-                            <Textarea
-                                {...shared}
-                                rows={3}
-                                maxLength={5000}
-                                onChange={(e) =>
-                                    answer(question.id, e.target.value)
-                                }
-                            />
-                        ) : (
-                            <Input
-                                {...shared}
-                                maxLength={300}
-                                onChange={(e) =>
-                                    answer(question.id, e.target.value)
-                                }
-                            />
-                        )}
-                    </Field>
-                );
-            })}
+            {form.questions.map((question) => (
+                <QuestionField
+                    key={question.id}
+                    question={question}
+                    value={data.answers[question.id] ?? ''}
+                    error={errors[`answers.${question.id}`]}
+                    onChange={(value) =>
+                        setData('answers', {
+                            ...data.answers,
+                            [question.id]: value,
+                        })
+                    }
+                />
+            ))}
             <Field
                 id="form-message"
                 label={t('forms.public.message')}

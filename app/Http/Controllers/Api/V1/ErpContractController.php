@@ -9,7 +9,7 @@ use App\Domain\Erp\Queries\ContractList;
 use App\Domain\Erp\Queries\PayrollPresenter;
 use App\Domain\Erp\Support\PayrollAccess;
 use App\Domain\Erp\Support\People;
-use App\Domain\Erp\Support\PrivateUploads;
+use App\Domain\Files\Support\PrivateUploads;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Erp\PayrollRules;
 use App\Models\User;

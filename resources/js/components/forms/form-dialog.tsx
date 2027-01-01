@@ -1,30 +1,22 @@
 import { useForm, usePage } from '@inertiajs/react';
-import { Plus, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Field } from '@/components/erp/bits';
 import { FormDialog, KEEP } from '@/components/erp/dialogs';
+import {
+    fromDrafts,
+    QuestionsEditor,
+    toDrafts,
+} from '@/components/forms/questions';
 import { NativeSelect } from '@/components/native-select';
-import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { store, update } from '@/routes/forms';
-import type {
-    FormAsk,
-    FormAskMode,
-    FormOptions,
-    FormQuestion,
-    RequestForm,
-} from '@/types';
+import type { FormAsk, FormAskMode, FormOptions, RequestForm } from '@/types';
 
 const ASKS: FormAsk[] = ['email', 'phone', 'organization'];
 const MODES: FormAskMode[] = ['required', 'optional', 'hidden'];
-const TYPES: FormQuestion['type'][] = ['text', 'long', 'choice'];
-const MAX_QUESTIONS = 15;
-
-/** Choices are written one on each line. */
-type Draft = Omit<FormQuestion, 'id' | 'options'> & { options: string };
 
 /** Makes a public form, or changes one. */
 export function RequestFormDialog({
@@ -53,12 +45,7 @@ export function RequestFormDialog({
                 phone: 'optional',
                 organization: 'optional',
             } as Record<FormAsk, FormAskMode>),
-        questions: (current?.questions ?? []).map(
-            ({ id: _id, options: choices, ...question }): Draft => ({
-                ...question,
-                options: choices.join('\n'),
-            }),
-        ),
+        questions: toDrafts(current?.questions ?? []),
     });
     const { data, setData } = form;
     const errors = form.errors as Partial<Record<string, string>>;
@@ -73,12 +60,6 @@ export function RequestFormDialog({
             ? [...options.projects, current.project]
             : options.projects;
 
-    const setQuestion = (index: number, next: Partial<Draft>) =>
-        setData(
-            'questions',
-            data.questions.map((q, i) => (i === index ? { ...q, ...next } : q)),
-        );
-
     const submit = () => {
         form.transform((values) => ({
             ...values,
@@ -87,13 +68,7 @@ export function RequestFormDialog({
                     ? Number(values.project_id)
                     : null,
             owner_id: Number(values.owner_id),
-            questions: values.questions.map((question) => ({
-                ...question,
-                options:
-                    question.type === 'choice'
-                        ? question.options.split('\n')
-                        : [],
-            })),
+            questions: fromDrafts(values.questions),
         }));
         const done = { ...KEEP, onSuccess: onClose };
 
@@ -245,127 +220,11 @@ export function RequestFormDialog({
                 </div>
             </fieldset>
 
-            <fieldset className="grid gap-3">
-                <legend className="mb-2 text-sm font-medium">
-                    {t('forms.fields.questions')}
-                </legend>
-                {data.questions.map((question, index) => (
-                    <div
-                        key={index}
-                        className="grid gap-3 rounded-xl border p-3"
-                    >
-                        <div className="flex items-start gap-2">
-                            <div className="min-w-0 flex-1">
-                                <Field
-                                    id={`rf-q${index}`}
-                                    label={t('forms.fields.question')}
-                                    error={errors[`questions.${index}.label`]}
-                                >
-                                    <Input
-                                        id={`rf-q${index}`}
-                                        required
-                                        maxLength={200}
-                                        value={question.label}
-                                        onChange={(e) =>
-                                            setQuestion(index, {
-                                                label: e.target.value,
-                                            })
-                                        }
-                                    />
-                                </Field>
-                            </div>
-                            <Button
-                                type="button"
-                                variant="ghost"
-                                size="icon"
-                                className="mt-5 text-destructive"
-                                aria-label={t('forms.fields.removeQuestion')}
-                                onClick={() =>
-                                    setData(
-                                        'questions',
-                                        data.questions.filter(
-                                            (_, i) => i !== index,
-                                        ),
-                                    )
-                                }
-                            >
-                                <Trash2 />
-                            </Button>
-                        </div>
-                        <div className="flex flex-wrap items-center gap-4">
-                            <NativeSelect
-                                className="w-auto"
-                                aria-label={t('forms.fields.answerType')}
-                                value={question.type}
-                                onChange={(e) =>
-                                    setQuestion(index, {
-                                        type: e.target
-                                            .value as FormQuestion['type'],
-                                    })
-                                }
-                            >
-                                {TYPES.map((type) => (
-                                    <option key={type} value={type}>
-                                        {t(`forms.types.${type}`)}
-                                    </option>
-                                ))}
-                            </NativeSelect>
-                            <label className="flex items-center gap-2 text-sm">
-                                <Checkbox
-                                    checked={question.required}
-                                    onCheckedChange={(v) =>
-                                        setQuestion(index, {
-                                            required: v === true,
-                                        })
-                                    }
-                                />
-                                {t('forms.modes.required')}
-                            </label>
-                        </div>
-                        {question.type === 'choice' && (
-                            <Field
-                                id={`rf-q${index}-options`}
-                                label={t('forms.fields.options')}
-                                error={errors[`questions.${index}.options`]}
-                            >
-                                <Textarea
-                                    id={`rf-q${index}-options`}
-                                    rows={3}
-                                    value={question.options}
-                                    onChange={(e) =>
-                                        setQuestion(index, {
-                                            options: e.target.value,
-                                        })
-                                    }
-                                />
-                            </Field>
-                        )}
-                    </div>
-                ))}
-                {data.questions.length < MAX_QUESTIONS && (
-                    <div>
-                        <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            onClick={() =>
-                                setData('questions', [
-                                    ...data.questions,
-                                    {
-                                        label: '',
-                                        type: 'text',
-                                        required: false,
-                                        options: '',
-                                    },
-                                ])
-                            }
-                        >
-                            <Plus />
-                            {t('forms.fields.addQuestion')}
-                        </Button>
-                    </div>
-                )}
-            </fieldset>
+            <QuestionsEditor
+                questions={data.questions}
+                errors={errors}
+                onChange={(questions) => setData('questions', questions)}
+            />
 
             <Field
                 id="rf-thanks"

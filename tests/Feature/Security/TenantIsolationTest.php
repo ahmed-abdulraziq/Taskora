@@ -41,6 +41,7 @@ use App\Domain\Files\Models\AccessRequest;
 use App\Domain\Files\Models\Folder;
 use App\Domain\Files\Models\StorageConnection;
 use App\Domain\GitHub\Models\ProjectRepository;
+use App\Domain\Hiring\Models\JobOpening;
 use App\Domain\Intake\Models\RequestForm;
 use App\Domain\Meetings\Models\Meeting;
 use App\Domain\Meetings\Models\MeetingActionItem;
@@ -222,6 +223,8 @@ function isolationFixture(Company $company, User $owner, string $key): array
 
         ErpSettings::query()->where('company_id', $company->id)->update(['uses_stock' => true]);
         $requestForm = RequestForm::query()->create(['name' => 'Form '.$key, 'token' => Str::random(20), 'target' => 'lead', 'asks' => ['email' => 'required', 'phone' => 'hidden', 'organization' => 'hidden'], 'questions' => []]);
+        $jobOpening = JobOpening::query()->create(['title' => 'Job '.$key, 'description' => 'Work', 'kind' => 'full_time', 'place' => 'office', 'questions' => []]);
+        $application = $jobOpening->applications()->create(['company_id' => $company->id, 'name' => 'Applicant', 'email' => 'applicant@example.test', 'phone' => '0100', 'answers' => [], 'stage' => 'new', 'cv_disk' => 'local', 'cv_path' => 'cv.pdf', 'cv_name' => 'cv.pdf', 'cv_size' => 1]);
         $formEntry = $requestForm->entries()->create(['company_id' => $company->id, 'name' => 'Visitor', 'message' => 'Hello', 'answers' => []]);
         $supplier = Supplier::query()->create(['name' => 'Supplier '.$key]);
         $purchase = Purchase::query()->create(['supplier_id' => $supplier->id, 'status' => 'draft', 'currency' => 'SAR']);
@@ -293,6 +296,8 @@ function isolationFixture(Company $company, User $owner, string $key): array
             'lead' => Lead::query()->create(['name' => 'Lead '.$key, 'stage' => 'new'])->id,
             'supplier' => $supplier->id,
             'requestForm' => $requestForm->id,
+            'jobOpening' => $jobOpening->id,
+            'application' => $application->id,
             'entry' => $formEntry->id,
             'storageConnection' => StorageConnection::query()->create(['provider' => 's3', 'credentials' => ['key' => 'k', 'secret' => 's']])->id,
             'purchase' => $purchase->id,

@@ -3,6 +3,7 @@
 namespace App\Domain\Erp\Support;
 
 use App\Domain\Erp\Models\Expense;
+use App\Domain\Files\Support\PrivateUploads;
 use Illuminate\Http\UploadedFile;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -25,7 +26,7 @@ class ExpenseReceipts
     {
         $old = ['disk' => $expense->receipt_disk, 'path' => $expense->receipt_path];
 
-        foreach ($this->uploads->store($expense->company_id, $upload, 'receipts', 'receipt') as $key => $value) {
+        foreach ($this->uploads->store($expense->company_id, $upload, 'erp/receipts', 'receipt') as $key => $value) {
             $expense->setAttribute('receipt_'.$key, $value);
         }
 

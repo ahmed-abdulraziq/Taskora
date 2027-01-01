@@ -21,6 +21,8 @@ use App\Http\Controllers\Api\V1\ErpPayrollController;
 use App\Http\Controllers\Api\V1\ErpSettlementController;
 use App\Http\Controllers\Api\V1\ErpStockController;
 use App\Http\Controllers\Api\V1\FileController;
+use App\Http\Controllers\Api\V1\HiringController;
+use App\Http\Controllers\Api\V1\JobApplicationController;
 use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\MeetingController;
 use App\Http\Controllers\Api\V1\MemberController;
@@ -106,6 +108,22 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
             Route::post('teams', [TeamController::class, 'store'])->name('teams.store');
             Route::patch('teams/{team}', [TeamController::class, 'update'])->name('teams.update');
             Route::delete('teams/{team}', [TeamController::class, 'destroy'])->name('teams.destroy');
+
+            // Jobs the company is hiring for, and who applied.
+            Route::get('jobs', [HiringController::class, 'index'])->name('jobs.index');
+            Route::post('jobs', [HiringController::class, 'store'])->name('jobs.store');
+            Route::get('jobs/{jobOpening}', [HiringController::class, 'show'])->whereNumber('jobOpening')->name('jobs.show');
+            Route::put('jobs/{jobOpening}', [HiringController::class, 'update'])->whereNumber('jobOpening')->name('jobs.update');
+            Route::delete('jobs/{jobOpening}', [HiringController::class, 'destroy'])->whereNumber('jobOpening')->name('jobs.destroy');
+            Route::get('jobs/{jobOpening}/applications', [HiringController::class, 'applications'])->whereNumber('jobOpening')->name('jobs.applications.index');
+            Route::prefix('jobs/{jobOpening}/applications/{application}')->scopeBindings()->whereNumber(['jobOpening', 'application'])->name('jobs.applications.')->group(function () {
+                Route::get('/', [JobApplicationController::class, 'show'])->name('show');
+                Route::get('cv', [JobApplicationController::class, 'cv'])->name('cv');
+                Route::post('stage', [JobApplicationController::class, 'move'])->name('move');
+                Route::post('hire', [JobApplicationController::class, 'hire'])->name('hire');
+                Route::post('notes', [JobApplicationController::class, 'note'])->name('note');
+                Route::delete('/', [JobApplicationController::class, 'destroy'])->name('destroy');
+            });
 
             // Public forms and what came in from them.
             Route::get('forms', [RequestFormController::class, 'index'])->name('forms.index');

@@ -82,6 +82,15 @@ class CompanyPolicy
     }
 
     /**
+     * The jobs page and everyone who applied: Owners and Admins, and
+     * whoever a custom role gives it to.
+     */
+    public function manageHiring(User $user, Company $company): bool
+    {
+        return $this->allows($user, $company, CompanyPermission::ManageHiring);
+    }
+
+    /**
      * The ERP's catalogue, rates billed, quotes, statements and payments.
      */
     public function erpSales(User $user, Company $company): bool

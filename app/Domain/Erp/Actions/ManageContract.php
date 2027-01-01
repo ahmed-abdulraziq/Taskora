@@ -15,7 +15,7 @@ use App\Domain\Erp\Models\Settlement;
 use App\Domain\Erp\Support\Erp;
 use App\Domain\Erp\Support\Money;
 use App\Domain\Erp\Support\People;
-use App\Domain\Erp\Support\PrivateUploads;
+use App\Domain\Files\Support\PrivateUploads;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\UploadedFile;
@@ -149,7 +149,7 @@ class ManageContract
     {
         $old = [$contract->file_disk, $contract->file_path];
 
-        foreach ($this->uploads->store($contract->company_id, $upload, 'contracts', 'file') as $key => $value) {
+        foreach ($this->uploads->store($contract->company_id, $upload, 'erp/contracts', 'file') as $key => $value) {
             $contract->setAttribute('file_'.$key, $value);
         }
 

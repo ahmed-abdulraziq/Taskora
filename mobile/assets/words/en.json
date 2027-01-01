@@ -99,7 +99,8 @@
   "erpJournal": "Journal",
   "storage": "File storage",
   "forms": "Request forms",
-  "performance": "Performance"
+  "performance": "Performance",
+  "hiring": "Jobs"
  },
  "auth": {
   "login": {

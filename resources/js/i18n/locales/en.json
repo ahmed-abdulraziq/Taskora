@@ -99,7 +99,8 @@
         "erpJournal": "Journal",
         "storage": "File storage",
         "forms": "Request forms",
-        "performance": "Performance"
+        "performance": "Performance",
+        "hiring": "Jobs"
     },
     "welcome": {
         "title": "Welcome",
@@ -2016,7 +2017,8 @@
         "erp_finance": "See costs and profit, and close periods",
         "erp_people": "Run people’s leave, attendance and advances",
         "erp_payroll": "Run contracts and payroll, and see people’s salaries",
-        "erp_stock": "Run suppliers, purchases and stock"
+        "erp_stock": "Run suppliers, purchases and stock",
+        "hiring_manage": "Run jobs and see who applied"
     },
     "rolesPage": {
         "title": "Roles and permissions",
@@ -3878,5 +3880,96 @@
         "estimated": "Estimated",
         "actual": "Actual",
         "hidden": "And other tasks in projects you aren’t in: {{n}}"
+    },
+    "hiring": {
+        "title": "Jobs",
+        "description": "The jobs the company is hiring for, on one public page where anyone applies with a CV and no account.",
+        "new": "New job",
+        "edit": "Edit the job",
+        "copyPage": "Copy the page’s link",
+        "openPage": "Open the jobs page",
+        "copyLink": "Copy the job’s link",
+        "openJob": "Open the job",
+        "emptyTitle": "No jobs yet",
+        "emptyText": "Add the first one and the company gets a jobs page with a link to share anywhere.",
+        "applied": "Applied: {{n}}",
+        "newOnes": "New: {{n}}",
+        "until": "Apply by {{date}}",
+        "all": "All",
+        "noneYet": "Nobody applied yet",
+        "noneYetText": "Copy the job’s link and share it.",
+        "noneAtStage": "Nobody is at this stage",
+        "applicant": "Applicant",
+        "email": "Email",
+        "phone": "Phone",
+        "link": "Link to your work or profile",
+        "appliedOn": "Applied on",
+        "stage": "Stage",
+        "confirmDelete": "Delete the job, everyone who applied and their CVs? This can’t be undone.",
+        "hire": "Hire",
+        "hireTitle": "Hire {{name}}",
+        "hireText": "We’ll invite {{email}} to join the company as “{{job}}”. They’re an employee once they accept.",
+        "openCv": "CV",
+        "deleteApplication": "Delete the application",
+        "confirmDeleteApplication": "Delete this application and its CV? This can’t be undone.",
+        "wrote": "What they wrote",
+        "history": "History",
+        "note": "Write a note about a call or an interview",
+        "addNote": "Add note",
+        "movedTo": "Moved to",
+        "others": "Also applied for",
+        "joined": "Joined the company",
+        "invited": "Hasn’t accepted the invitation yet",
+        "states": {
+            "open": "Taking applications",
+            "closed": "Closed"
+        },
+        "stages": {
+            "new": "New",
+            "screening": "Screening",
+            "interview": "Interview",
+            "offer": "Offer",
+            "hired": "Hired",
+            "rejected": "Rejected"
+        },
+        "kinds": {
+            "full_time": "Full time",
+            "part_time": "Part time",
+            "contract": "Contract",
+            "internship": "Internship"
+        },
+        "places": {
+            "office": "In the office",
+            "hybrid": "Hybrid",
+            "remote": "Remote"
+        },
+        "fields": {
+            "title": "Job title",
+            "description": "Description and requirements",
+            "descriptionHint": "Shown on the public page as you write it.",
+            "kind": "Kind of work",
+            "place": "Where",
+            "city": "City (optional)",
+            "pay": "Pay (optional)",
+            "payHint": "Applicants see it, for example: 15,000 to 20,000 EGP.",
+            "department": "Department",
+            "noDepartment": "No department",
+            "closesOn": "Last day to apply (optional)",
+            "owner": "Who hires",
+            "ownerHint": "They get an email for each application.",
+            "open": "The job shows and takes applications"
+        },
+        "public": {
+            "title": "Jobs at {{company}}",
+            "none": "There are no open jobs now.",
+            "all": "All jobs",
+            "apply": "Apply for this job",
+            "cv": "CV",
+            "cvHint": "A PDF or Word file up to {{n}} MB.",
+            "tooBig": "The file is over {{n}} MB.",
+            "message": "A short message",
+            "send": "Send application",
+            "closed": "This job isn’t taking applications now."
+        }
     }
 }

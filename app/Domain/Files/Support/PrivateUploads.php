@@ -1,18 +1,15 @@
 <?php
 
-namespace App\Domain\Erp\Support;
+namespace App\Domain\Files\Support;
 
 use App\Domain\Companies\Models\Company;
 use App\Domain\Companies\Support\UsageLimits;
-use App\Domain\Files\Support\FileNames;
-use App\Domain\Files\Support\FileStorage;
-use App\Domain\Files\Support\VirusScan;
 use Illuminate\Http\UploadedFile;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * Pictures and PDFs that belong to an ERP record: receipts and signed
- * contracts. They live with the company's files, count towards the company's
+ * Files that belong to a record: receipts, signed contracts, and what
+ * someone outside the company sends from its public pages. They live with the company's files, count towards the company's
  * storage and are scanned like any upload, but aren't in the file manager:
  * only people who see the record open them.
  */
@@ -25,6 +22,7 @@ class PrivateUploads
     /**
      * Stores an upload, for the record to keep where it is.
      *
+     * @param  string  $folder  under the company's own, like erp/receipts
      * @param  string  $field  the form's name for it, for its errors
      * @return array{disk: string, path: string, name: string, mime: string|null, size: int}
      */
@@ -36,7 +34,7 @@ class PrivateUploads
         $name = mb_substr(FileNames::clean($upload->getClientOriginalName(), $field), -200);
 
         return [
-            ...$this->storage->keep($companyId, $upload, "companies/{$companyId}/erp/{$folder}", $upload->hashName(), $name, $field),
+            ...$this->storage->keep($companyId, $upload, "companies/{$companyId}/{$folder}", $upload->hashName(), $name, $field),
             'name' => $name,
             'mime' => $upload->getMimeType(),
             'size' => (int) $upload->getSize(),

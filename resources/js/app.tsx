@@ -25,6 +25,8 @@ void createInertiaApp({
             case name === 'files/shared':
             case name === 'erp/shared':
             case name === 'forms/public':
+            case name === 'hiring/public':
+            case name === 'hiring/apply':
             case name === 'meetings/rsvp':
                 return null;
             case name.startsWith('auth/'):

@@ -22,6 +22,7 @@ export type CompanyPermission =
     | 'chat.manage'
     | 'audit.view'
     | 'clients.manage'
+    | 'hiring.manage'
     | 'erp.sales'
     | 'erp.expenses'
     | 'erp.finance'

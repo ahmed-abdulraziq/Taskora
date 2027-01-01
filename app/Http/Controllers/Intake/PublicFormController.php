@@ -8,6 +8,7 @@ use App\Domain\Intake\Actions\SubmitForm;
 use App\Domain\Intake\Models\RequestForm;
 use App\Domain\Intake\Queries\FormPresenter;
 use App\Domain\Intake\Support\FormAccess;
+use App\Domain\Intake\Support\Questions;
 use App\Domain\Shared\Support\SpamGuard;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Intake\IntakeRules;
@@ -41,7 +42,7 @@ class PublicFormController extends Controller
     public function store(Request $request, string $token, SubmitForm $submit): JsonResponse
     {
         [$form, $company] = $this->resolve($token);
-        $data = $request->validate(IntakeRules::answers($form), [], IntakeRules::names($form));
+        $data = $request->validate(IntakeRules::answers($form), [], Questions::names($form->questions));
 
         $this->current->runAs($company, function () use ($request, $company, $form, $data, $submit) {
             abort_unless($this->access->takesAnswers($form), 410, __('intake.errors.closed'));

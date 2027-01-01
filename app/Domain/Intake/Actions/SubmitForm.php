@@ -10,6 +10,7 @@ use App\Domain\Intake\Models\FormEntry;
 use App\Domain\Intake\Models\RequestForm;
 use App\Domain\Intake\Notifications\FormAnswered;
 use App\Domain\Intake\Support\FormAccess;
+use App\Domain\Intake\Support\Questions;
 use App\Domain\Projects\Models\Project;
 use App\Domain\Tasks\Actions\CreateTask;
 use App\Models\User;
@@ -44,7 +45,7 @@ class SubmitForm
                 'phone' => $data['phone'] ?? null,
                 'organization' => $data['organization'] ?? null,
                 'message' => trim((string) $data['message']),
-                'answers' => $this->answers($form, $data['answers'] ?? []),
+                'answers' => Questions::answers($form->questions, $data['answers'] ?? []),
             ]);
 
             if ($form->target === FormTarget::Lead) {
@@ -78,27 +79,6 @@ class SubmitForm
             'description' => $this->text($form, $entry, true),
             'assignee_ids' => [$owner->id],
         ])->id;
-    }
-
-    /**
-     * Each question with its answer, as it was asked then.
-     *
-     * @param  array<string, mixed>  $given
-     * @return list<array{label: string, answer: string}>
-     */
-    private function answers(RequestForm $form, array $given): array
-    {
-        $answers = [];
-
-        foreach ($form->questions as $question) {
-            $answer = trim((string) ($given[$question['id']] ?? ''));
-
-            if ($answer !== '') {
-                $answers[] = ['label' => $question['label'], 'answer' => $answer];
-            }
-        }
-
-        return $answers;
     }
 
     private function text(RequestForm $form, FormEntry $entry, bool $contact = false): string

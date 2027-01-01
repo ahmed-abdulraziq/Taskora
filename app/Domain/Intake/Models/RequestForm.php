@@ -40,8 +40,6 @@ class RequestForm extends Model
 
     public const MODES = ['required', 'optional', 'hidden'];
 
-    public const MAX_QUESTIONS = 15;
-
     protected $fillable = ['company_id', 'token', 'name', 'intro', 'thanks', 'target', 'project_id', 'owner_id', 'asks', 'questions', 'open', 'created_by'];
 
     protected function casts(): array

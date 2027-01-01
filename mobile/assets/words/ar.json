@@ -99,7 +99,8 @@
   "erpJournal": "القيود المحاسبية",
   "storage": "مساحة التخزين",
   "forms": "نماذج الطلبات",
-  "performance": "الأداء"
+  "performance": "الأداء",
+  "hiring": "الوظائف"
  },
  "auth": {
   "login": {
