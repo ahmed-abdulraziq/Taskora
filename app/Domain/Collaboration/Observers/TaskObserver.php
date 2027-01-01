@@ -54,6 +54,8 @@ class TaskObserver
             $this->log->task($task, ActivityLog::TASK_STATUS, [
                 'from' => $names[(int) $task->getOriginal('status_id')] ?? null,
                 'to' => $names[$task->status_id] ?? null,
+                // For the performance page.
+                'reopened' => $task->completed_at === null && $task->getOriginal('completed_at') !== null,
             ]);
         }
 

@@ -98,7 +98,8 @@
   "erpSuppliers": "Suppliers",
   "erpJournal": "Journal",
   "storage": "File storage",
-  "forms": "Request forms"
+  "forms": "Request forms",
+  "performance": "Performance"
  },
  "auth": {
   "login": {

@@ -98,7 +98,8 @@
   "erpSuppliers": "الموردون",
   "erpJournal": "القيود المحاسبية",
   "storage": "مساحة التخزين",
-  "forms": "نماذج الطلبات"
+  "forms": "نماذج الطلبات",
+  "performance": "الأداء"
  },
  "auth": {
   "login": {

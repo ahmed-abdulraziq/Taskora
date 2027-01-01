@@ -244,6 +244,21 @@ milestones and tasks with subtasks, none done, dates counted from the new
 project's start day (`ManageProjectTemplate`). People, comments and files
 aren't kept. Up to 50 templates of 300 tasks.
 
+## Performance page
+
+`app/Domain/Performance`, at `/{company}/performance`: what someone
+finished each week or month (tasks and their story points), the share on
+time, actual time against the estimates, and tasks opened again after
+being done.
+
+- **Compared with themselves only.** Each number has “usual for them”: the
+  rate of their earlier periods over as many working days. Holidays and
+  approved leave are taken out. There's no single score, no ranking, and
+  nothing in payroll reads it.
+- **Who sees it.** The person, their manager or the head of their
+  department, and the Owner. Admins don't, unless they manage them.
+- Tasks in projects the viewer isn't in are counted but not named.
+
 ## Public request forms
 
 `app/Domain/Intake`, at `/{company}/forms` for whoever manages clients.
@@ -1075,21 +1090,22 @@ test fails if an endpoint is missing from it. It is open to everyone;
 
 Projects and tasks (all need a token and `X-Company`):
 
-| Method                | Path                                            | What it does                                  |
-| --------------------- | ----------------------------------------------- | --------------------------------------------- |
-| GET/POST              | `/api/v1/projects`                              | Projects you can see / create one             |
-| GET/PATCH/DELETE      | `/api/v1/projects/{key}`                        | One project                                   |
-| POST/DELETE           | `/api/v1/projects/{key}/archive`                | Archive / restore                             |
-| PUT/DELETE            | `/api/v1/projects/{key}/members/{user}`         | Add or change a member / remove one           |
-| GET/POST/PUT/DELETE   | `/api/v1/forms`, `.../{id}/entries`             | Public request forms and what came in         |
-| GET/PUT/DELETE        | `/api/v1/projects/{key}/budget`                 | Its budget (`kind`, `total`) and what's spent |
-| GET/POST/PATCH/DELETE | `/api/v1/projects/{key}/statuses`, `.../labels` | Statuses and labels                           |
-| GET/POST              | `/api/v1/projects/{key}/tasks`                  | Tasks (filters: status, assignee, label, q)   |
-| GET/PATCH/DELETE      | `/api/v1/tasks/{id or VTX-12}`                  | One task                                      |
-| POST                  | `/api/v1/tasks/{task}/move`, `.../complete`     | Move on the board / mark done                 |
-| POST/DELETE           | `/api/v1/tasks/{task}/dependencies`             | Add or remove a blocker                       |
-| GET                   | `/api/v1/my-tasks`                              | Your tasks: overdue, today, upcoming, done    |
-| GET/POST/PATCH/DELETE | `/api/v1/teams`                                 | Teams                                         |
+| Method                | Path                                            | What it does                                          |
+| --------------------- | ----------------------------------------------- | ----------------------------------------------------- |
+| GET/POST              | `/api/v1/projects`                              | Projects you can see / create one                     |
+| GET/PATCH/DELETE      | `/api/v1/projects/{key}`                        | One project                                           |
+| POST/DELETE           | `/api/v1/projects/{key}/archive`                | Archive / restore                                     |
+| PUT/DELETE            | `/api/v1/projects/{key}/members/{user}`         | Add or change a member / remove one                   |
+| GET                   | `/api/v1/performance`, `.../{user}`             | Whose performance you see, and someone's (`by`, `at`) |
+| GET/POST/PUT/DELETE   | `/api/v1/forms`, `.../{id}/entries`             | Public request forms and what came in                 |
+| GET/PUT/DELETE        | `/api/v1/projects/{key}/budget`                 | Its budget (`kind`, `total`) and what's spent         |
+| GET/POST/PATCH/DELETE | `/api/v1/projects/{key}/statuses`, `.../labels` | Statuses and labels                                   |
+| GET/POST              | `/api/v1/projects/{key}/tasks`                  | Tasks (filters: status, assignee, label, q)           |
+| GET/PATCH/DELETE      | `/api/v1/tasks/{id or VTX-12}`                  | One task                                              |
+| POST                  | `/api/v1/tasks/{task}/move`, `.../complete`     | Move on the board / mark done                         |
+| POST/DELETE           | `/api/v1/tasks/{task}/dependencies`             | Add or remove a blocker                               |
+| GET                   | `/api/v1/my-tasks`                              | Your tasks: overdue, today, upcoming, done            |
+| GET/POST/PATCH/DELETE | `/api/v1/teams`                                 | Teams                                                 |
 
 Time tracking (all need a token and `X-Company`):
 

@@ -98,7 +98,8 @@
         "erpSuppliers": "Suppliers",
         "erpJournal": "Journal",
         "storage": "File storage",
-        "forms": "Request forms"
+        "forms": "Request forms",
+        "performance": "Performance"
     },
     "welcome": {
         "title": "Welcome",
@@ -3841,5 +3842,41 @@
     },
     "publicPage": {
         "poweredBy": "This page runs on"
+    },
+    "performance": {
+        "title": "Performance",
+        "description": "What someone finished each week or month, next to their own earlier ones. Only they, their manager and the company’s Owner see it, and it has nothing to do with pay.",
+        "person": "Person",
+        "by": {
+            "month": "Month",
+            "week": "Week"
+        },
+        "weekOf": "Week of {{date}}",
+        "workDays": "Working days: {{n}}",
+        "leaveDays": "Leave: {{n}}",
+        "workDaysShort": "Working days",
+        "done": "Tasks done",
+        "points": "Size points",
+        "onTime": "On time",
+        "onTimeOf": "{{n}} of {{of}} with a due date",
+        "noDue": "No tasks with a due date",
+        "time": "Actual time of the estimate",
+        "timeOf": "{{actual}} of {{estimated}}",
+        "noEstimate": "No tasks with an estimate and logged time",
+        "reopened": "Tasks opened again",
+        "usual": "Usual for them: {{value}}",
+        "note": "“Usual for them” is the rate of their earlier periods over as many working days, without days of leave. A shared task counts for everyone assigned to it.",
+        "trend": "Tasks done over time",
+        "bar": "{{period}}: {{done}} tasks, {{points}} points, in {{days}} working days",
+        "numbers": "All the numbers in a table",
+        "tasks": "Done in this period",
+        "noTasks": "No tasks were done in this period",
+        "task": "Task",
+        "finished": "Finished",
+        "due": "Due",
+        "late": "Late",
+        "estimated": "Estimated",
+        "actual": "Actual",
+        "hidden": "And other tasks in projects you aren’t in: {{n}}"
     }
 }
