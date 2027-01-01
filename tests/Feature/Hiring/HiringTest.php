@@ -6,6 +6,7 @@ use App\Domain\Companies\Models\Company;
 use App\Domain\Companies\Models\Invitation;
 use App\Domain\Companies\Notifications\CompanyInvitation;
 use App\Domain\Companies\Support\UsageLimits;
+use App\Domain\Hiring\Actions\ApplyToJob;
 use App\Domain\Hiring\Models\JobApplication;
 use App\Domain\Hiring\Models\JobOpening;
 use App\Domain\Hiring\Notifications\ApplicationReceived;
@@ -51,7 +52,7 @@ function applyTo(Company $company, JobOpening $job, array $with = [])
 it('shows the open jobs of a company to anyone', function () {
     $this->get(route('public-jobs.index', ['slug' => $this->company->slug]))->assertNotFound();
     $open = openJob($this->company, $this->owner);
-    openJob($this->company, $this->owner, ['title' => 'Draft', 'open' => false]);
+    $draft = openJob($this->company, $this->owner, ['title' => 'Draft', 'open' => false]);
     $late = openJob($this->company, $this->owner, ['title' => 'Late', 'closes_on' => now()->subDays(2)->toDateString()]);
 
     $this->get(route('public-jobs.index', ['slug' => $this->company->slug]))->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
@@ -60,6 +61,12 @@ it('shows the open jobs of a company to anyone', function () {
         ->assertInertia(fn (AssertableInertia $page) => $page->where('job.description', 'Draw things.')->missing('job.owner')->missing('job.stages'));
 
     applyTo($this->company, $late)->assertStatus(410);
+    // A draft isn't public, not even from its link.
+    $this->get(route('public-jobs.show', ['slug' => $this->company->slug, 'job' => $draft->id]))->assertNotFound();
+    applyTo($this->company, $draft)->assertNotFound();
+    // One whose last day passed still opens, to say it closed.
+    $this->get(route('public-jobs.show', ['slug' => $this->company->slug, 'job' => $late->id]))->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('job.takes_applications', false));
 
     // Through the whole of its last day.
     $today = now()->setTimezone($this->company->timezone ?? 'UTC')->toDateString();
@@ -91,6 +98,22 @@ it('takes an application with a CV, and tells both sides', function () {
 
     applyTo($this->company, $job, ['answers' => ['q1' => '4']])->assertCreated();
     Notification::assertSentOnDemandTimes(ApplicationReceived::class, 1);
+});
+
+it('mails one address only a few times a day, whatever jobs it is sent from', function () {
+    $jobs = collect(range(1, ApplyToJob::MAILS_A_DAY + 2))->map(fn ($i) => openJob($this->company, $this->owner, ['title' => "Job {$i}"]));
+
+    foreach ($jobs as $job) {
+        applyTo($this->company, $job)->assertCreated();
+        $this->travel(1)->minutes();
+    }
+
+    expect(JobApplication::withoutGlobalScopes()->count())->toBe($jobs->count());
+    Notification::assertSentOnDemandTimes(ApplicationReceived::class, ApplyToJob::MAILS_A_DAY);
+
+    $this->travel(1)->days();
+    applyTo($this->company, openJob($this->company, $this->owner, ['title' => 'Tomorrow']))->assertCreated();
+    Notification::assertSentOnDemandTimes(ApplicationReceived::class, ApplyToJob::MAILS_A_DAY + 1);
 });
 
 it('drops what a robot sends, without saying so', function () {
