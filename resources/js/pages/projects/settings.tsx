@@ -14,6 +14,7 @@ import {
     toPayload,
 } from '@/components/projects/project-fields';
 import { BudgetForm } from '@/components/projects/project-budget';
+import { TaskFieldsEditor } from '@/components/projects/task-fields';
 import { ProjectTemplates } from '@/components/projects/project-templates';
 import type { ProjectFormData } from '@/components/projects/project-fields';
 import { Button } from '@/components/ui/button';
@@ -718,6 +719,16 @@ export default function ProjectSettings({
                         />
                         <InputError message={errors.name} />
                     </form>
+                </Section>
+
+                <Section
+                    title={t('projects.taskFields.title')}
+                    description={t('projects.taskFields.help')}
+                >
+                    <TaskFieldsEditor
+                        projectKey={project.key}
+                        fields={project.task_fields ?? []}
+                    />
                 </Section>
 
                 {templates && (

@@ -6,6 +6,7 @@ use App\Domain\Projects\Models\Label;
 use App\Domain\Projects\Models\Milestone;
 use App\Domain\Projects\Models\Project;
 use App\Domain\Projects\Models\ProjectTemplate;
+use App\Domain\Projects\Models\TaskField;
 use App\Domain\Projects\Models\TaskStatus;
 use App\Domain\Tasks\Actions\CreateTask;
 use App\Domain\Tasks\Models\Task;
@@ -48,6 +49,8 @@ class ManageProjectTemplate
 
         $statuses = $project->statuses()->get();
         $labels = $project->labels()->get();
+        $fields = $project->taskFields()->get();
+        $fieldAt = $fields->pluck('id')->flip();
         $milestones = $project->milestones()->get();
         // Days are counted from the project's start, or from its first date.
         $start = $project->starts_on ?? collect([
@@ -72,6 +75,7 @@ class ManageProjectTemplate
             // Finished work starts over; anything else keeps its column.
             'status' => $task->isDone() ? $statusAt[$first->id] ?? 0 : $statusAt[$task->status_id] ?? 0,
             'labels' => $task->labels->map(fn (Label $label) => $labelAt[$label->id] ?? null)->filter(fn ($at) => $at !== null)->values()->all(),
+            'fields' => collect($task->field_values ?? [])->mapWithKeys(fn ($value, $id) => isset($fieldAt[$id]) ? ['f'.$fieldAt[$id] => $value] : [])->all(),
             'milestone' => $task->milestone_id === null ? null : $milestoneAt[$task->milestone_id] ?? null,
         ];
 
@@ -82,6 +86,7 @@ class ManageProjectTemplate
                 'color' => $project->color,
                 'statuses' => $statuses->map(fn (TaskStatus $s) => ['name' => $s->name, 'color' => $s->color, 'category' => $s->category->value])->all(),
                 'labels' => $labels->map(fn (Label $l) => ['name' => $l->name, 'color' => $l->color])->all(),
+                'fields' => $fields->map(fn (TaskField $f) => ['name' => $f->name, 'kind' => $f->kind->value, 'options' => $f->options, 'on_list' => $f->on_list, 'position' => $f->position])->all(),
                 'milestones' => $milestones->map(fn (Milestone $m) => ['name' => $m->name, 'description' => $m->description, 'due' => $day($m->due_on)])->all(),
                 'tasks' => $tasks->whereNull('parent_id')->values()->map(fn (Task $task) => [
                     ...$describe($task),
@@ -121,6 +126,11 @@ class ManageProjectTemplate
             $statuses = $project->statuses()->pluck('id')->all();
             $labels = [];
             $milestones = [];
+            $fields = [];
+
+            foreach ($content['fields'] ?? [] as $at => $field) {
+                $fields['f'.$at] = $project->taskFields()->create(['company_id' => $project->company_id, ...$field])->id;
+            }
 
             foreach ($content['labels'] ?? [] as $label) {
                 $labels[] = $project->labels()->create(['company_id' => $project->company_id, ...$label])->id;
@@ -136,6 +146,18 @@ class ManageProjectTemplate
                 ])->id;
             }
 
+            $held = function (array $values) use ($fields): array {
+                $out = [];
+
+                foreach ($values as $at => $value) {
+                    if (isset($fields[$at])) {
+                        $out[$fields[$at]] = $value;
+                    }
+                }
+
+                return $out;
+            };
+
             $make = fn (array $task, ?int $parent = null): Task => $this->create->handle($project, $creator, [
                 ...array_intersect_key($task, array_flip(['title', 'description', 'type', 'priority', 'story_points', 'estimate_minutes'])),
                 'starts_on' => $day($task['starts']),
@@ -144,6 +166,7 @@ class ManageProjectTemplate
                 'milestone_id' => $task['milestone'] === null ? null : $milestones[$task['milestone']] ?? null,
                 'label_ids' => array_map(fn (int $at) => $labels[$at], $task['labels']),
                 'parent_id' => $parent,
+                'field_values' => $held($task['fields'] ?? []),
             ]);
 
             foreach ($content['tasks'] ?? [] as $task) {

@@ -10,6 +10,7 @@ use App\Domain\Erp\Support\Erp;
 use App\Domain\GitHub\Models\GitHubConnection;
 use App\Domain\GitHub\Queries\RepositoryFeed;
 use App\Domain\Projects\Actions\DeleteTaskStatus;
+use App\Domain\Projects\Actions\ManageTaskField;
 use App\Domain\Projects\Actions\SaveLabel;
 use App\Domain\Projects\Actions\SaveTaskStatus;
 use App\Domain\Projects\Actions\SetProjectMember;
@@ -17,6 +18,7 @@ use App\Domain\Projects\Models\Label;
 use App\Domain\Projects\Models\Project;
 use App\Domain\Projects\Models\ProjectBudget;
 use App\Domain\Projects\Models\ProjectTemplate;
+use App\Domain\Projects\Models\TaskField;
 use App\Domain\Projects\Models\TaskStatus;
 use App\Domain\Projects\Queries\BudgetUse;
 use App\Http\Controllers\Controller;
@@ -39,7 +41,7 @@ class ProjectSettingsController extends Controller
     {
         Gate::authorize('update', $project);
 
-        $project->load(['members', 'teams', 'labels', 'client', 'channel']);
+        $project->load(['members', 'teams', 'labels', 'client', 'channel', 'taskFields']);
         $statuses = $project->statuses()->withCount('tasks')->get();
 
         $budgetKinds = $budgets->kinds($request->user(), $project);
@@ -189,6 +191,39 @@ class ProjectSettingsController extends Controller
         Gate::authorize('update', $project);
 
         $label->delete();
+
+        return back();
+    }
+
+    public function storeTaskField(Request $request, Company $company, Project $project, ManageTaskField $manage): RedirectResponse
+    {
+        Gate::authorize('update', $project);
+        $manage->create($project, $request->validate(ProjectRules::taskField($project->id)));
+
+        return back();
+    }
+
+    public function updateTaskField(Request $request, Company $company, Project $project, TaskField $taskField, ManageTaskField $manage): RedirectResponse
+    {
+        Gate::authorize('update', $project);
+        $manage->update($taskField, $request->validate(ProjectRules::taskField($project->id, $taskField->id)));
+
+        return back();
+    }
+
+    public function reorderTaskFields(Request $request, Company $company, Project $project, ManageTaskField $manage): RedirectResponse
+    {
+        Gate::authorize('update', $project);
+        $data = $request->validate(['ids' => ['required', 'array', 'max:50'], 'ids.*' => ['integer']]);
+        $manage->reorder($project, array_values(array_map('intval', $data['ids'])));
+
+        return back();
+    }
+
+    public function destroyTaskField(Company $company, Project $project, TaskField $taskField, ManageTaskField $manage): RedirectResponse
+    {
+        Gate::authorize('update', $project);
+        $manage->delete($taskField);
 
         return back();
     }

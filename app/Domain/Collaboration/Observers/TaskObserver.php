@@ -6,6 +6,7 @@ use App\Domain\Collaboration\Support\ActivityLog;
 use App\Domain\Collaboration\Support\LiveUpdates;
 use App\Domain\Projects\Actions\PostToChannel;
 use App\Domain\Projects\Models\Milestone;
+use App\Domain\Projects\Models\TaskField;
 use App\Domain\Projects\Models\TaskStatus;
 use App\Domain\Sprints\Models\Sprint;
 use App\Domain\Tasks\Models\Task;
@@ -91,6 +92,18 @@ class TaskObserver
                 'from' => $names[(int) $task->getOriginal('sprint_id')] ?? null,
                 'to' => $names[(int) $task->sprint_id] ?? null,
             ]);
+        }
+
+        if (array_key_exists('field_values', $changes)) {
+            $before = $task->getOriginal('field_values') ?? [];
+            $after = $task->field_values ?? [];
+            $names = TaskField::query()->withoutGlobalScopes()->whereKey(array_keys($before + $after))->pluck('name', 'id');
+
+            foreach ($names as $id => $name) {
+                if (($before[$id] ?? null) !== ($after[$id] ?? null)) {
+                    $this->log->task($task, ActivityLog::TASK_FIELD, ['field' => 'custom', 'name' => $name, 'from' => $before[$id] ?? null, 'to' => $after[$id] ?? null]);
+                }
+            }
         }
 
         // A description can be long: the log says it changed, not how.

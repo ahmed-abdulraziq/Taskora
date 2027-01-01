@@ -28,7 +28,7 @@ class ExportCompanyData
 {
     /** Company tables, written as they are. */
     private const TABLES = [
-        'company_user', 'departments', 'teams', 'invitations', 'projects', 'task_statuses', 'labels', 'milestones', 'sprints', 'tasks', 'task_repeats', 'project_budgets', 'project_templates', 'sprint_snapshots',
+        'company_user', 'departments', 'teams', 'invitations', 'projects', 'task_statuses', 'labels', 'task_fields', 'milestones', 'sprints', 'tasks', 'task_repeats', 'project_budgets', 'project_templates', 'sprint_snapshots',
         'time_entries', 'timesheets', 'meeting_series', 'meetings', 'meeting_attendees', 'meeting_agenda_items',
         'meeting_action_items', 'comments', 'activities', 'audit_logs',
         'clients', 'client_pages', 'erp_settings', 'erp_items', 'erp_bill_rates', 'erp_cost_rates', 'erp_leads', 'erp_lead_notes', 'request_forms', 'form_entries', 'job_openings', 'job_applications', 'job_application_notes', 'erp_statement_repeats', 'erp_documents', 'erp_document_lines',

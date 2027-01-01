@@ -1,6 +1,17 @@
 <?php
 
 return [
+    'fields' => [
+        'errors' => [
+            'too_many' => 'A project has :max fields at most.',
+            'options' => 'Write at least two choices.',
+            'unknown' => 'That field isn’t in the project.',
+            'text' => '“:name” takes up to 500 letters.',
+            'number' => 'Write a number in “:name”.',
+            'date' => 'Choose a date in “:name”.',
+            'choice' => 'Choose one of the values of “:name”.',
+        ],
+    ],
     'default_statuses' => [
         'todo' => 'To do',
         'in_progress' => 'In progress',

@@ -34,6 +34,7 @@ import {
     TypeIcon,
 } from '@/components/projects/bits';
 import { NewTaskDialog } from '@/components/projects/new-task-dialog';
+import { TaskFieldChips } from '@/components/projects/task-fields';
 import { TimerButton } from '@/components/time/timer-button';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -43,7 +44,7 @@ import { colorOf } from '@/lib/colors';
 import { cn } from '@/lib/utils';
 import { show as showProject } from '@/routes/projects';
 import { complete, reorder } from '@/routes/tasks';
-import type { Project, Task, TaskPriority } from '@/types';
+import type { Project, Task, TaskField, TaskPriority } from '@/types';
 import { TASK_FILTERS, TASK_SORTS } from '@/lib/task-options';
 
 type Filter = (typeof TASK_FILTERS)[number];
@@ -118,12 +119,15 @@ export function TaskRow({
     sortable = false,
     showProject: withProject = false,
     showTimer = false,
+    fields = [],
 }: {
     task: Task;
     canEdit: boolean;
     sortable?: boolean;
     showProject?: boolean;
     showTimer?: boolean;
+    /** The project's own fields, for the ones kept on the list. */
+    fields?: TaskField[];
 }) {
     const { t } = useTranslation();
     const drawer = useTaskDrawer();
@@ -212,6 +216,7 @@ export function TaskRow({
                         {(task.labels ?? []).map((label) => (
                             <LabelChip key={label.id} label={label} />
                         ))}
+                        <TaskFieldChips task={task} fields={fields} />
                     </span>
                 </button>
             </td>
@@ -245,11 +250,13 @@ export function SortableTaskRows({
     tasks,
     canEdit,
     sortable,
+    fields,
 }: {
     projectKey: string;
     tasks: Task[];
     canEdit: boolean;
     sortable: boolean;
+    fields?: TaskField[];
 }) {
     const [order, setOrder] = useState(tasks);
     const sensors = useSensors(
@@ -284,6 +291,7 @@ export function SortableTaskRows({
             task={task}
             canEdit={canEdit}
             sortable={sortable && canEdit}
+            fields={fields}
         />
     ));
 

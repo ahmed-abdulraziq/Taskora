@@ -156,7 +156,17 @@ export default function ProjectShow({
     const [label, setLabel] = useState('');
     const [type, setType] = useState('');
 
-    const filtered = assignee !== '' || label !== '' || type !== '';
+    // The choice picked for each of the project's own fields.
+    const [picked, setPicked] = useState<Record<string, string>>({});
+    const choices = (project.task_fields ?? []).filter(
+        (field) => field.kind === 'choice',
+    );
+
+    const filtered =
+        assignee !== '' ||
+        label !== '' ||
+        type !== '' ||
+        Object.values(picked).some((value) => value !== '');
     const shown = useMemo(
         () =>
             tasks.filter(
@@ -169,9 +179,13 @@ export default function ProjectShow({
                         (task.labels ?? []).some(
                             (l) => String(l.id) === label,
                         )) &&
-                    (type === '' || task.type === type),
+                    (type === '' || task.type === type) &&
+                    Object.entries(picked).every(
+                        ([id, value]) =>
+                            value === '' || task.fields[id] === value,
+                    ),
             ),
-        [tasks, assignee, label, type],
+        [tasks, assignee, label, type, picked],
     );
 
     // Others' changes show up without a reload (T-404): the tab's data,
@@ -380,6 +394,31 @@ export default function ProjectShow({
                                     </option>
                                 ))}
                             </NativeSelect>
+                            {choices.map((field) => (
+                                <NativeSelect
+                                    key={field.id}
+                                    value={picked[field.id] ?? ''}
+                                    onChange={(e) =>
+                                        setPicked({
+                                            ...picked,
+                                            [field.id]: e.target.value,
+                                        })
+                                    }
+                                    aria-label={field.name}
+                                    className="w-auto"
+                                >
+                                    <option value="">
+                                        {t('projects.taskFields.any', {
+                                            name: field.name,
+                                        })}
+                                    </option>
+                                    {field.options.map((option) => (
+                                        <option key={option} value={option}>
+                                            {option}
+                                        </option>
+                                    ))}
+                                </NativeSelect>
+                            ))}
                         </>
                     )}
                 </div>
@@ -542,6 +581,7 @@ export default function ProjectShow({
                                     tasks={shown}
                                     canEdit={can.edit}
                                     sortable={!filtered}
+                                    fields={project.task_fields}
                                 />
                             </tbody>
                         </table>

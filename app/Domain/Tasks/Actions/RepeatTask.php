@@ -192,6 +192,8 @@ class RepeatTask
                 ->whereIn('user_id', $task->assignees->modelKeys())
                 ->pluck('user_id')->map(fn ($id) => (int) $id)->all(),
             'label_ids' => $task->labels->modelKeys(),
+            // Kept as they are, so a choice taken away since doesn't stop it.
+            'field_values' => $task->field_values,
         ];
     }
 

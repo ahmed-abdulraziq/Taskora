@@ -594,6 +594,10 @@ Route::prefix('{company}')
         Route::post('projects/{project}/labels', [ProjectSettingsController::class, 'storeLabel'])->name('projects.labels.store');
         Route::patch('projects/{project}/labels/{label}', [ProjectSettingsController::class, 'updateLabel'])->name('projects.labels.update');
         Route::delete('projects/{project}/labels/{label}', [ProjectSettingsController::class, 'destroyLabel'])->name('projects.labels.destroy');
+        Route::post('projects/{project}/task-fields', [ProjectSettingsController::class, 'storeTaskField'])->name('projects.task-fields.store');
+        Route::post('projects/{project}/task-fields/reorder', [ProjectSettingsController::class, 'reorderTaskFields'])->name('projects.task-fields.reorder');
+        Route::put('projects/{project}/task-fields/{taskField}', [ProjectSettingsController::class, 'updateTaskField'])->name('projects.task-fields.update');
+        Route::delete('projects/{project}/task-fields/{taskField}', [ProjectSettingsController::class, 'destroyTaskField'])->name('projects.task-fields.destroy');
 
         // Milestones (T-304).
         Route::post('projects/{project}/template', [ProjectTemplateController::class, 'store'])->name('projects.template.store');
