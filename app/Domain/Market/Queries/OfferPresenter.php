@@ -141,7 +141,7 @@ class OfferPresenter
                     || ($offer->status === OfferStatus::Sent && $project->status !== ProjectState::Awarded)),
             ],
             // Where the work can happen, for the company's side.
-            'projects' => $mine ? [] : $this->workProjects($viewer),
+            'work_projects' => $mine ? [] : $this->workProjects($viewer),
             'max_file_mb' => Market::MAX_FILE_MB,
         ];
     }

@@ -285,6 +285,34 @@ at `/jobs/{company}`, where anyone applies with a CV and no account.
   email that it arrived.
 - Deleting a job or an application deletes its CVs too.
 
+## Freelancer marketplace
+
+`app/Domain/Market`: companies post projects at `/{company}/market`, and
+freelancers with an account but no company answer them at `/freelance`.
+Taskora only brings the two together: no money passes through it.
+
+- **Opening it.** In production it's closed until `TASKORA_MARKET=true`,
+  and until then only platform admins see it. Have the terms and privacy
+  pages reviewed first: they must say Taskora is an intermediary.
+- **Public pages.** Open projects and freelancers' published pages are for
+  anyone and in the sitemap. Emails and phone numbers never show.
+- **Offers.** One for each freelancer and project, seen by its writer and
+  the company only. Its page holds everything after it: messages and files,
+  the agreement, deliveries, payment and reviews.
+- **Agreement.** The company writes the price, deliverables and date; work
+  starts when the freelancer agrees to that exact version. They then join
+  as a Guest of one project (a new one, or one the company picked), which
+  takes no seat, with a task for the work. They see everything in that
+  project but its files folder, and leave it when the agreement is done or
+  cancelled.
+- **Payment.** Both sides say when the money moved. Once both have, and with
+  the ERP on, it's added as an expense that waits for approval.
+- **Reviews.** Hidden until both are in, or for 14 days.
+- **Who.** `market.manage`: Owners and Admins, or a custom role. Platform
+  admins handle reports, hide pages and give the verified badge after
+  checking a certificate's number; no ID pictures are kept.
+- Not in the mobile app or `/api/v1` yet.
+
 ## Client pages
 
 One link for each client, without an account, from the Clients page:

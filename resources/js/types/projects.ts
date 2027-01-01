@@ -190,6 +190,8 @@ export type TaskDrawerData =
           };
           candidates: { id: number; ref: string; title: string }[];
           canEdit: boolean;
+          /** Delete it and attach files: not for a freelancer. */
+          canPlan: boolean;
           /** Null for Guests, who don't see anyone's hours (T-508). */
           time: {
               logged_seconds: number;

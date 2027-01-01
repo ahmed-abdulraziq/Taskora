@@ -5,6 +5,7 @@ import {
     BookText,
     Boxes,
     Briefcase,
+    BriefcaseBusiness,
     Building2,
     CalendarDays,
     ChartColumn,
@@ -88,6 +89,7 @@ import { index as forms } from '@/routes/forms';
 import { index as handbook } from '@/routes/handbook';
 import { index as hiring } from '@/routes/hiring';
 import { index as integrations } from '@/routes/integrations';
+import { index as market } from '@/routes/market';
 import { index as meetings } from '@/routes/meetings';
 import { index as members } from '@/routes/members';
 import { index as myTasks } from '@/routes/my-tasks';
@@ -186,7 +188,10 @@ export function mainNavItems(
 /**
  * Company administration links, each shown only with the permission for it.
  */
-export function companyNavItems(company: CurrentCompany | null): NavItem[] {
+export function companyNavItems(
+    company: CurrentCompany | null,
+    marketOpen = false,
+): NavItem[] {
     if (!company) {
         return [];
     }
@@ -228,6 +233,16 @@ export function companyNavItems(company: CurrentCompany | null): NavItem[] {
             icon: UserPlus,
             permission: 'hiring.manage',
         },
+        ...(marketOpen
+            ? [
+                  {
+                      title: 'nav.market' as const,
+                      href: market(),
+                      icon: BriefcaseBusiness,
+                      permission: 'market.manage' as const,
+                  },
+              ]
+            : []),
         {
             title: 'nav.companySettings',
             href: companySettings(),

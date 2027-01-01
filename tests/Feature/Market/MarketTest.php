@@ -180,7 +180,7 @@ it('keeps an offer, its messages and its files between its two sides', function 
     $this->get(route('market.index', $this->company))->assertForbidden();
 
     $this->actingAs($this->freelancer)->get(route('freelance.offers.show', $offer->id))
-        ->assertInertia(fn (AssertableInertia $page) => $page->where('messages.2.author', $this->company->name)->where('projects', []));
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('messages.2.author', $this->company->name)->where('work_projects', []));
 });
 
 it('starts the work once the freelancer agrees to the terms they saw', function () {

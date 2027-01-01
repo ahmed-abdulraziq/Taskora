@@ -31,7 +31,7 @@ const ERP_MENU = 'nav.sectionErp';
 export function AppSidebar() {
     const { direction } = useLocale();
     const { company } = useCompany();
-    const { approvals, chatUnread, requestsWaiting, handbookUnread } =
+    const { approvals, chatUnread, requestsWaiting, handbookUnread, market } =
         usePage().props;
     const items = mainNavItems(
         company,
@@ -40,7 +40,7 @@ export function AppSidebar() {
         requestsWaiting,
         handbookUnread,
     );
-    const adminItems = companyNavItems(company);
+    const adminItems = companyNavItems(company, market);
     const erpItems = erpNavItems(company);
     const { isCurrentOrParentUrl } = useCurrentUrl();
     // The ERP has a menu of its own.

@@ -26,6 +26,7 @@ void createInertiaApp({
             case name === 'erp/shared':
             case name === 'clients/shared':
             case name === 'forms/public':
+            case name.startsWith('freelance/'):
             case name === 'hiring/public':
             case name === 'hiring/apply':
             case name === 'meetings/rsvp':

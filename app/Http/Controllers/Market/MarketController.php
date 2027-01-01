@@ -25,7 +25,7 @@ class MarketController extends Controller
         Gate::authorize('manageMarket', $company);
 
         return Inertia::render('market/index', [
-            'projects' => $present->companyProjects(),
+            'posted' => $present->companyProjects(),
             'currency' => $erp->settings($company)->currency,
         ]);
     }

@@ -31,7 +31,7 @@ class PlatformMarketController extends Controller
             'open' => (bool) config('taskora.market.open'),
             'closed' => $closed,
             'reports' => collect($page->items())->map(fn (MarketReport $report) => [
-                ...$report->only(['id', 'body', 'note']),
+                ...$report->only(['id', 'body', 'note', 'subject_id']),
                 'reason' => $report->reason->value,
                 'type' => $report->subject_type->value,
                 'subject' => $this->subject($report),

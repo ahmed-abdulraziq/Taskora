@@ -187,7 +187,6 @@ Route::post('webhooks/github/{hook}', GitHubWebhookController::class)
     ->middleware('throttle:120,1')
     ->name('webhooks.github');
 
-// A company's jobs, for anyone, and applying to one without an account.
 // The freelancer marketplace: anyone reads it, and a freelancer's side
 // needs an account but no company.
 Route::prefix('freelance')->name('freelance.')->middleware([EnsureMarketOpen::class, 'throttle:shared-links'])->group(function () {
@@ -217,6 +216,7 @@ Route::prefix('freelance')->name('freelance.')->middleware([EnsureMarketOpen::cl
     });
 });
 
+// A company's jobs, for anyone, and applying to one without an account.
 Route::get('jobs/{slug}', [PublicJobsController::class, 'index'])->middleware('throttle:shared-links')->name('public-jobs.index');
 Route::get('jobs/{slug}/{job}', [PublicJobsController::class, 'show'])->whereNumber('job')->middleware('throttle:shared-links')->name('public-jobs.show');
 Route::post('jobs/{slug}/{job}', [PublicJobsController::class, 'store'])->whereNumber('job')->middleware('throttle:public-forms')->name('public-jobs.store');

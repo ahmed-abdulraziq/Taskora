@@ -24,6 +24,8 @@ declare module '@inertiajs/core' {
             companies: CompanySummary[];
             projects: ProjectSummary[];
             socialProviders: SocialProviderOption[];
+            /** Whether the freelancer marketplace is there for this visitor. */
+            market: boolean;
             turnstileSiteKey: string | null;
             timer: TimerState | null;
             approvals: ApprovalsBadge | null;
