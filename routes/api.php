@@ -35,6 +35,7 @@ use App\Http\Controllers\Api\V1\ProjectController;
 use App\Http\Controllers\Api\V1\ProjectSetupController;
 use App\Http\Controllers\Api\V1\ProjectTemplateController;
 use App\Http\Controllers\Api\V1\RequestFormController;
+use App\Http\Controllers\Api\V1\ReviewController;
 use App\Http\Controllers\Api\V1\SearchController;
 use App\Http\Controllers\Api\V1\StaffRequestController;
 use App\Http\Controllers\Api\V1\TaskController;
@@ -238,6 +239,14 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
 
             Route::get('performance', [PerformanceController::class, 'index'])->name('performance.index');
             Route::get('performance/{user}', [PerformanceController::class, 'show'])->whereNumber('user')->name('performance.show');
+            Route::get('performance/{user}/reviews', [ReviewController::class, 'index'])->whereNumber('user')->name('reviews.index');
+            Route::post('performance/{user}/reviews', [ReviewController::class, 'store'])->whereNumber('user')->name('reviews.store');
+            Route::get('reviews/{performanceReview}', [ReviewController::class, 'show'])->name('reviews.show');
+            Route::put('reviews/{performanceReview}', [ReviewController::class, 'update'])->name('reviews.update');
+            Route::delete('reviews/{performanceReview}', [ReviewController::class, 'destroy'])->name('reviews.destroy');
+            Route::post('reviews/{performanceReview}/share', [ReviewController::class, 'share'])->name('reviews.share');
+            Route::post('reviews/{performanceReview}/take-back', [ReviewController::class, 'takeBack'])->name('reviews.takeBack');
+            Route::post('reviews/{performanceReview}/acknowledge', [ReviewController::class, 'acknowledge'])->name('reviews.acknowledge');
             Route::get('dashboard', DashboardController::class)->name('dashboard');
             Route::get('search', SearchController::class)->name('search');
 

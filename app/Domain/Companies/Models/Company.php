@@ -38,6 +38,7 @@ use App\Domain\Handbook\Models\CompanyPage;
 use App\Domain\Hiring\Models\JobOpening;
 use App\Domain\Intake\Models\RequestForm;
 use App\Domain\Meetings\Models\Meeting;
+use App\Domain\Performance\Models\PerformanceReview;
 use App\Domain\Projects\Models\Project;
 use App\Domain\Projects\Models\ProjectTemplate;
 use App\Domain\Requests\Models\RequestType;
@@ -400,6 +401,16 @@ class Company extends Model
     public function staffRequests(): HasMany
     {
         return $this->hasMany(StaffRequest::class);
+    }
+
+    /**
+     * Named for the {performanceReview} route parameter.
+     *
+     * @return HasMany<PerformanceReview, $this>
+     */
+    public function performanceReviews(): HasMany
+    {
+        return $this->hasMany(PerformanceReview::class);
     }
 
     /**

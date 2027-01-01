@@ -47,6 +47,7 @@ use App\Domain\Hiring\Models\JobOpening;
 use App\Domain\Intake\Models\RequestForm;
 use App\Domain\Meetings\Models\Meeting;
 use App\Domain\Meetings\Models\MeetingActionItem;
+use App\Domain\Performance\Models\PerformanceReview;
 use App\Domain\Projects\Models\Label;
 use App\Domain\Projects\Models\Milestone;
 use App\Domain\Projects\Models\ProjectTemplate;
@@ -231,6 +232,7 @@ function isolationFixture(Company $company, User $owner, string $key): array
         $requestType = RequestType::query()->create(['name' => 'Type '.$key, 'approval' => 'person', 'questions' => []]);
         $staffRequest = StaffRequest::query()->create(['request_type_id' => $requestType->id, 'user_id' => $owner->id, 'name' => 'Type', 'answers' => [], 'status' => 'pending', 'stage' => 'person', 'approval' => 'person', 'decisions' => []]);
         $companyAsset = CompanyAsset::query()->create(['name' => 'Laptop '.$key]);
+        $performanceReview = PerformanceReview::query()->create(['user_id' => $owner->id, 'reviewer_name' => 'Manager '.$key, 'from_month' => now()->startOfYear(), 'to_month' => now()->startOfMonth(), 'shared_at' => now()]);
         $companyAsset->custodies()->create(['company_id' => $company->id, 'user_id' => $owner->id, 'person_name' => 'Owner', 'given_on' => now()->toDateString()]);
         $companyPage = CompanyPage::query()->create(['kind' => 'handbook', 'title' => 'Page '.$key, 'body' => 'Text', 'published_at' => now()]);
         $jobOpening = JobOpening::query()->create(['title' => 'Job '.$key, 'description' => 'Work', 'kind' => 'full_time', 'place' => 'office', 'questions' => []]);
@@ -308,6 +310,7 @@ function isolationFixture(Company $company, User $owner, string $key): array
             'requestForm' => $requestForm->id,
             'jobOpening' => $jobOpening->id,
             'companyPage' => $companyPage->id,
+            'performanceReview' => $performanceReview->id,
             'companyAsset' => $companyAsset->id,
             'requestType' => $requestType->id,
             'staffRequest' => $staffRequest->id,

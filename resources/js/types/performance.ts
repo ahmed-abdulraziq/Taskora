@@ -1,7 +1,4 @@
-/** What someone finished in one week or month. */
-export type PerformancePeriod = {
-    start: string;
-    end: string;
+export type PerformanceNumbers = {
     work_days: number;
     leave_days: number;
     done: number;
@@ -12,6 +9,12 @@ export type PerformancePeriod = {
     actual_seconds: number;
     compared: number;
     reopened: number;
+};
+
+/** What someone finished in one week or month. */
+export type PerformancePeriod = PerformanceNumbers & {
+    start: string;
+    end: string;
 };
 
 export type PerformanceTask = {

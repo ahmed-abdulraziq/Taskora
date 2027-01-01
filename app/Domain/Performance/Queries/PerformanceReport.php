@@ -28,6 +28,7 @@ use Illuminate\Support\Collection;
  * A task counts for everyone assigned to it, when it was finished. A
  * task opened again counts only once it's finished again.
  *
+ * @phpstan-type Numbers array{work_days: float, leave_days: float, done: int, points: int, with_due: int, on_time: int, estimated_seconds: int, actual_seconds: int, compared: int, reopened: int}
  * @phpstan-type Period array{start: string, end: string, work_days: float, leave_days: float, done: int, points: int, with_due: int, on_time: int, estimated_seconds: int, actual_seconds: int, compared: int, reopened: int}
  */
 class PerformanceReport
@@ -45,7 +46,7 @@ class PerformanceReport
     public function for(Company $company, Membership $member, User $viewer, string $by, ?string $at): array
     {
         $today = $this->calendar->date($this->calendar->today());
-        $joined = $member->joined_at ? $this->calendar->date(CarbonImmutable::instance($member->joined_at)->setTimezone($this->calendar->timezone())) : null;
+        $joined = $this->joined($member);
         $starts = $this->starts($by, $today, $joined);
         $chosen = $this->start($by, $at !== null ? $this->calendar->date($at) : $today);
 
@@ -53,42 +54,8 @@ class PerformanceReport
             $chosen = $starts[count($starts) - 1];
         }
 
-        $tasks = $this->tasks($member->user_id, $starts[0]);
-        $logged = $this->logged($tasks);
-        $reopened = $this->reopened($member->user_id, $starts[0]);
-        $leave = $this->leave($member->user_id, $starts[0], $today);
-        $periods = [];
-        $current = 0;
-
-        foreach ($starts as $i => $start) {
-            $end = $this->next($by, $start)->subDay();
-            $last = $end->greaterThan($today) ? $today : $end;
-            $first = $joined && $joined->greaterThan($start) ? $joined : $start;
-            $in = fn (string $day) => $day >= $start->toDateString() && $day <= $end->toDateString();
-            $done = $tasks->filter(fn (Task $task) => $in($this->day($task->completed_at)));
-            $due = $done->whereNotNull('due_on');
-            $timed = $done->filter(fn (Task $task) => $task->estimate_minutes > 0 && ($logged[$task->id] ?? 0) > 0);
-            $halves = (int) $leave->filter(fn (LeaveDay $day) => $in($day->day->toDateString()))->sum('halves');
-            $periods[] = [
-                'start' => $start->toDateString(),
-                'end' => $last->toDateString(),
-                'work_days' => max(0, $this->capacity->workDays($company, $first, $last) - $halves / 2),
-                'leave_days' => $halves / 2,
-                'done' => $done->count(),
-                'points' => (int) $done->sum('story_points'),
-                'with_due' => $due->count(),
-                'on_time' => $due->filter(fn (Task $task) => $this->day($task->completed_at) <= substr((string) $task->getRawOriginal('due_on'), 0, 10))->count(),
-                'estimated_seconds' => (int) $timed->sum('estimate_minutes') * 60,
-                'actual_seconds' => (int) $timed->sum(fn (Task $task) => $logged[$task->id]),
-                'compared' => $timed->count(),
-                'reopened' => $reopened->filter($in)->count(),
-            ];
-
-            if ($start->equalTo($chosen)) {
-                $current = $i;
-            }
-        }
-
+        [$periods, $tasks, $logged] = $this->count($company, $member, $by, $starts, $today, $joined);
+        $current = (int) array_search($chosen->toDateString(), array_column($periods, 'start'), true);
         $shown = $tasks->filter(fn (Task $task) => $this->day($task->completed_at) >= $periods[$current]['start'] && $this->day($task->completed_at) <= $periods[$current]['end']);
         $seen = $this->projects->visibleProjects($viewer)->whereKey($shown->pluck('project_id')->unique())->pluck('id')->all();
         $visible = $shown->whereIn('project_id', $seen);
@@ -112,6 +79,86 @@ class PerformanceReport
             // In projects the viewer isn't in.
             'hidden_tasks' => $shown->count() - $visible->count(),
         ];
+    }
+
+    /**
+     * Each month from one to another, and what they come to together.
+     *
+     * @return array{periods: list<Period>, total: Numbers}
+     */
+    public function between(Company $company, Membership $member, CarbonImmutable $from, CarbonImmutable $to): array
+    {
+        $today = $this->calendar->date($this->calendar->today());
+        $joined = $this->joined($member);
+        $starts = [];
+
+        for ($start = $this->calendar->date($from)->startOfMonth(); $start->toDateString() <= $to->toDateString(); $start = $this->next('month', $start)) {
+            if ($start->lessThanOrEqualTo($today) && (! $joined || $this->next('month', $start)->greaterThan($joined))) {
+                $starts[] = $start;
+            }
+        }
+
+        $periods = $starts === [] ? [] : $this->count($company, $member, 'month', $starts, $today, $joined)[0];
+        $sum = fn (string $field): int => (int) array_sum(array_column($periods, $field));
+
+        return ['periods' => $periods, 'total' => [
+            'work_days' => (float) array_sum(array_column($periods, 'work_days')),
+            'leave_days' => (float) array_sum(array_column($periods, 'leave_days')),
+            'done' => $sum('done'),
+            'points' => $sum('points'),
+            'with_due' => $sum('with_due'),
+            'on_time' => $sum('on_time'),
+            'estimated_seconds' => $sum('estimated_seconds'),
+            'actual_seconds' => $sum('actual_seconds'),
+            'compared' => $sum('compared'),
+            'reopened' => $sum('reopened'),
+        ]];
+    }
+
+    /**
+     * @param  'week'|'month'  $by
+     * @param  non-empty-list<CarbonImmutable>  $starts
+     * @return array{0: list<Period>, 1: Collection<int, Task>, 2: array<int, int>} the periods, the tasks in them, and their time
+     */
+    private function count(Company $company, Membership $member, string $by, array $starts, CarbonImmutable $today, ?CarbonImmutable $joined): array
+    {
+        $tasks = $this->tasks($member->user_id, $starts[0]);
+        $logged = $this->logged($tasks);
+        $reopened = $this->reopened($member->user_id, $starts[0]);
+        $leave = $this->leave($member->user_id, $starts[0], $today);
+        $periods = [];
+
+        foreach ($starts as $start) {
+            $end = $this->next($by, $start)->subDay();
+            $last = $end->greaterThan($today) ? $today : $end;
+            $first = $joined && $joined->greaterThan($start) ? $joined : $start;
+            $in = fn (string $day) => $day >= $start->toDateString() && $day <= $end->toDateString();
+            $done = $tasks->filter(fn (Task $task) => $in($this->day($task->completed_at)));
+            $due = $done->whereNotNull('due_on');
+            $timed = $done->filter(fn (Task $task) => $task->estimate_minutes > 0 && ($logged[$task->id] ?? 0) > 0);
+            $halves = (int) $leave->filter(fn (LeaveDay $day) => $in($day->day->toDateString()))->sum('halves');
+            $periods[] = [
+                'start' => $start->toDateString(),
+                'end' => $last->toDateString(),
+                'work_days' => max(0, $this->capacity->workDays($company, $first, $last) - $halves / 2),
+                'leave_days' => $halves / 2,
+                'done' => $done->count(),
+                'points' => (int) $done->sum('story_points'),
+                'with_due' => $due->count(),
+                'on_time' => $due->filter(fn (Task $task) => $this->day($task->completed_at) <= substr((string) $task->getRawOriginal('due_on'), 0, 10))->count(),
+                'estimated_seconds' => (int) $timed->sum('estimate_minutes') * 60,
+                'actual_seconds' => (int) $timed->sum(fn (Task $task) => $logged[$task->id]),
+                'compared' => $timed->count(),
+                'reopened' => $reopened->filter($in)->count(),
+            ];
+        }
+
+        return [$periods, $tasks, $logged];
+    }
+
+    private function joined(Membership $member): ?CarbonImmutable
+    {
+        return $member->joined_at ? $this->calendar->date(CarbonImmutable::instance($member->joined_at)->setTimezone($this->calendar->timezone())) : null;
     }
 
     /**

@@ -19,9 +19,10 @@ export function TrendChart({
     onPick,
 }: {
     bars: TrendBar[];
-    current: string;
+    current?: string;
     label: string;
-    onPick: (key: string) => void;
+    /** Without it, the columns only say their numbers. */
+    onPick?: (key: string) => void;
 }) {
     const max = Math.max(1, ...bars.map((bar) => bar.value));
 
@@ -37,14 +38,17 @@ export function TrendChart({
                     type="button"
                     title={bar.title}
                     aria-label={bar.title}
-                    aria-pressed={bar.key === current}
-                    onClick={() => onPick(bar.key)}
-                    className="group flex min-w-0 flex-1 flex-col items-center justify-end rounded-t-md pt-2 outline-none hover:bg-muted/60 focus-visible:bg-muted"
+                    aria-pressed={onPick && bar.key === current}
+                    onClick={() => onPick?.(bar.key)}
+                    className={cn(
+                        !onPick && 'cursor-default',
+                        'group flex min-w-0 flex-1 flex-col items-center justify-end rounded-t-md pt-2 outline-none hover:bg-muted/60 focus-visible:bg-muted',
+                    )}
                 >
                     <span
                         className={cn(
                             'mb-1 text-xs tabular-nums',
-                            bar.key === current
+                            bar.key === current || !onPick
                                 ? 'font-semibold'
                                 : 'text-muted-foreground opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100',
                         )}

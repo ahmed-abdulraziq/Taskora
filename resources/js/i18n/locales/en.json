@@ -3948,6 +3948,55 @@
         "actual": "Actual",
         "hidden": "And other tasks in projects you aren’t in: {{n}}"
     },
+    "reviews": {
+        "title": "Reviews",
+        "new": "New review",
+        "newHint": "Pick the first and last month. You’ll see the numbers of those months while you write.",
+        "start": "Start writing",
+        "months": "{{from}} to {{to}}",
+        "by": "By {{name}}",
+        "of": "{{name}}’s review",
+        "draft": "Draft",
+        "read": "Read",
+        "notRead": "Not read yet",
+        "empty": "No reviews. One shows here once the manager shares it.",
+        "emptyWrite": "No reviews yet. Only you see a draft until you share it.",
+        "takeBack": "Back to draft",
+        "delete": "Delete draft",
+        "confirmDelete": "Delete this draft?",
+        "numbersKept": "The numbers as they were when it was shared.",
+        "numbersNow": "The numbers are kept as they are when you share it.",
+        "fields": {
+            "from": "From month",
+            "to": "To month",
+            "strengths": "What went well",
+            "improve": "What to improve",
+            "goals": "Goals for what’s next",
+            "level": "Overall",
+            "reply": "Your answer"
+        },
+        "hints": {
+            "strengths": "Give examples from their work.",
+            "improve": "Say what should change and how you’ll help.",
+            "goals": "Goals you can both tell were met.",
+            "level": "Your own judgement, not worked out from the numbers. Leave it empty if you like.",
+            "reply": "Optional. Your manager and the company’s Owner see it."
+        },
+        "levels": {
+            "exceeds": "Above expectations",
+            "meets": "Meets expectations",
+            "partly": "Partly meets expectations",
+            "below": "Below expectations"
+        },
+        "noLevel": "No overall rating",
+        "share": "Share with {{name}}",
+        "confirmShare": "{{name}} will get an email, and the company’s Owner sees the review too. Share it?",
+        "saveDraft": "Save draft",
+        "draftHint": "Only you see a draft.",
+        "acknowledge": "I’ve read it",
+        "answerOf": "{{name}}’s answer on {{date}}",
+        "noReply": "Read, with no answer."
+    },
     "hiring": {
         "title": "Jobs",
         "description": "The jobs the company is hiring for, on one public page where anyone applies with a CV and no account.",

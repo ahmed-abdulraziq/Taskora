@@ -31,7 +31,7 @@ class ExportCompanyData
         'company_user', 'departments', 'teams', 'invitations', 'projects', 'task_statuses', 'labels', 'task_fields', 'milestones', 'sprints', 'tasks', 'task_repeats', 'project_budgets', 'project_templates', 'sprint_snapshots',
         'time_entries', 'timesheets', 'meeting_series', 'meetings', 'meeting_attendees', 'meeting_agenda_items',
         'meeting_action_items', 'comments', 'activities', 'audit_logs',
-        'clients', 'client_pages', 'erp_settings', 'erp_items', 'erp_bill_rates', 'erp_cost_rates', 'erp_leads', 'erp_lead_notes', 'request_forms', 'form_entries', 'job_openings', 'job_applications', 'job_application_notes', 'request_types', 'staff_requests', 'company_pages', 'company_page_reads', 'company_assets', 'asset_custodies', 'erp_statement_repeats', 'erp_documents', 'erp_document_lines',
+        'clients', 'client_pages', 'erp_settings', 'erp_items', 'erp_bill_rates', 'erp_cost_rates', 'erp_leads', 'erp_lead_notes', 'request_forms', 'form_entries', 'job_openings', 'job_applications', 'job_application_notes', 'request_types', 'staff_requests', 'company_pages', 'company_page_reads', 'company_assets', 'asset_custodies', 'performance_reviews', 'erp_statement_repeats', 'erp_documents', 'erp_document_lines',
         'erp_billed_entries', 'erp_payments', 'erp_expenses',
         'erp_leave_types', 'erp_leave_allowances', 'erp_leave_requests', 'erp_leave_days', 'erp_attendance', 'erp_work_places', 'erp_attendance_devices', 'erp_home_requests', 'erp_advances', 'erp_advance_repayments',
         'erp_payroll_rates', 'erp_employee_files', 'erp_contracts', 'erp_payrolls', 'erp_payslips', 'erp_payslip_lines', 'erp_settlements',
@@ -59,7 +59,7 @@ class ExportCompanyData
     /** Columns that hold a person's id, so people.json can name them. */
     private const PEOPLE = [
         'owner_id', 'set_by',
-        'user_id', 'created_by', 'organizer_id', 'assignee_id', 'reviewed_by', 'lead_user_id',
+        'user_id', 'reviewer_id', 'created_by', 'organizer_id', 'assignee_id', 'reviewed_by', 'lead_user_id',
         'head_user_id', 'invited_by', 'manager_id', 'uploaded_by', 'running_user_id', 'issued_by', 'edited_by', 'approved_by',
     ];
 
@@ -105,7 +105,10 @@ class ExportCompanyData
             ])));
 
             foreach (self::TABLES as $table) {
-                $this->addRows($zip, $work, $table, DB::table($table)->where('company_id', $company->id)->orderBy('id'));
+                $this->addRows($zip, $work, $table, DB::table($table)->where('company_id', $company->id)
+                    // A review's draft is only its writer's.
+                    ->when($table === 'performance_reviews', fn ($q) => $q->whereNotNull('shared_at'))
+                    ->orderBy('id'));
             }
 
             foreach (self::LINKS as $table => [$key, $parent]) {
