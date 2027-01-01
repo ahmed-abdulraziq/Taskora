@@ -1,8 +1,13 @@
 import { Head, Link, router, setLayoutProps } from '@inertiajs/react';
-import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Cell, DataTable, Empty, ErpPage, Panel } from '@/components/erp/bits';
 import { NativeSelect } from '@/components/native-select';
+import { ReviewsPanel } from '@/components/performance/reviews-panel';
+import {
+    PerformanceStats,
+    percent,
+    share,
+} from '@/components/performance/stats';
 import { TrendChart } from '@/components/performance/trend-chart';
 import { PersonAvatar } from '@/components/projects/bits';
 import { Button } from '@/components/ui/button';
@@ -11,21 +16,30 @@ import { formatDay } from '@/lib/calendar';
 import { formatDuration } from '@/lib/duration';
 import { show } from '@/routes/performance';
 import { show as showProject } from '@/routes/projects';
-import type { PerformancePeriod, PerformanceReport, Person } from '@/types';
+import type {
+    PerformancePeriod,
+    PerformanceReport,
+    Person,
+    ReviewSummary,
+} from '@/types';
 
 type Props = {
     person: Person;
     /** Whose page the viewer can open, themselves first. */
     people: Person[];
     report: PerformanceReport;
+    reviews: ReviewSummary[];
+    can_review: boolean;
 };
 
-/** 82 for 9 of 11; null when there's nothing to take a share of. */
-const share = (part: number, whole: number) =>
-    whole > 0 ? Math.round((part / whole) * 100) : null;
-
 /** What someone finished, next to their own earlier weeks or months. */
-export default function Performance({ person, people, report }: Props) {
+export default function Performance({
+    person,
+    people,
+    report,
+    reviews,
+    can_review,
+}: Props) {
     const { t } = useTranslation();
     const { locale } = useLocale();
     const latin = locale === 'ar' ? 'ar-EG-u-nu-latn' : locale;
@@ -72,10 +86,6 @@ export default function Performance({ person, people, report }: Props) {
               });
     const day = (date: string) =>
         formatDay(date, latin, { day: 'numeric', month: 'short' });
-    const percent = (value: number | null) =>
-        value === null ? '—' : `${value}%`;
-    const onTime = share(now.on_time, now.with_due);
-    const time = share(now.actual_seconds, now.estimated_seconds);
 
     return (
         <>
@@ -135,57 +145,7 @@ export default function Performance({ person, people, report }: Props) {
                     </div>
                 </div>
 
-                <dl className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-                    <Stat
-                        label={t('performance.done')}
-                        value={now.done}
-                        usual={usual?.done}
-                    />
-                    <Stat
-                        label={t('performance.points')}
-                        value={now.points}
-                        usual={usual?.points}
-                    />
-                    <Stat
-                        label={t('performance.onTime')}
-                        value={percent(onTime)}
-                        detail={
-                            now.with_due > 0
-                                ? t('performance.onTimeOf', {
-                                      n: now.on_time,
-                                      of: now.with_due,
-                                  })
-                                : t('performance.noDue')
-                        }
-                        usual={
-                            usual?.on_time == null
-                                ? null
-                                : percent(usual.on_time)
-                        }
-                    />
-                    <Stat
-                        label={t('performance.time')}
-                        value={percent(time)}
-                        detail={
-                            now.compared > 0
-                                ? t('performance.timeOf', {
-                                      actual: formatDuration(
-                                          now.actual_seconds,
-                                      ),
-                                      estimated: formatDuration(
-                                          now.estimated_seconds,
-                                      ),
-                                  })
-                                : t('performance.noEstimate')
-                        }
-                        usual={usual?.time == null ? null : percent(usual.time)}
-                    />
-                    <Stat
-                        label={t('performance.reopened')}
-                        value={now.reopened}
-                        usual={usual?.reopened}
-                    />
-                </dl>
+                <PerformanceStats now={now} usual={usual} />
                 <p className="text-xs text-muted-foreground">
                     {t('performance.note')}
                 </p>
@@ -273,6 +233,13 @@ export default function Performance({ person, people, report }: Props) {
                     </details>
                 </Panel>
 
+                <ReviewsPanel
+                    key={person.id}
+                    userId={person.id}
+                    reviews={reviews}
+                    canReview={can_review}
+                />
+
                 <h2 className="text-base font-semibold">
                     {t('performance.tasks')}
                 </h2>
@@ -345,35 +312,5 @@ export default function Performance({ person, people, report }: Props) {
                 )}
             </ErpPage>
         </>
-    );
-}
-
-/** A number, with what this person's own earlier ones come to. */
-function Stat({
-    label,
-    value,
-    detail,
-    usual,
-}: {
-    label: string;
-    value: ReactNode;
-    detail?: string;
-    usual?: number | string | null;
-}) {
-    const { t } = useTranslation();
-
-    return (
-        <div className="grid content-start gap-1 rounded-2xl border bg-card p-4">
-            <dt className="text-sm text-muted-foreground">{label}</dt>
-            <dd className="text-2xl font-semibold tabular-nums">{value}</dd>
-            {detail && (
-                <dd className="text-xs text-muted-foreground">{detail}</dd>
-            )}
-            {usual !== null && usual !== undefined && (
-                <dd className="text-xs text-muted-foreground">
-                    {t('performance.usual', { value: usual })}
-                </dd>
-            )}
-        </div>
     );
 }

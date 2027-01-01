@@ -146,6 +146,12 @@ class ExportPersonalData
                     'x.reason', 'x.status', 'x.reviewed_at', 'x.review_note', 'x.created_at',
                 ]),
 
+            'performance_reviews' => DB::table('performance_reviews as x')
+                ->join('companies', 'companies.id', '=', 'x.company_id')
+                ->where('x.user_id', $user->id)->whereNotNull('x.shared_at')
+                ->orderBy('x.id')
+                ->select(['companies.name as company', 'x.reviewer_name', 'x.from_month', 'x.to_month', 'x.level', 'x.strengths', 'x.improve', 'x.goals', 'x.numbers', 'x.shared_at', 'x.reply', 'x.acknowledged_at']),
+
             'assets' => DB::table('asset_custodies as x')
                 ->join('companies', 'companies.id', '=', 'x.company_id')
                 ->join('company_assets', 'company_assets.id', '=', 'x.company_asset_id')

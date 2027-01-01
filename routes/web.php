@@ -72,6 +72,7 @@ use App\Http\Controllers\Meetings\MeetingWorkController;
 use App\Http\Controllers\Meetings\OnlineMeetingController;
 use App\Http\Controllers\Meetings\RsvpController;
 use App\Http\Controllers\Performance\PerformanceController;
+use App\Http\Controllers\Performance\ReviewController;
 use App\Http\Controllers\Projects\MilestoneController;
 use App\Http\Controllers\Projects\MyTasksController;
 use App\Http\Controllers\Projects\ProjectBudgetController;
@@ -249,6 +250,13 @@ Route::prefix('{company}')
 
         // What someone finished, for them, their manager and the Owner.
         Route::get('performance/{user?}', [PerformanceController::class, 'show'])->whereNumber('user')->withoutScopedBindings()->name('performance.show');
+        Route::post('performance/{user}/reviews', [ReviewController::class, 'store'])->whereNumber('user')->withoutScopedBindings()->name('reviews.store');
+        Route::get('reviews/{performanceReview}', [ReviewController::class, 'show'])->name('reviews.show');
+        Route::put('reviews/{performanceReview}', [ReviewController::class, 'update'])->name('reviews.update');
+        Route::delete('reviews/{performanceReview}', [ReviewController::class, 'destroy'])->name('reviews.destroy');
+        Route::post('reviews/{performanceReview}/share', [ReviewController::class, 'share'])->name('reviews.share');
+        Route::post('reviews/{performanceReview}/take-back', [ReviewController::class, 'takeBack'])->name('reviews.takeBack');
+        Route::post('reviews/{performanceReview}/acknowledge', [ReviewController::class, 'acknowledge'])->name('reviews.acknowledge');
 
         Route::get('members', [MemberController::class, 'index'])->name('members.index');
         Route::patch('members/{member}', [MemberController::class, 'update'])->name('members.update');

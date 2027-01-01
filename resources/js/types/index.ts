@@ -20,3 +20,4 @@ export * from './handbook';
 export * from './hiring';
 export * from './requests';
 export * from './performance';
+export * from './reviews';

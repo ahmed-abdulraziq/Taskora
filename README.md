@@ -258,6 +258,13 @@ being done.
 - **Who sees it.** The person, their manager or the head of their
   department, and the Owner. Admins don't, unless they manage them.
 - Tasks in projects the viewer isn't in are counted but not named.
+- **Reviews.** Their manager or the Owner writes a review of up to 12
+  months next to those months' numbers: what went well, what to improve,
+  goals, and an overall rating if they want one, which is their own
+  judgement. Only its writer sees the draft. Sharing it emails the person
+  (the mail doesn't quote it) and keeps the numbers as they were. The
+  person answers once; until then the writer can take it back to a draft.
+  A shared review can't be deleted, and nobody reviews themself.
 
 ## Jobs and applications
 
@@ -1180,38 +1187,41 @@ test fails if an endpoint is missing from it. It is open to everyone;
 
 Projects and tasks (all need a token and `X-Company`):
 
-| Method                | Path                                                            | What it does                                                            |
-| --------------------- | --------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| GET/POST              | `/api/v1/projects`                                              | Projects you can see / create one                                       |
-| GET/PATCH/DELETE      | `/api/v1/projects/{key}`                                        | One project                                                             |
-| POST/DELETE           | `/api/v1/projects/{key}/archive`                                | Archive / restore                                                       |
-| PUT/DELETE            | `/api/v1/projects/{key}/members/{user}`                         | Add or change a member / remove one                                     |
-| GET                   | `/api/v1/performance`, `.../{user}`                             | Whose performance you see, and someone's (`by`, `at`)                   |
-| GET/POST/PUT/DELETE   | `/api/v1/assets`, `.../{id}`                                    | Equipment you have (`view=all`, `state`, `q` need `assets.manage`)      |
-| POST                  | `/api/v1/assets/{id}/give`, `.../take-back`, `.../confirm`      | Give it out, take it back, or say you got it                            |
-| PUT                   | `/api/v1/assets/{id}/due`, `.../retired`                        | Change its return date, or take it out of use                           |
-| GET/POST/PUT/DELETE   | `/api/v1/handbook`, `.../{id}`                                  | Announcements and the handbook (`kind`, `q`); opening one reads it      |
-| POST                  | `/api/v1/handbook/{id}/confirm`, `.../remind`                   | Say you read it, or email those who haven't                             |
-| GET                   | `/api/v1/handbook/{id}/readers`                                 | Who read it (`handbook.manage`)                                         |
-| GET/POST/PUT/DELETE   | `/api/v1/request-types`, `.../{id}`                             | What people can ask for (changing needs `requests.manage`)              |
-| POST                  | `/api/v1/request-types/{id}/requests`                           | Ask for it (`answers`, `note`)                                          |
-| GET                   | `/api/v1/requests`, `.../{id}`                                  | Requests (`view`: mine, review, all; `status`), and one                 |
-| POST                  | `/api/v1/requests/{id}/approve`, `.../reject`, `.../cancel`     | Decide, with a `note`, or cancel yours                                  |
-| GET/POST/PUT/DELETE   | `/api/v1/jobs`, `.../{job}`                                     | Jobs the company is hiring for (`hiring.manage`)                        |
-| GET                   | `/api/v1/jobs/{job}/applications`                               | Who applied (`stage`)                                                   |
-| GET/DELETE            | `/api/v1/jobs/{job}/applications/{id}`, `.../cv`                | One application, and its CV                                             |
-| POST                  | `/api/v1/jobs/{job}/applications/{id}/stage`, `/hire`, `/notes` | Move it, hire them, add a note                                          |
-| GET/PUT/DELETE        | `/api/v1/clients/{client}/page`, POST `.../renew`               | A client's own page, and a new link for it (`clients.manage`)           |
-| GET/POST/PUT/DELETE   | `/api/v1/projects/{key}/task-fields`, `.../{id}`                | A project's own task fields; a task's `fields` holds their values by id |
-| GET/POST/PUT/DELETE   | `/api/v1/forms`, `.../{id}/entries`                             | Public request forms and what came in                                   |
-| GET/PUT/DELETE        | `/api/v1/projects/{key}/budget`                                 | Its budget (`kind`, `total`) and what's spent                           |
-| GET/POST/PATCH/DELETE | `/api/v1/projects/{key}/statuses`, `.../labels`                 | Statuses and labels                                                     |
-| GET/POST              | `/api/v1/projects/{key}/tasks`                                  | Tasks (filters: status, assignee, label, q)                             |
-| GET/PATCH/DELETE      | `/api/v1/tasks/{id or VTX-12}`                                  | One task                                                                |
-| POST                  | `/api/v1/tasks/{task}/move`, `.../complete`                     | Move on the board / mark done                                           |
-| POST/DELETE           | `/api/v1/tasks/{task}/dependencies`                             | Add or remove a blocker                                                 |
-| GET                   | `/api/v1/my-tasks`                                              | Your tasks: overdue, today, upcoming, done                              |
-| GET/POST/PATCH/DELETE | `/api/v1/teams`                                                 | Teams                                                                   |
+| Method                | Path                                                             | What it does                                                            |
+| --------------------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| GET/POST              | `/api/v1/projects`                                               | Projects you can see / create one                                       |
+| GET/PATCH/DELETE      | `/api/v1/projects/{key}`                                         | One project                                                             |
+| POST/DELETE           | `/api/v1/projects/{key}/archive`                                 | Archive / restore                                                       |
+| PUT/DELETE            | `/api/v1/projects/{key}/members/{user}`                          | Add or change a member / remove one                                     |
+| GET                   | `/api/v1/performance`, `.../{user}`                              | Whose performance you see, and someone's (`by`, `at`)                   |
+| GET/POST              | `/api/v1/performance/{user}/reviews`                             | Someone's reviews, or start one (`from`, `to` as `2027-01`)             |
+| GET/PUT/DELETE        | `/api/v1/reviews/{id}`                                           | One review; change or delete its draft                                  |
+| POST                  | `/api/v1/reviews/{id}/share`, `.../take-back`, `.../acknowledge` | Share it, take it back, or answer it (`reply`)                          |
+| GET/POST/PUT/DELETE   | `/api/v1/assets`, `.../{id}`                                     | Equipment you have (`view=all`, `state`, `q` need `assets.manage`)      |
+| POST                  | `/api/v1/assets/{id}/give`, `.../take-back`, `.../confirm`       | Give it out, take it back, or say you got it                            |
+| PUT                   | `/api/v1/assets/{id}/due`, `.../retired`                         | Change its return date, or take it out of use                           |
+| GET/POST/PUT/DELETE   | `/api/v1/handbook`, `.../{id}`                                   | Announcements and the handbook (`kind`, `q`); opening one reads it      |
+| POST                  | `/api/v1/handbook/{id}/confirm`, `.../remind`                    | Say you read it, or email those who haven't                             |
+| GET                   | `/api/v1/handbook/{id}/readers`                                  | Who read it (`handbook.manage`)                                         |
+| GET/POST/PUT/DELETE   | `/api/v1/request-types`, `.../{id}`                              | What people can ask for (changing needs `requests.manage`)              |
+| POST                  | `/api/v1/request-types/{id}/requests`                            | Ask for it (`answers`, `note`)                                          |
+| GET                   | `/api/v1/requests`, `.../{id}`                                   | Requests (`view`: mine, review, all; `status`), and one                 |
+| POST                  | `/api/v1/requests/{id}/approve`, `.../reject`, `.../cancel`      | Decide, with a `note`, or cancel yours                                  |
+| GET/POST/PUT/DELETE   | `/api/v1/jobs`, `.../{job}`                                      | Jobs the company is hiring for (`hiring.manage`)                        |
+| GET                   | `/api/v1/jobs/{job}/applications`                                | Who applied (`stage`)                                                   |
+| GET/DELETE            | `/api/v1/jobs/{job}/applications/{id}`, `.../cv`                 | One application, and its CV                                             |
+| POST                  | `/api/v1/jobs/{job}/applications/{id}/stage`, `/hire`, `/notes`  | Move it, hire them, add a note                                          |
+| GET/PUT/DELETE        | `/api/v1/clients/{client}/page`, POST `.../renew`                | A client's own page, and a new link for it (`clients.manage`)           |
+| GET/POST/PUT/DELETE   | `/api/v1/projects/{key}/task-fields`, `.../{id}`                 | A project's own task fields; a task's `fields` holds their values by id |
+| GET/POST/PUT/DELETE   | `/api/v1/forms`, `.../{id}/entries`                              | Public request forms and what came in                                   |
+| GET/PUT/DELETE        | `/api/v1/projects/{key}/budget`                                  | Its budget (`kind`, `total`) and what's spent                           |
+| GET/POST/PATCH/DELETE | `/api/v1/projects/{key}/statuses`, `.../labels`                  | Statuses and labels                                                     |
+| GET/POST              | `/api/v1/projects/{key}/tasks`                                   | Tasks (filters: status, assignee, label, q)                             |
+| GET/PATCH/DELETE      | `/api/v1/tasks/{id or VTX-12}`                                   | One task                                                                |
+| POST                  | `/api/v1/tasks/{task}/move`, `.../complete`                      | Move on the board / mark done                                           |
+| POST/DELETE           | `/api/v1/tasks/{task}/dependencies`                              | Add or remove a blocker                                                 |
+| GET                   | `/api/v1/my-tasks`                                               | Your tasks: overdue, today, upcoming, done                              |
+| GET/POST/PATCH/DELETE | `/api/v1/teams`                                                  | Teams                                                                   |
 
 Time tracking (all need a token and `X-Company`):
 
