@@ -12,6 +12,7 @@ use App\Domain\Files\Support\FileStorage;
 use App\Domain\Identity\Enums\SecurityEventType;
 use App\Domain\Identity\Models\SecurityEvent;
 use App\Domain\Identity\Notifications\AccountDeletionScheduled;
+use App\Domain\Market\Actions\LeaveMarket;
 use App\Models\User;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
@@ -42,6 +43,7 @@ class DeleteAccount
         private RemoveMember $removeMember,
         private CurrentCompany $current,
         private FileStorage $storage,
+        private LeaveMarket $market,
     ) {}
 
     /**
@@ -134,7 +136,11 @@ class DeleteAccount
             ]);
         }
 
-        foreach ($memberships as $membership) {
+        // Ends their marketplace work first, which takes them out of the
+        // companies they were in only for it.
+        $this->market->handle($user);
+
+        foreach ($memberships->filter(fn (Membership $membership) => $membership->fresh() !== null) as $membership) {
             $company = $membership->company;
 
             if (isset($alone[$company->id])) {

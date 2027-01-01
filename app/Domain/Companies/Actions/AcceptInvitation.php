@@ -40,6 +40,8 @@ class AcceptInvitation
             $membership->fill([
                 'role' => $invitation->role,
                 'status' => MemberStatus::Active,
+                // Invited by name: no longer here only for an agreement.
+                'via_market' => false,
                 'job_title' => $invitation->job_title ?? $membership->job_title,
                 'department_id' => $invitation->department_id ?? $membership->department_id,
                 'joined_at' => $membership->joined_at ?? now(),

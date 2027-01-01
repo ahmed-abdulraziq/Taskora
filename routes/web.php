@@ -67,6 +67,11 @@ use App\Http\Controllers\Import\ImportController;
 use App\Http\Controllers\Intake\PublicFormController;
 use App\Http\Controllers\Intake\RequestFormController;
 use App\Http\Controllers\LocaleController;
+use App\Http\Controllers\Market\FreelanceController;
+use App\Http\Controllers\Market\MarketController;
+use App\Http\Controllers\Market\MarketOfferController;
+use App\Http\Controllers\Market\MyFreelanceController;
+use App\Http\Controllers\Market\MyOfferController;
 use App\Http\Controllers\Meetings\MeetingController;
 use App\Http\Controllers\Meetings\MeetingSummaryController;
 use App\Http\Controllers\Meetings\MeetingWorkController;
@@ -95,6 +100,7 @@ use App\Http\Controllers\Time\TimeTrackerController;
 use App\Http\Controllers\Webhooks\GitHubWebhookController;
 use App\Http\Middleware\EnforceSignInRules;
 use App\Http\Middleware\EnsureErpEnabled;
+use App\Http\Middleware\EnsureMarketOpen;
 use App\Http\Middleware\EnsureStockEnabled;
 use App\Http\Middleware\SetCurrentCompany;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -182,6 +188,35 @@ Route::post('webhooks/github/{hook}', GitHubWebhookController::class)
     ->name('webhooks.github');
 
 // A company's jobs, for anyone, and applying to one without an account.
+// The freelancer marketplace: anyone reads it, and a freelancer's side
+// needs an account but no company.
+Route::prefix('freelance')->name('freelance.')->middleware([EnsureMarketOpen::class, 'throttle:shared-links'])->group(function () {
+    Route::get('/', [FreelanceController::class, 'index'])->name('index');
+    Route::get('projects/{project}', [FreelanceController::class, 'project'])->whereNumber('project')->name('projects.show');
+    Route::get('people', [FreelanceController::class, 'people'])->name('people.index');
+    Route::get('people/{slug}', [FreelanceController::class, 'person'])->where('slug', '[a-z0-9-]+')->name('people.show');
+
+    Route::middleware(['auth', 'verified'])->group(function () {
+        Route::get('my', [MyFreelanceController::class, 'index'])->name('my');
+        Route::get('my/profile', [MyFreelanceController::class, 'edit'])->name('profile');
+        Route::put('my/profile', [MyFreelanceController::class, 'update'])->name('profile.update');
+        Route::post('my/verification', [MyFreelanceController::class, 'verify'])->middleware('throttle:10,60')->name('profile.verify');
+        Route::post('reports', [FreelanceController::class, 'report'])->middleware('throttle:10,60')->name('report');
+        Route::post('projects/{project}/offers', [MyOfferController::class, 'store'])->whereNumber('project')->middleware('throttle:market-posts')->name('offers.store');
+        Route::prefix('my/offers/{offer}')->whereNumber(['offer', 'upload'])->name('offers.')->group(function () {
+            Route::get('/', [MyOfferController::class, 'show'])->name('show');
+            Route::delete('/', [MyOfferController::class, 'destroy'])->name('destroy');
+            Route::post('messages', [MyOfferController::class, 'message'])->middleware('throttle:chat')->name('message');
+            Route::post('accept', [MyOfferController::class, 'accept'])->name('accept');
+            Route::post('cancel', [MyOfferController::class, 'cancel'])->name('cancel');
+            Route::post('deliveries', [MyOfferController::class, 'deliver'])->middleware('throttle:chat')->name('deliver');
+            Route::post('received', [MyOfferController::class, 'received'])->name('received');
+            Route::post('review', [MyOfferController::class, 'review'])->name('review');
+            Route::get('files/{kind}/{upload}', [MyOfferController::class, 'file'])->whereIn('kind', ['messages', 'deliveries'])->name('file');
+        });
+    });
+});
+
 Route::get('jobs/{slug}', [PublicJobsController::class, 'index'])->middleware('throttle:shared-links')->name('public-jobs.index');
 Route::get('jobs/{slug}/{job}', [PublicJobsController::class, 'show'])->whereNumber('job')->middleware('throttle:shared-links')->name('public-jobs.show');
 Route::post('jobs/{slug}/{job}', [PublicJobsController::class, 'store'])->whereNumber('job')->middleware('throttle:public-forms')->name('public-jobs.store');
@@ -386,6 +421,29 @@ Route::prefix('{company}')
             Route::post('hire', [JobApplicationController::class, 'hire'])->name('hire');
             Route::post('notes', [JobApplicationController::class, 'note'])->name('note');
             Route::delete('/', [JobApplicationController::class, 'destroy'])->name('destroy');
+        });
+
+        // Work posted for freelancers, and everything up to paying them.
+        Route::middleware(EnsureMarketOpen::class)->prefix('market')->name('market.')->group(function () {
+            Route::get('/', [MarketController::class, 'index'])->name('index');
+            Route::post('/', [MarketController::class, 'store'])->middleware('throttle:market-posts')->name('store');
+            Route::prefix('{marketProject}')->whereNumber('marketProject')->group(function () {
+                Route::get('/', [MarketController::class, 'show'])->name('show');
+                Route::put('/', [MarketController::class, 'update'])->name('update');
+                Route::post('status', [MarketController::class, 'status'])->name('status');
+                Route::delete('/', [MarketController::class, 'destroy'])->name('destroy');
+            });
+            Route::prefix('{marketProject}/offers/{offer}')->whereNumber(['marketProject', 'offer', 'upload'])->name('offers.')->group(function () {
+                Route::get('/', [MarketOfferController::class, 'show'])->name('show');
+                Route::post('messages', [MarketOfferController::class, 'message'])->middleware('throttle:chat')->name('message');
+                Route::post('decline', [MarketOfferController::class, 'decline'])->name('decline');
+                Route::put('agreement', [MarketOfferController::class, 'propose'])->name('propose');
+                Route::post('cancel', [MarketOfferController::class, 'cancel'])->name('cancel');
+                Route::post('response', [MarketOfferController::class, 'respond'])->name('respond');
+                Route::post('paid', [MarketOfferController::class, 'paid'])->name('paid');
+                Route::post('review', [MarketOfferController::class, 'review'])->name('review');
+                Route::get('files/{kind}/{upload}', [MarketOfferController::class, 'file'])->whereIn('kind', ['messages', 'deliveries'])->name('file');
+            });
         });
 
         // Public forms and what came in from them.

@@ -175,12 +175,13 @@ class ProjectController extends Controller
     }
 
     /**
-     * @return array{edit: bool, manage: bool, delete: bool}
+     * @return array{edit: bool, plan: bool, manage: bool, delete: bool}
      */
     private function abilities(Request $request, Project $project): array
     {
         return [
             'edit' => Gate::allows('editTasks', $project),
+            'plan' => Gate::allows('plan', $project),
             'manage' => Gate::allows('update', $project),
             'delete' => Gate::allows('delete', $project),
             'comment' => Gate::allows('comment', $project),

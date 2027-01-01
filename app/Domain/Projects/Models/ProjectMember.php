@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\Pivot;
  * @property int $project_id
  * @property int $user_id
  * @property ProjectRole $role
+ * @property int|null $agreement_id the marketplace agreement a freelancer works here under
  */
 class ProjectMember extends Pivot
 {
@@ -25,6 +26,7 @@ class ProjectMember extends Pivot
             'project_id' => 'integer',
             'user_id' => 'integer',
             'role' => ProjectRole::class,
+            'agreement_id' => 'integer',
         ];
     }
 }

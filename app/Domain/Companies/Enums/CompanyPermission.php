@@ -44,6 +44,8 @@ enum CompanyPermission: string
     case ManageClients = 'clients.manage';
     // The jobs page, and everyone who applied.
     case ManageHiring = 'hiring.manage';
+    // Posting work for freelancers, and dealing with who takes it.
+    case ManageMarket = 'market.manage';
     // What people can ask the company for, and deciding on all of it.
     case ManageRequests = 'requests.manage';
     // Writing the handbook and announcements, and seeing who read them.

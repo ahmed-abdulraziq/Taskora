@@ -228,6 +228,10 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('companies', fn (Request $request) => Limit::perHour((int) config('taskora.rate_limits.companies_per_hour'))
             ->by('companies:'.($request->user()?->id ?: $request->ip())));
 
+        // Projects posted and offers sent on the marketplace.
+        RateLimiter::for('market-posts', fn (Request $request) => Limit::perHour((int) config('taskora.rate_limits.market_posts_per_hour'))
+            ->by('market-posts:'.($request->user()?->id ?: $request->ip())));
+
         RateLimiter::for('uploads', fn (Request $request) => Limit::perMinute(60)->by('uploads:'.($request->user()?->id ?: $request->ip())));
 
         RateLimiter::for('api-docs', fn (Request $request) => Limit::perMinute((int) config('taskora.rate_limits.api_docs_per_minute'))->by('api-docs:'.$request->ip()));

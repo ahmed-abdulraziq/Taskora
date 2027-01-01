@@ -6,6 +6,8 @@ use App\Domain\Calendar\Queries\TimelineData;
 use App\Domain\Companies\Models\Company;
 use App\Domain\Companies\Models\Team;
 use App\Domain\Companies\Queries\GettingStarted;
+use App\Domain\Market\Models\FreelancerProfile;
+use App\Domain\Market\Support\Market;
 use App\Domain\Projects\Models\Project;
 use App\Domain\Projects\Models\ProjectTemplate;
 use App\Domain\Reports\Queries\DashboardStats;
@@ -23,15 +25,20 @@ class DashboardController extends Controller
 {
     /**
      * /dashboard: open the company the user last worked in, or send them to
-     * create or join one.
+     * create or join one. A freelancer with no company goes to their own
+     * side of the marketplace.
      */
     public function redirect(Request $request): RedirectResponse
     {
         $company = $request->user()->defaultCompany();
 
-        return $company
-            ? redirect()->route('company.dashboard', $company)
-            : redirect()->route('onboarding');
+        if ($company) {
+            return redirect()->route('company.dashboard', $company);
+        }
+
+        $freelancer = Market::openTo($request->user()) && FreelancerProfile::query()->where('user_id', $request->user()->id)->exists();
+
+        return redirect()->route($freelancer ? 'freelance.my' : 'onboarding');
     }
 
     /**

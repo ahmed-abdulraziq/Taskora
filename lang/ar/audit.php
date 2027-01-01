@@ -2,6 +2,15 @@
 
 return [
     'actions' => [
+        'market' => [
+            'posted' => 'نشر مشروع للمستقلين',
+            'deleted' => 'حذف مشروع للمستقلين',
+            'started' => 'بدء العمل مع مستقل',
+            'cancelled' => 'إلغاء اتفاق مع مستقل',
+            'completed' => 'قبول عمل مستقل',
+            'paid' => 'تأكيد الدفع لمستقل',
+            'received' => 'تأكيد مستقل لاستلام مستحقاته',
+        ],
         'asset' => [
             'given' => 'تسليم عهدة لموظف',
             'returned' => 'استلام عهدة من موظف',
@@ -146,6 +155,15 @@ return [
     ],
 
     'details' => [
+        'market' => [
+            'posted' => ':name',
+            'deleted' => ':name',
+            'started' => ':name, :person (:amount :currency)',
+            'cancelled' => ':name, :person (:amount :currency)',
+            'completed' => ':name, :person (:amount :currency)',
+            'paid' => ':name, :person (:amount :currency)',
+            'received' => ':name, :person (:amount :currency)',
+        ],
         'asset' => [
             'given' => ':asset: :member',
             'returned' => ':asset: :member',

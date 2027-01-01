@@ -45,6 +45,7 @@ use App\Domain\GitHub\Models\ProjectRepository;
 use App\Domain\Handbook\Models\CompanyPage;
 use App\Domain\Hiring\Models\JobOpening;
 use App\Domain\Intake\Models\RequestForm;
+use App\Domain\Market\Models\MarketProject;
 use App\Domain\Meetings\Models\Meeting;
 use App\Domain\Meetings\Models\MeetingActionItem;
 use App\Domain\Performance\Models\PerformanceReview;
@@ -237,6 +238,12 @@ function isolationFixture(Company $company, User $owner, string $key): array
         $companyPage = CompanyPage::query()->create(['kind' => 'handbook', 'title' => 'Page '.$key, 'body' => 'Text', 'published_at' => now()]);
         $jobOpening = JobOpening::query()->create(['title' => 'Job '.$key, 'description' => 'Work', 'kind' => 'full_time', 'place' => 'office', 'questions' => []]);
         $application = $jobOpening->applications()->create(['company_id' => $company->id, 'name' => 'Applicant', 'email' => 'applicant@example.test', 'phone' => '0100', 'answers' => [], 'stage' => 'new', 'cv_disk' => 'local', 'cv_path' => 'cv.pdf', 'cv_name' => 'cv.pdf', 'cv_size' => 1]);
+        $marketProject = MarketProject::query()->create([
+            'title' => 'Work '.$key, 'description' => 'Work', 'specialty' => 'design', 'skills' => [], 'budget_min' => 100, 'budget_max' => 200,
+            'currency' => 'SAR', 'days' => 5, 'closes_on' => now()->addWeek()->toDateString(), 'status' => 'open',
+        ]);
+        $marketOffer = $marketProject->offers()->create(['company_id' => $company->id, 'user_id' => User::factory()->create()->id, 'amount' => 100, 'days' => 5, 'message' => 'Hello', 'status' => 'sent']);
+        $marketFile = $marketOffer->messages()->create(['company_id' => $company->id, 'side' => 'freelancer', 'body' => 'Hi', 'file_disk' => 'local', 'file_path' => 'a.pdf', 'file_name' => 'a.pdf', 'file_size' => 1]);
         $formEntry = $requestForm->entries()->create(['company_id' => $company->id, 'name' => 'Visitor', 'message' => 'Hello', 'answers' => []]);
         $supplier = Supplier::query()->create(['name' => 'Supplier '.$key]);
         $purchase = Purchase::query()->create(['supplier_id' => $supplier->id, 'status' => 'draft', 'currency' => 'SAR']);
@@ -309,6 +316,10 @@ function isolationFixture(Company $company, User $owner, string $key): array
             'supplier' => $supplier->id,
             'requestForm' => $requestForm->id,
             'jobOpening' => $jobOpening->id,
+            'marketProject' => $marketProject->id,
+            'offer' => $marketOffer->id,
+            'kind' => 'messages',
+            'upload' => $marketFile->id,
             'companyPage' => $companyPage->id,
             'performanceReview' => $performanceReview->id,
             'companyAsset' => $companyAsset->id,
@@ -403,8 +414,8 @@ it('refuses ids from another company in every route', function () {
 
         foreach ($params as $param) {
             // Users, the folder-or-file switch, the online meeting service's
-            // name and the kind of import aren't owned by a company.
-            if (in_array($param, ['user', 'type', 'provider', 'target'], true)) {
+            // name and the kind of import or upload aren't owned by a company.
+            if (in_array($param, ['user', 'type', 'provider', 'target', 'kind'], true)) {
                 continue;
             }
 

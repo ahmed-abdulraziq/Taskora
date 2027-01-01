@@ -14,7 +14,7 @@ use Illuminate\Support\Carbon;
  * @property int $id
  * @property int|null $admin_id
  * @property string $action
- * @property string|null $subject_type company or user
+ * @property string|null $subject_type company, user, or something on the marketplace
  * @property int|null $subject_id
  * @property array<string, mixed>|null $data
  * @property string|null $ip

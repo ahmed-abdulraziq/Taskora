@@ -36,11 +36,20 @@ class ProjectPolicy
     }
 
     /**
-     * Add, edit, move and delete tasks.
+     * Add, edit and move tasks.
      */
     public function editTasks(User $user, Project $project): bool
     {
         return $this->access->canEdit($user, $project);
+    }
+
+    /**
+     * Milestones, sprints and imports: whoever works on the project, but
+     * not a freelancer on an agreement.
+     */
+    public function plan(User $user, Project $project): bool
+    {
+        return $this->access->canPlan($user, $project);
     }
 
     /**

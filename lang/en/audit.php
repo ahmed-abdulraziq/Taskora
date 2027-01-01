@@ -2,6 +2,15 @@
 
 return [
     'actions' => [
+        'market' => [
+            'posted' => 'Posted a project for freelancers',
+            'deleted' => 'Deleted a project for freelancers',
+            'started' => 'Started work with a freelancer',
+            'cancelled' => 'Cancelled an agreement with a freelancer',
+            'completed' => 'Accepted a freelancer’s work',
+            'paid' => 'Confirmed paying a freelancer',
+            'received' => 'A freelancer confirmed being paid',
+        ],
         'asset' => [
             'given' => 'Gave someone equipment',
             'returned' => 'Took equipment back',
@@ -146,6 +155,15 @@ return [
     ],
 
     'details' => [
+        'market' => [
+            'posted' => ':name',
+            'deleted' => ':name',
+            'started' => ':name, :person (:amount :currency)',
+            'cancelled' => ':name, :person (:amount :currency)',
+            'completed' => ':name, :person (:amount :currency)',
+            'paid' => ':name, :person (:amount :currency)',
+            'received' => ':name, :person (:amount :currency)',
+        ],
         'asset' => [
             'given' => ':asset: :member',
             'returned' => ':asset: :member',

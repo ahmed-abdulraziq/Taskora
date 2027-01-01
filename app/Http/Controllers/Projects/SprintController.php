@@ -92,7 +92,7 @@ class SprintController extends Controller
      */
     public function moveTasks(Request $request, Company $company, Project $project): RedirectResponse
     {
-        Gate::authorize('editTasks', $project);
+        Gate::authorize('plan', $project);
 
         $data = $request->validate([
             'task_ids' => ['required', 'array', 'max:500'],

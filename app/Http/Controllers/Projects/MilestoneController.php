@@ -14,13 +14,13 @@ use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 
 /**
- * A project's milestones (T-304): anyone who edits its tasks plans them.
+ * A project's milestones (T-304): whoever works on it plans them.
  */
 class MilestoneController extends Controller
 {
     public function store(Request $request, Company $company, Project $project, ManageMilestones $milestones): RedirectResponse
     {
-        Gate::authorize('editTasks', $project);
+        Gate::authorize('plan', $project);
 
         /** @var array{name: string, description?: string|null, due_on: string} $data */
         $data = $request->validate(ProjectRules::milestone());
@@ -33,7 +33,7 @@ class MilestoneController extends Controller
 
     public function update(Request $request, Company $company, Project $project, Milestone $milestone, ManageMilestones $milestones): RedirectResponse
     {
-        Gate::authorize('editTasks', $project);
+        Gate::authorize('plan', $project);
 
         /** @var array{name?: string, description?: string|null, due_on?: string} $data */
         $data = $request->validate(ProjectRules::milestone(partial: true));
@@ -44,7 +44,7 @@ class MilestoneController extends Controller
 
     public function destroy(Company $company, Project $project, Milestone $milestone, ManageMilestones $milestones): RedirectResponse
     {
-        Gate::authorize('editTasks', $project);
+        Gate::authorize('plan', $project);
 
         $milestones->delete($milestone);
 

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Platform\PlatformCompanyController;
 use App\Http\Controllers\Platform\PlatformController;
+use App\Http\Controllers\Platform\PlatformMarketController;
 use App\Http\Controllers\Platform\PlatformUserController;
 use App\Http\Middleware\EnsureSuperAdmin;
 use App\Http\Middleware\RequirePasswordIfSet;
@@ -31,6 +32,12 @@ Route::prefix('admin')
         Route::put('companies/{platformCompany}/limits', [PlatformCompanyController::class, 'limits'])->whereNumber('platformCompany')->name('companies.limits');
         Route::post('companies/{platformCompany}/suspension', [PlatformCompanyController::class, 'suspend'])->whereNumber('platformCompany')->name('companies.suspend');
         Route::delete('companies/{platformCompany}/suspension', [PlatformCompanyController::class, 'restore'])->whereNumber('platformCompany')->name('companies.restore');
+
+        // The freelancer marketplace: reports, and who asked for a badge.
+        Route::get('market', [PlatformMarketController::class, 'index'])->name('market.index');
+        Route::post('market/reports/{report}/close', [PlatformMarketController::class, 'close'])->whereNumber('report')->name('market.close');
+        Route::post('market/{type}/{id}/visibility', [PlatformMarketController::class, 'visibility'])->whereIn('type', ['profile', 'project'])->whereNumber('id')->name('market.visibility');
+        Route::post('market/verifications/{profile}', [PlatformMarketController::class, 'verification'])->whereNumber('profile')->name('market.verification');
 
         Route::get('users', [PlatformUserController::class, 'index'])->name('users.index');
         Route::post('users/{platformUser}/suspension', [PlatformUserController::class, 'suspend'])->whereNumber('platformUser')->name('users.suspend');

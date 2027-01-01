@@ -91,6 +91,14 @@ class CompanyPolicy
     }
 
     /**
+     * Posting work for freelancers, and everything up to paying them.
+     */
+    public function manageMarket(User $user, Company $company): bool
+    {
+        return $this->allows($user, $company, CompanyPermission::ManageMarket);
+    }
+
+    /**
      * What people can ask the company for, and deciding on all of it.
      */
     public function manageRequests(User $user, Company $company): bool

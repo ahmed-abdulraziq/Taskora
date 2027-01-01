@@ -44,6 +44,9 @@
             @foreach ($meta['alternates'] as $hreflang => $href)
                 <link rel="alternate" hreflang="{{ $hreflang }}" href="{{ $href }}">
             @endforeach
+            @unless ($meta['index'] ?? true)
+            <meta name="robots" content="noindex">
+            @endunless
             <meta property="og:type" content="website">
             <meta property="og:site_name" content="Taskora">
             <meta property="og:title" content="{{ $meta['title'] }}">

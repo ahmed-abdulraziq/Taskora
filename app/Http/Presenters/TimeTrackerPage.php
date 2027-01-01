@@ -49,7 +49,7 @@ class TimeTrackerPage
         $this->access->loadRoles($user, $tasks->map(fn (Task $task) => $task->project));
 
         return $tasks
-            ->filter(fn (Task $task) => $this->access->canEdit($user, $task->project))
+            ->filter(fn (Task $task) => $this->access->canPlan($user, $task->project))
             ->map(fn (Task $task) => $this->task($task))
             ->values();
     }

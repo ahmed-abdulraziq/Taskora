@@ -9,12 +9,14 @@ use App\Domain\Companies\Enums\CompanyRole;
 use App\Domain\Companies\Enums\ProjectRole;
 use App\Domain\Companies\Models\Membership;
 use App\Domain\Files\Actions\FileLifecycle;
+use App\Domain\Market\Models\MarketAgreement;
 use App\Domain\Projects\Models\Project;
 use Illuminate\Validation\ValidationException;
 
 /**
  * Adds a company member to a project, or changes their project role.
- * Guests can only be Viewers, and a project always keeps one Lead.
+ * Guests can only be Viewers, or Members while they have an agreement for
+ * the project, and a project always keeps one Lead.
  */
 class SetProjectMember
 {
@@ -32,7 +34,11 @@ class SetProjectMember
             throw ValidationException::withMessages(['user_id' => __('companies.errors.unknown_member')]);
         }
 
-        if ($membership->role === CompanyRole::Guest && $role !== ProjectRole::Viewer) {
+        $agreement = $membership->role === CompanyRole::Guest
+            ? MarketAgreement::query()->running()->where('project_id', $project->id)->where('user_id', $userId)->value('id')
+            : null;
+
+        if ($membership->role === CompanyRole::Guest && $role !== ProjectRole::Viewer && ! ($agreement && $role === ProjectRole::Member)) {
             throw ValidationException::withMessages(['role' => __('projects.errors.guest_viewer_only')]);
         }
 
@@ -42,13 +48,13 @@ class SetProjectMember
             throw ValidationException::withMessages(['role' => __('projects.errors.last_lead')]);
         }
 
-        if ($current === $role) {
+        if ($current === $role && $agreement === $project->placeOf($membership->user)?->agreement_id) {
             return;
         }
 
         $current
-            ? $project->members()->updateExistingPivot($userId, ['role' => $role->value])
-            : $project->members()->attach($userId, ['role' => $role->value]);
+            ? $project->members()->updateExistingPivot($userId, ['role' => $role->value, 'agreement_id' => $agreement])
+            : $project->members()->attach($userId, ['role' => $role->value, 'agreement_id' => $agreement]);
 
         $this->log->project($project, $current ? ActivityLog::MEMBER_ROLE : ActivityLog::MEMBER_ADDED, [
             'name' => $membership->user->name,

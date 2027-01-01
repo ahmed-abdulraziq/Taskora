@@ -26,7 +26,7 @@ class TaskPolicy
 
     public function delete(User $user, Task $task): bool
     {
-        return $this->access->canEdit($user, $task->project);
+        return $this->access->canPlan($user, $task->project);
     }
 
     /**
@@ -35,6 +35,6 @@ class TaskPolicy
      */
     public function logTime(User $user, Task $task): bool
     {
-        return $this->access->canEdit($user, $task->project);
+        return $this->access->canPlan($user, $task->project);
     }
 }
