@@ -3,11 +3,14 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Projects\Actions\DeleteTaskStatus;
+use App\Domain\Projects\Actions\ManageProjectBudget;
 use App\Domain\Projects\Actions\SaveLabel;
 use App\Domain\Projects\Actions\SaveTaskStatus;
+use App\Domain\Projects\Enums\BudgetKind;
 use App\Domain\Projects\Models\Label;
 use App\Domain\Projects\Models\Project;
 use App\Domain\Projects\Models\TaskStatus;
+use App\Domain\Projects\Queries\BudgetUse;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Projects\ProjectRules;
 use App\Http\Resources\V1\LabelResource;
@@ -19,10 +22,37 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
 
 /**
- * A project's statuses and labels.
+ * A project's budget, statuses and labels.
  */
 class ProjectSetupController extends Controller
 {
+    /**
+     * What the project may take and how much of it is spent, or null.
+     */
+    public function budget(Request $request, Project $project, BudgetUse $budgets): JsonResponse
+    {
+        Gate::authorize('update', $project);
+
+        return response()->json(['data' => $budgets->for($request->user(), $project)]);
+    }
+
+    public function setBudget(Request $request, Project $project, ManageProjectBudget $manage, BudgetUse $budgets): JsonResponse
+    {
+        Gate::authorize('update', $project);
+        $data = $request->validate(ProjectRules::budget());
+        $manage->set($project, $request->user(), BudgetKind::from((string) $data['kind']), (float) $data['total']);
+
+        return response()->json(['data' => $budgets->for($request->user(), $project)]);
+    }
+
+    public function removeBudget(Request $request, Project $project, ManageProjectBudget $manage): Response
+    {
+        Gate::authorize('update', $project);
+        $manage->remove($project, $request->user());
+
+        return response()->noContent();
+    }
+
     public function statuses(Project $project): AnonymousResourceCollection
     {
         Gate::authorize('view', $project);

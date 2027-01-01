@@ -6,6 +6,7 @@ use App\Domain\Clients\Models\Client;
 use App\Domain\Companies\Enums\ProjectRole;
 use App\Domain\Companies\Models\Company;
 use App\Domain\Companies\Models\Team;
+use App\Domain\Erp\Support\Erp;
 use App\Domain\GitHub\Models\GitHubConnection;
 use App\Domain\GitHub\Queries\RepositoryFeed;
 use App\Domain\Projects\Actions\DeleteTaskStatus;
@@ -14,8 +15,10 @@ use App\Domain\Projects\Actions\SaveTaskStatus;
 use App\Domain\Projects\Actions\SetProjectMember;
 use App\Domain\Projects\Models\Label;
 use App\Domain\Projects\Models\Project;
+use App\Domain\Projects\Models\ProjectBudget;
 use App\Domain\Projects\Models\ProjectTemplate;
 use App\Domain\Projects\Models\TaskStatus;
+use App\Domain\Projects\Queries\BudgetUse;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Projects\ProjectRules;
 use App\Http\Resources\V1\ProjectResource;
@@ -32,14 +35,21 @@ use Inertia\Response;
  */
 class ProjectSettingsController extends Controller
 {
-    public function edit(Company $company, Project $project): Response
+    public function edit(Request $request, Company $company, Project $project, BudgetUse $budgets): Response
     {
         Gate::authorize('update', $project);
 
         $project->load(['members', 'teams', 'labels', 'client', 'channel']);
         $statuses = $project->statuses()->withCount('tasks')->get();
 
+        $budgetKinds = $budgets->kinds($request->user(), $project);
+
         return Inertia::render('projects/settings', [
+            'budget' => $budgets->for($request->user(), $project),
+            'budgetKinds' => $budgetKinds,
+            // Set in money, by someone who sees costs.
+            'budgetHidden' => ProjectBudget::query()->where('project_id', $project->id)->whereNotIn('kind', $budgetKinds)->exists(),
+            'currency' => in_array('amount', $budgetKinds, true) ? app(Erp::class)->settings()->currency : null,
             'project' => (new ProjectResource($project))->resolve(),
             'statuses' => TaskStatusResource::collection($statuses)->resolve(),
             'companyMembers' => $company->users()

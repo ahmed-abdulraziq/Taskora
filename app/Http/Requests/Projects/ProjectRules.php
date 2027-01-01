@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Projects;
 
 use App\Domain\Companies\Enums\ProjectRole;
+use App\Domain\Projects\Enums\BudgetKind;
 use App\Domain\Projects\Enums\ProjectStatus;
 use App\Domain\Shared\Enums\Color;
 use App\Domain\Tasks\Enums\RepeatFrequency;
@@ -43,6 +44,17 @@ class ProjectRules
             'template_id' => ['nullable', 'integer'],
             'billable' => ['sometimes', 'boolean'],
             'github_merge_status_id' => ['nullable', 'integer'],
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function budget(): array
+    {
+        return [
+            'kind' => ['required', Rule::enum(BudgetKind::class)],
+            'total' => ['required', 'numeric', 'decimal:0,2', 'min:1', 'max:999999999'],
         ];
     }
 

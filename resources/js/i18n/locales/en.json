@@ -699,6 +699,22 @@
             "replaces": "There is a template with this name. It will be replaced.",
             "delete": "Delete the template {{name}}",
             "confirmDelete": "Delete the template “{{name}}”? Projects started from it stay as they are."
+        },
+        "budget": {
+            "title": "Budget",
+            "help": "Say how many hours or how much money the project may take. You get an email when 80% of it is spent, and when all of it is. Only the project’s leads see it.",
+            "kind": "Counted in",
+            "kinds": {
+                "hours": "Hours",
+                "amount": "Money ({{currency}})"
+            },
+            "amountHelp": "What’s spent is the cost of the hours worked, the expenses and the products used on the project.",
+            "spent": {
+                "hours": "{{spent}} of {{total}} hours spent",
+                "amount": "{{spent}} of {{total}} {{currency}} spent"
+            },
+            "remove": "Remove the budget",
+            "hidden": "This project has a budget in money, seen only by people who see what projects cost."
         }
     },
     "colors": {

@@ -19,6 +19,7 @@ use App\Domain\Meetings\Actions\SyncMeetingAttendance;
 use App\Domain\Meetings\Jobs\SyncAttendance;
 use App\Domain\Meetings\Models\Meeting;
 use App\Domain\Platform\Models\PlatformAuditLog;
+use App\Domain\Projects\Actions\ManageProjectBudget;
 use App\Domain\Sprints\Actions\SprintSnapshots;
 use App\Domain\Tasks\Actions\RepeatTask;
 use App\Domain\TimeTracking\Actions\NotifyLongRunningTimers;
@@ -96,6 +97,10 @@ Artisan::command('erp:remind-clients', function (RemindClients $remind) {
 Artisan::command('erp:remind-leads', function (RemindLeads $remind) {
     $this->info('Told people about '.$remind->handle().' possible clients to get back to.');
 })->purpose('Email people the possible clients they are to get back to today');
+
+Artisan::command('projects:check-budgets', function (ManageProjectBudget $budgets) {
+    $this->info('Told people about '.$budgets->check().' budgets.');
+})->purpose('Tell project leads when 80% of a budget is spent, and all of it');
 
 Artisan::command('erp:repeat-statements', function (RepeatStatement $repeat) {
     $this->info('Wrote '.$repeat->due().' repeating statements.');
@@ -295,6 +300,7 @@ Schedule::command('meetings:remind')->everyFiveMinutes()->withoutOverlapping();
 Schedule::command('meetings:sync-attendance')->everyFiveMinutes()->withoutOverlapping();
 Schedule::command('meetings:check-connections')->dailyAt('08:00')->withoutOverlapping();
 Schedule::command('erp:remind-contracts')->dailyAt('07:00')->withoutOverlapping();
+Schedule::command('projects:check-budgets')->hourly()->withoutOverlapping();
 Schedule::command('erp:repeat-statements')->hourly()->withoutOverlapping();
 Schedule::command('erp:remind-leads')->dailyAt('07:00')->withoutOverlapping();
 Schedule::command('erp:remind-clients')->dailyAt('08:00')->withoutOverlapping();

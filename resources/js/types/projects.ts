@@ -115,6 +115,15 @@ export type Task = {
     subtasks_done_count?: number;
 };
 
+/** What a project may take, and how much of it is spent. */
+export type ProjectBudget = {
+    kind: 'hours' | 'amount';
+    total: number;
+    spent: number;
+    percent: number;
+    currency: string | null;
+};
+
 export type RepeatFrequency =
     | 'daily'
     | 'weekly'

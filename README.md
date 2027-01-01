@@ -213,6 +213,10 @@ them takes `?task=VTX-12` to open that task in the side drawer.
   statuses (To do, In progress, Review, Done) that its leads can rename,
   recolor, reorder or replace. A status's category decides whether its tasks
   count as done.
+- **Budget.** A project can have one in hours or, with the ERP on, in
+  money (the cost of its hours, expenses and products). `projects:check-budgets`
+  (hourly) emails its leads and whoever set it at 80% and at 100%, once
+  each. Leads see hours; money is only for people who see project profit.
 - **Access.** Owners and Admins lead every project. Managers see every
   project. Members and Guests see only the projects they or their teams were
   added to. A project Lead manages it, a Member edits tasks, a Viewer reads.
@@ -1053,19 +1057,20 @@ test fails if an endpoint is missing from it. It is open to everyone;
 
 Projects and tasks (all need a token and `X-Company`):
 
-| Method                | Path                                            | What it does                                |
-| --------------------- | ----------------------------------------------- | ------------------------------------------- |
-| GET/POST              | `/api/v1/projects`                              | Projects you can see / create one           |
-| GET/PATCH/DELETE      | `/api/v1/projects/{key}`                        | One project                                 |
-| POST/DELETE           | `/api/v1/projects/{key}/archive`                | Archive / restore                           |
-| PUT/DELETE            | `/api/v1/projects/{key}/members/{user}`         | Add or change a member / remove one         |
-| GET/POST/PATCH/DELETE | `/api/v1/projects/{key}/statuses`, `.../labels` | Statuses and labels                         |
-| GET/POST              | `/api/v1/projects/{key}/tasks`                  | Tasks (filters: status, assignee, label, q) |
-| GET/PATCH/DELETE      | `/api/v1/tasks/{id or VTX-12}`                  | One task                                    |
-| POST                  | `/api/v1/tasks/{task}/move`, `.../complete`     | Move on the board / mark done               |
-| POST/DELETE           | `/api/v1/tasks/{task}/dependencies`             | Add or remove a blocker                     |
-| GET                   | `/api/v1/my-tasks`                              | Your tasks: overdue, today, upcoming, done  |
-| GET/POST/PATCH/DELETE | `/api/v1/teams`                                 | Teams                                       |
+| Method                | Path                                            | What it does                                  |
+| --------------------- | ----------------------------------------------- | --------------------------------------------- |
+| GET/POST              | `/api/v1/projects`                              | Projects you can see / create one             |
+| GET/PATCH/DELETE      | `/api/v1/projects/{key}`                        | One project                                   |
+| POST/DELETE           | `/api/v1/projects/{key}/archive`                | Archive / restore                             |
+| PUT/DELETE            | `/api/v1/projects/{key}/members/{user}`         | Add or change a member / remove one           |
+| GET/PUT/DELETE        | `/api/v1/projects/{key}/budget`                 | Its budget (`kind`, `total`) and what's spent |
+| GET/POST/PATCH/DELETE | `/api/v1/projects/{key}/statuses`, `.../labels` | Statuses and labels                           |
+| GET/POST              | `/api/v1/projects/{key}/tasks`                  | Tasks (filters: status, assignee, label, q)   |
+| GET/PATCH/DELETE      | `/api/v1/tasks/{id or VTX-12}`                  | One task                                      |
+| POST                  | `/api/v1/tasks/{task}/move`, `.../complete`     | Move on the board / mark done                 |
+| POST/DELETE           | `/api/v1/tasks/{task}/dependencies`             | Add or remove a blocker                       |
+| GET                   | `/api/v1/my-tasks`                              | Your tasks: overdue, today, upcoming, done    |
+| GET/POST/PATCH/DELETE | `/api/v1/teams`                                 | Teams                                         |
 
 Time tracking (all need a token and `X-Company`):
 

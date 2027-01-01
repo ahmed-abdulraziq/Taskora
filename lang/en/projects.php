@@ -39,6 +39,17 @@ return [
     ],
 
     // T-506: the project's Microsoft Teams channel.
+    'budget' => [
+        'saved' => 'Budget saved. Its leads get an email at 80% and at 100%.',
+        'money_only' => 'This budget is in money, so only people who see what projects cost can set it.',
+        'mail' => [
+            'near_subject' => ':project has spent :percent% of its budget',
+            'near' => ':project has spent :percent% of its budget. Have a look at what’s left before it runs out.',
+            'over_subject' => ':project has spent its whole budget',
+            'over' => ':project has spent its whole budget: it’s now at :percent%.',
+            'open' => 'Open the project',
+        ],
+    ],
     'channel' => [
         'saved' => 'Teams channel saved.',
         'removed' => 'Teams channel disconnected.',

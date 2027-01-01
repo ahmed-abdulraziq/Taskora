@@ -16,6 +16,7 @@ use App\Domain\Projects\Actions\DeleteProject;
 use App\Domain\Projects\Actions\UpdateProject;
 use App\Domain\Projects\Models\Project;
 use App\Domain\Projects\Models\ProjectTemplate;
+use App\Domain\Projects\Queries\BudgetUse;
 use App\Domain\Projects\Queries\MilestoneList;
 use App\Domain\Projects\Support\ProjectAccess;
 use App\Domain\Sprints\Queries\SprintPlan;
@@ -108,6 +109,8 @@ class ProjectController extends Controller
             // The Board's running sprint, and whether it shows only it.
             'sprint' => fn () => $sprint ? [...app(SprintPlan::class)->present($sprint), 'only' => $sprintOnly] : null,
             'can' => $this->abilities($request, $project),
+            // For whoever runs the project, and money only for whoever sees costs.
+            'budget' => fn () => app(BudgetUse::class)->for($user, $project),
             'drawer' => fn () => $drawer->forRequest($request),
             'files' => fn () => $view === 'files' ? app(ProjectFiles::class)->for($project, $user) : null,
             'discussion' => fn () => $view === 'activity' ? app(CommentThread::class)->forProject($project, $user) : null,

@@ -13,6 +13,7 @@ import {
     ProjectFields,
     toPayload,
 } from '@/components/projects/project-fields';
+import { BudgetForm } from '@/components/projects/project-budget';
 import { ProjectTemplates } from '@/components/projects/project-templates';
 import type { ProjectFormData } from '@/components/projects/project-fields';
 import { Button } from '@/components/ui/button';
@@ -31,6 +32,7 @@ import type {
     ColorName,
     CompanyRole,
     Project,
+    ProjectBudget,
     ProjectRepository,
     ProjectRole,
     ProjectTemplate,
@@ -59,6 +61,11 @@ type Props = {
     /** Null for whoever can't make projects. */
     templates: (ProjectTemplate & { can_delete: boolean })[] | null;
     canDelete: boolean;
+    budget: ProjectBudget | null;
+    budgetKinds: ProjectBudget['kind'][];
+    /** There's one in money the user doesn't see. */
+    budgetHidden: boolean;
+    currency: string | null;
 };
 
 /** The project's Teams channel (T-506); its address stays on the server. */
@@ -108,6 +115,10 @@ export default function ProjectSettings({
     channel,
     templates,
     canDelete,
+    budget,
+    budgetKinds,
+    budgetHidden,
+    currency,
 }: Props) {
     const { t } = useTranslation();
     const { errors } = usePage<{ errors: Record<string, string> }>().props;
@@ -327,6 +338,24 @@ export default function ProjectSettings({
                             </Button>
                         </div>
                     </form>
+                </Section>
+
+                <Section
+                    title={t('projects.budget.title')}
+                    description={t(
+                        budgetHidden
+                            ? 'projects.budget.hidden'
+                            : 'projects.budget.help',
+                    )}
+                >
+                    {!budgetHidden && (
+                        <BudgetForm
+                            projectKey={project.key}
+                            budget={budget}
+                            kinds={budgetKinds}
+                            currency={currency}
+                        />
+                    )}
                 </Section>
 
                 <Section
