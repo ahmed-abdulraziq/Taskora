@@ -102,7 +102,8 @@
         "performance": "Performance",
         "hiring": "Jobs",
         "requests": "Requests",
-        "handbook": "Handbook"
+        "handbook": "Handbook",
+        "assets": "Equipment"
     },
     "welcome": {
         "title": "Welcome",
@@ -2083,7 +2084,8 @@
         "erp_stock": "Run suppliers, purchases and stock",
         "hiring_manage": "Run jobs and see who applied",
         "requests_manage": "Manage kinds of request and decide on all of them",
-        "handbook_manage": "Write the handbook and announcements, and see who read them"
+        "handbook_manage": "Write the handbook and announcements, and see who read them",
+        "assets_manage": "Keep the company’s equipment, and give it out and take it back"
     },
     "rolesPage": {
         "title": "Roles and permissions",
@@ -4159,6 +4161,69 @@
             "handbookWrite": "Start with what people often ask about, like leave or working hours.",
             "search": "Nothing found",
             "searchText": "Try other words."
+        }
+    },
+    "assets": {
+        "title": "Equipment",
+        "description": "What the company owns and gives its people, like laptops and cars, and who has each one now.",
+        "mineDescription": "What the company gave you. Confirm each thing when you get it.",
+        "new": "Add equipment",
+        "edit": "Edit the details",
+        "give": "Give to someone",
+        "giveTitle": "Give “{{name}}”",
+        "takeBack": "Take back",
+        "takeBackTitle": "Take “{{name}}” back from {{person}}",
+        "changeDue": "Change return date",
+        "retire": "Take out of use",
+        "restore": "Put back in use",
+        "delete": "Delete",
+        "confirmDelete": "Delete “{{name}}”? This can’t be undone.",
+        "confirm": "I got it",
+        "confirmed": "Receipt confirmed",
+        "notConfirmed": "Receipt not confirmed",
+        "history": "Who has had it",
+        "since": "Since {{date}}",
+        "until": "Return by {{date}}",
+        "returned": "Returned on {{date}}",
+        "whenGiven": "When given: {{note}}",
+        "whenReturned": "When returned: {{note}}",
+        "search": "Search by name, number or person",
+        "anyState": "Everything in use",
+        "views": {
+            "all": "All equipment",
+            "mine": "Mine"
+        },
+        "states": {
+            "held": "With someone",
+            "free": "Available",
+            "overdue": "Overdue",
+            "retired": "Out of use",
+            "left": "With someone who left",
+            "unconfirmed": "Receipt not confirmed"
+        },
+        "fields": {
+            "name": "Name",
+            "category": "Kind",
+            "serial": "Serial number or plate",
+            "note": "Notes",
+            "person": "Person",
+            "holder": "With",
+            "state": "State",
+            "givenOn": "Given on",
+            "dueOn": "Return date",
+            "dueHint": "Leave it empty if there isn’t one.",
+            "givenNote": "Its condition and what comes with it",
+            "returnedOn": "Returned on",
+            "returnedNote": "Its condition when returned"
+        },
+        "empty": {
+            "mine": "You have no equipment",
+            "mineText": "What the company gives you shows here.",
+            "all": "No equipment yet",
+            "allText": "Add your first laptop or car, then give it to someone.",
+            "found": "Nothing found",
+            "foundText": "Try another search or state.",
+            "history": "Nobody has had it yet."
         }
     }
 }

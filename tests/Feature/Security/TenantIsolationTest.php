@@ -1,5 +1,6 @@
 <?php
 
+use App\Domain\Assets\Models\CompanyAsset;
 use App\Domain\Chat\Enums\ConversationType;
 use App\Domain\Chat\Enums\RoomVisibility;
 use App\Domain\Chat\Models\Conversation;
@@ -229,6 +230,8 @@ function isolationFixture(Company $company, User $owner, string $key): array
         $taskField = $project->taskFields()->create(['company_id' => $company->id, 'name' => 'Field', 'kind' => 'text', 'options' => []]);
         $requestType = RequestType::query()->create(['name' => 'Type '.$key, 'approval' => 'person', 'questions' => []]);
         $staffRequest = StaffRequest::query()->create(['request_type_id' => $requestType->id, 'user_id' => $owner->id, 'name' => 'Type', 'answers' => [], 'status' => 'pending', 'stage' => 'person', 'approval' => 'person', 'decisions' => []]);
+        $companyAsset = CompanyAsset::query()->create(['name' => 'Laptop '.$key]);
+        $companyAsset->custodies()->create(['company_id' => $company->id, 'user_id' => $owner->id, 'person_name' => 'Owner', 'given_on' => now()->toDateString()]);
         $companyPage = CompanyPage::query()->create(['kind' => 'handbook', 'title' => 'Page '.$key, 'body' => 'Text', 'published_at' => now()]);
         $jobOpening = JobOpening::query()->create(['title' => 'Job '.$key, 'description' => 'Work', 'kind' => 'full_time', 'place' => 'office', 'questions' => []]);
         $application = $jobOpening->applications()->create(['company_id' => $company->id, 'name' => 'Applicant', 'email' => 'applicant@example.test', 'phone' => '0100', 'answers' => [], 'stage' => 'new', 'cv_disk' => 'local', 'cv_path' => 'cv.pdf', 'cv_name' => 'cv.pdf', 'cv_size' => 1]);
@@ -305,6 +308,7 @@ function isolationFixture(Company $company, User $owner, string $key): array
             'requestForm' => $requestForm->id,
             'jobOpening' => $jobOpening->id,
             'companyPage' => $companyPage->id,
+            'companyAsset' => $companyAsset->id,
             'requestType' => $requestType->id,
             'staffRequest' => $staffRequest->id,
             'taskField' => $taskField->id,

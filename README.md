@@ -290,6 +290,20 @@ for an answer, and their quotes and statements with what they owe.
 - The client never sees people's names, task titles or hours. Documents
   open on their own links, as before. An archived client's page is closed.
 
+## Equipment
+
+What the company owns and gives its people: laptops, cars, phones.
+
+- **Who.** `assets.manage` (Owners and Admins, or a custom role) adds
+  equipment, gives it out and takes it back. Everyone but Guests sees what
+  they have and confirms they got it.
+- **One person at a time.** Each thing keeps everyone who has had it, from
+  when to when, and its condition at both ends. Once someone has had it, it
+  can't be deleted, only taken out of use.
+- **Returning.** A return date is optional. `assets:remind` emails the
+  person the day before, once for each date. The list shows what's overdue
+  and what's still with someone who left the company.
+
 ## Handbook and announcements
 
 Two lists on one page, for everyone but Guests: what the company announces,
@@ -1173,6 +1187,9 @@ Projects and tasks (all need a token and `X-Company`):
 | POST/DELETE           | `/api/v1/projects/{key}/archive`                                | Archive / restore                                                       |
 | PUT/DELETE            | `/api/v1/projects/{key}/members/{user}`                         | Add or change a member / remove one                                     |
 | GET                   | `/api/v1/performance`, `.../{user}`                             | Whose performance you see, and someone's (`by`, `at`)                   |
+| GET/POST/PUT/DELETE   | `/api/v1/assets`, `.../{id}`                                    | Equipment you have (`view=all`, `state`, `q` need `assets.manage`)      |
+| POST                  | `/api/v1/assets/{id}/give`, `.../take-back`, `.../confirm`      | Give it out, take it back, or say you got it                            |
+| PUT                   | `/api/v1/assets/{id}/due`, `.../retired`                        | Change its return date, or take it out of use                           |
 | GET/POST/PUT/DELETE   | `/api/v1/handbook`, `.../{id}`                                  | Announcements and the handbook (`kind`, `q`); opening one reads it      |
 | POST                  | `/api/v1/handbook/{id}/confirm`, `.../remind`                   | Say you read it, or email those who haven't                             |
 | GET                   | `/api/v1/handbook/{id}/readers`                                 | Who read it (`handbook.manage`)                                         |

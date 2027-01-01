@@ -1,5 +1,6 @@
 <?php
 
+use App\Domain\Assets\Actions\RemindAssets;
 use App\Domain\Chat\Actions\ChatHousekeeping;
 use App\Domain\Collaboration\Actions\RemindDueTasks;
 use App\Domain\Collaboration\Actions\SendNotificationDigests;
@@ -85,6 +86,10 @@ Artisan::command('meetings:sync-attendance', function (SyncMeetingAttendance $sy
 Artisan::command('meetings:check-connections', function (CheckMeetingConnections $check) {
     $this->info('Reminded '.$check->handle().' companies about secrets running out.');
 })->purpose('Remind admins 30 days before their Teams app secret runs out');
+
+Artisan::command('assets:remind', function (RemindAssets $remind) {
+    $this->info('Reminded '.$remind->handle().' people to give something back.');
+})->purpose('Email people the day before they give something back');
 
 Artisan::command('erp:remind-contracts', function (RemindContracts $remind) {
     $this->info('Told people about '.$remind->handle().' contracts, trial periods and IDs that run out soon.');
@@ -299,6 +304,7 @@ Schedule::command('chat:prune')->dailyAt('03:30')->withoutOverlapping();
 Schedule::command('meetings:remind')->everyFiveMinutes()->withoutOverlapping();
 Schedule::command('meetings:sync-attendance')->everyFiveMinutes()->withoutOverlapping();
 Schedule::command('meetings:check-connections')->dailyAt('08:00')->withoutOverlapping();
+Schedule::command('assets:remind')->dailyAt('07:15')->withoutOverlapping();
 Schedule::command('erp:remind-contracts')->dailyAt('07:00')->withoutOverlapping();
 Schedule::command('projects:check-budgets')->hourly()->withoutOverlapping();
 Schedule::command('erp:repeat-statements')->hourly()->withoutOverlapping();

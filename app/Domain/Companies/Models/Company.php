@@ -2,6 +2,7 @@
 
 namespace App\Domain\Companies\Models;
 
+use App\Domain\Assets\Models\CompanyAsset;
 use App\Domain\Chat\Models\Conversation;
 use App\Domain\Chat\Models\Message;
 use App\Domain\Clients\Models\Client;
@@ -399,6 +400,16 @@ class Company extends Model
     public function staffRequests(): HasMany
     {
         return $this->hasMany(StaffRequest::class);
+    }
+
+    /**
+     * Named for the {companyAsset} route parameter.
+     *
+     * @return HasMany<CompanyAsset, $this>
+     */
+    public function companyAssets(): HasMany
+    {
+        return $this->hasMany(CompanyAsset::class);
     }
 
     /**
