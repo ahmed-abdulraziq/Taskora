@@ -34,6 +34,7 @@ use App\Http\Controllers\Api\V1\ProjectSetupController;
 use App\Http\Controllers\Api\V1\ProjectTemplateController;
 use App\Http\Controllers\Api\V1\RequestFormController;
 use App\Http\Controllers\Api\V1\SearchController;
+use App\Http\Controllers\Api\V1\StaffRequestController;
 use App\Http\Controllers\Api\V1\TaskController;
 use App\Http\Controllers\Api\V1\TeamController;
 use App\Http\Controllers\Api\V1\TimeController;
@@ -115,6 +116,18 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
             Route::put('clients/{client}/page', [ClientPageController::class, 'update'])->name('clients.page.update');
             Route::post('clients/{client}/page/renew', [ClientPageController::class, 'renew'])->name('clients.page.renew');
             Route::delete('clients/{client}/page', [ClientPageController::class, 'destroy'])->name('clients.page.destroy');
+
+            // What people ask the company for, and who approves it.
+            Route::get('request-types', [StaffRequestController::class, 'types'])->name('request-types.index');
+            Route::post('request-types', [StaffRequestController::class, 'storeType'])->name('request-types.store');
+            Route::put('request-types/{requestType}', [StaffRequestController::class, 'updateType'])->whereNumber('requestType')->name('request-types.update');
+            Route::delete('request-types/{requestType}', [StaffRequestController::class, 'destroyType'])->whereNumber('requestType')->name('request-types.destroy');
+            Route::post('request-types/{requestType}/requests', [StaffRequestController::class, 'store'])->whereNumber('requestType')->middleware('throttle:20,1')->name('requests.store');
+            Route::get('requests', [StaffRequestController::class, 'index'])->name('requests.index');
+            Route::get('requests/{staffRequest}', [StaffRequestController::class, 'show'])->whereNumber('staffRequest')->name('requests.show');
+            Route::post('requests/{staffRequest}/approve', [StaffRequestController::class, 'approve'])->whereNumber('staffRequest')->name('requests.approve');
+            Route::post('requests/{staffRequest}/reject', [StaffRequestController::class, 'reject'])->whereNumber('staffRequest')->name('requests.reject');
+            Route::post('requests/{staffRequest}/cancel', [StaffRequestController::class, 'cancel'])->whereNumber('staffRequest')->name('requests.cancel');
 
             // Jobs the company is hiring for, and who applied.
             Route::get('jobs', [HiringController::class, 'index'])->name('jobs.index');

@@ -23,6 +23,7 @@ export type CompanyPermission =
     | 'audit.view'
     | 'clients.manage'
     | 'hiring.manage'
+    | 'requests.manage'
     | 'erp.sales'
     | 'erp.expenses'
     | 'erp.finance'

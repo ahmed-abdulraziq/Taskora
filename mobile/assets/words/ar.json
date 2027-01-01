@@ -100,7 +100,8 @@
   "storage": "مساحة التخزين",
   "forms": "نماذج الطلبات",
   "performance": "الأداء",
-  "hiring": "الوظائف"
+  "hiring": "الوظائف",
+  "requests": "الطلبات"
  },
  "auth": {
   "login": {

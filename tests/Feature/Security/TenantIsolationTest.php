@@ -49,6 +49,8 @@ use App\Domain\Projects\Models\Label;
 use App\Domain\Projects\Models\Milestone;
 use App\Domain\Projects\Models\ProjectTemplate;
 use App\Domain\Reports\Jobs\ExportReport;
+use App\Domain\Requests\Models\RequestType;
+use App\Domain\Requests\Models\StaffRequest;
 use App\Domain\Sprints\Models\Sprint;
 use App\Domain\TimeTracking\Models\TimeEntry;
 use App\Domain\TimeTracking\Models\Timesheet;
@@ -224,6 +226,8 @@ function isolationFixture(Company $company, User $owner, string $key): array
         ErpSettings::query()->where('company_id', $company->id)->update(['uses_stock' => true]);
         $requestForm = RequestForm::query()->create(['name' => 'Form '.$key, 'token' => Str::random(20), 'target' => 'lead', 'asks' => ['email' => 'required', 'phone' => 'hidden', 'organization' => 'hidden'], 'questions' => []]);
         $taskField = $project->taskFields()->create(['company_id' => $company->id, 'name' => 'Field', 'kind' => 'text', 'options' => []]);
+        $requestType = RequestType::query()->create(['name' => 'Type '.$key, 'approval' => 'person', 'questions' => []]);
+        $staffRequest = StaffRequest::query()->create(['request_type_id' => $requestType->id, 'user_id' => $owner->id, 'name' => 'Type', 'answers' => [], 'status' => 'pending', 'stage' => 'person', 'approval' => 'person', 'decisions' => []]);
         $jobOpening = JobOpening::query()->create(['title' => 'Job '.$key, 'description' => 'Work', 'kind' => 'full_time', 'place' => 'office', 'questions' => []]);
         $application = $jobOpening->applications()->create(['company_id' => $company->id, 'name' => 'Applicant', 'email' => 'applicant@example.test', 'phone' => '0100', 'answers' => [], 'stage' => 'new', 'cv_disk' => 'local', 'cv_path' => 'cv.pdf', 'cv_name' => 'cv.pdf', 'cv_size' => 1]);
         $formEntry = $requestForm->entries()->create(['company_id' => $company->id, 'name' => 'Visitor', 'message' => 'Hello', 'answers' => []]);
@@ -298,6 +302,8 @@ function isolationFixture(Company $company, User $owner, string $key): array
             'supplier' => $supplier->id,
             'requestForm' => $requestForm->id,
             'jobOpening' => $jobOpening->id,
+            'requestType' => $requestType->id,
+            'staffRequest' => $staffRequest->id,
             'taskField' => $taskField->id,
             'application' => $application->id,
             'entry' => $formEntry->id,

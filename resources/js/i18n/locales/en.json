@@ -100,7 +100,8 @@
         "storage": "File storage",
         "forms": "Request forms",
         "performance": "Performance",
-        "hiring": "Jobs"
+        "hiring": "Jobs",
+        "requests": "Requests"
     },
     "welcome": {
         "title": "Welcome",
@@ -2079,7 +2080,8 @@
         "erp_people": "Run people’s leave, attendance and advances",
         "erp_payroll": "Run contracts and payroll, and see people’s salaries",
         "erp_stock": "Run suppliers, purchases and stock",
-        "hiring_manage": "Run jobs and see who applied"
+        "hiring_manage": "Run jobs and see who applied",
+        "requests_manage": "Manage kinds of request and decide on all of them"
     },
     "rolesPage": {
         "title": "Roles and permissions",
@@ -4032,5 +4034,72 @@
             "send": "Send application",
             "closed": "This job isn’t taking applications now."
         }
+    },
+    "requests": {
+        "title": "Requests",
+        "description": "Ask your company for anything other than leave and money, like a device or a letter, and see who has it now.",
+        "new": "New request",
+        "send": "Send the request",
+        "types": "Kinds of request",
+        "backToList": "Back to requests",
+        "newType": "New kind",
+        "editType": "Edit the kind",
+        "deleteType": "Delete the kind",
+        "confirmDelete": "Delete “{{name}}”? Requests already sent stay as they are.",
+        "start": "Start with common ones",
+        "closed": "Off",
+        "cancel": "Cancel the request",
+        "anyStatus": "Any status",
+        "anyManager": "Whoever manages requests",
+        "waitsManager": "Waiting for their manager",
+        "waitsFor": "Waiting for {{name}}",
+        "waitsAdmin": "Waiting for whoever manages requests",
+        "approvedBy": "Approved by {{name}} on {{date}}",
+        "rejectedBy": "Rejected by {{name}} on {{date}}",
+        "approveTitle": "Approve “{{name}}”",
+        "rejectTitle": "Reject “{{name}}”",
+        "views": {
+            "mine": "Mine",
+            "review": "Waiting for me",
+            "all": "Everyone’s"
+        },
+        "statuses": {
+            "pending": "Waiting",
+            "approved": "Approved",
+            "rejected": "Rejected",
+            "cancelled": "Cancelled"
+        },
+        "approvals": {
+            "manager": "Their manager",
+            "person": "One person",
+            "both": "Their manager, then one person"
+        },
+        "path": {
+            "manager": "Approved by their manager",
+            "person": "Approved by {{name}}",
+            "both": "Approved by their manager, then {{name}}"
+        },
+        "fields": {
+            "type": "What do you need?",
+            "note": "Notes",
+            "approveNote": "A note for them (optional)",
+            "rejectNote": "Why",
+            "typeName": "Name",
+            "description": "Explanation for whoever asks",
+            "approval": "Who approves it?",
+            "approver": "Person",
+            "open": "People can ask for it now"
+        },
+        "empty": {
+            "mine": "You haven’t asked for anything",
+            "review": "Nothing waits for you",
+            "all": "No requests",
+            "text": "Requests show here once they’re sent.",
+            "noTypes": "Your company hasn’t set what people can ask for yet.",
+            "noTypesRuns": "Start by setting what people can ask for, in “Kinds of request”.",
+            "typesTitle": "Set what people can ask for",
+            "typesText": "Each kind has its questions and who approves it. You can start with common ones and change them."
+        },
+        "reject": "Reject"
     }
 }

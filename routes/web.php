@@ -81,6 +81,8 @@ use App\Http\Controllers\Projects\ProjectTemplateController;
 use App\Http\Controllers\Projects\SprintController;
 use App\Http\Controllers\Projects\TaskController;
 use App\Http\Controllers\Reports\ReportController;
+use App\Http\Controllers\Requests\RequestTypeController;
+use App\Http\Controllers\Requests\StaffRequestController;
 use App\Http\Controllers\Search\SearchController;
 use App\Http\Controllers\Site\PublicPageController;
 use App\Http\Controllers\Time\ApprovalController;
@@ -328,6 +330,17 @@ Route::prefix('{company}')
         Route::delete('teams/{team}', [TeamController::class, 'destroy'])->name('teams.destroy');
 
         // Clients (T-508).
+        // What people ask the company for, and who approves it.
+        Route::get('requests', [StaffRequestController::class, 'index'])->name('requests.index');
+        Route::post('requests/types', [RequestTypeController::class, 'store'])->name('requests.types.store');
+        Route::post('requests/types/start', [RequestTypeController::class, 'start'])->name('requests.types.start');
+        Route::put('requests/types/{requestType}', [RequestTypeController::class, 'update'])->whereNumber('requestType')->name('requests.types.update');
+        Route::delete('requests/types/{requestType}', [RequestTypeController::class, 'destroy'])->whereNumber('requestType')->name('requests.types.destroy');
+        Route::post('requests/types/{requestType}/requests', [StaffRequestController::class, 'store'])->whereNumber('requestType')->middleware('throttle:20,1')->name('requests.store');
+        Route::post('requests/{staffRequest}/approve', [StaffRequestController::class, 'approve'])->whereNumber('staffRequest')->name('requests.approve');
+        Route::post('requests/{staffRequest}/reject', [StaffRequestController::class, 'reject'])->whereNumber('staffRequest')->name('requests.reject');
+        Route::post('requests/{staffRequest}/cancel', [StaffRequestController::class, 'cancel'])->whereNumber('staffRequest')->name('requests.cancel');
+
         // Jobs the company is hiring for, and who applied.
         Route::get('hiring', [HiringController::class, 'index'])->name('hiring.index');
         Route::post('hiring', [HiringController::class, 'store'])->name('hiring.store');

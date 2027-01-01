@@ -146,6 +146,12 @@ class ExportPersonalData
                     'x.reason', 'x.status', 'x.reviewed_at', 'x.review_note', 'x.created_at',
                 ]),
 
+            'requests' => DB::table('staff_requests as x')
+                ->join('companies', 'companies.id', '=', 'x.company_id')
+                ->where('x.user_id', $user->id)
+                ->orderBy('x.id')
+                ->select(['companies.name as company', 'x.name', 'x.answers', 'x.note', 'x.status', 'x.closed_at', 'x.created_at']),
+
             'attendance' => DB::table('erp_attendance as x')
                 ->join('companies', 'companies.id', '=', 'x.company_id')
                 ->where('x.user_id', $user->id)

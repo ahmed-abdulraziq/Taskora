@@ -14,6 +14,7 @@ use App\Domain\Files\Queries\AccessReviewers;
 use App\Domain\Identity\Enums\SocialProvider;
 use App\Domain\Projects\Models\Project;
 use App\Domain\Projects\Support\ProjectAccess;
+use App\Domain\Requests\Support\RequestAccess;
 use App\Domain\Shared\Enums\Locale;
 use App\Domain\TimeTracking\Queries\ApprovalQueue;
 use App\Domain\TimeTracking\Support\Approvers;
@@ -76,6 +77,8 @@ class HandleInertiaRequests extends Middleware
             // Timesheets waiting for this user's approval; null when they
             // review nobody (no Approvals menu item).
             'approvals' => fn () => $this->approvals($request),
+            // What people asked the company for and waits for this user.
+            'requestsWaiting' => fn () => $request->user() && app(CurrentCompany::class)->check() ? app(RequestAccess::class)->waitingFor($request->user())->count() : 0,
             // Unread chat messages, for the Chat menu item (T-413).
             'chatUnread' => fn () => $this->chatUnread($request),
             // The bell (T-403): the unread count on every page, the latest
