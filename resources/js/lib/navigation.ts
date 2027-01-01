@@ -25,6 +25,7 @@ import {
     Landmark,
     LayoutGrid,
     ListChecks,
+    Megaphone,
     MessagesSquare,
     Network,
     PackagePlus,
@@ -82,6 +83,7 @@ import { index as erpStock } from '@/routes/erp/stock';
 import { index as erpSuppliers } from '@/routes/erp/suppliers';
 import { index as files } from '@/routes/files';
 import { index as forms } from '@/routes/forms';
+import { index as handbook } from '@/routes/handbook';
 import { index as hiring } from '@/routes/hiring';
 import { index as integrations } from '@/routes/integrations';
 import { index as meetings } from '@/routes/meetings';
@@ -113,6 +115,7 @@ export function mainNavItems(
     approvalsBadge: ApprovalsBadge | null = null,
     chatUnread = 0,
     requestsWaiting = 0,
+    handbookUnread = 0,
 ): NavItem[] {
     if (!company) {
         return [
@@ -151,6 +154,12 @@ export function mainNavItems(
         ...(company.role === 'guest'
             ? []
             : [
+                  {
+                      title: 'nav.handbook',
+                      href: handbook(),
+                      icon: Megaphone,
+                      badge: handbookUnread > 0 ? handbookUnread : undefined,
+                  },
                   {
                       title: 'nav.requests',
                       href: requests(),

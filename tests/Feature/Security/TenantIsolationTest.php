@@ -41,6 +41,7 @@ use App\Domain\Files\Models\AccessRequest;
 use App\Domain\Files\Models\Folder;
 use App\Domain\Files\Models\StorageConnection;
 use App\Domain\GitHub\Models\ProjectRepository;
+use App\Domain\Handbook\Models\CompanyPage;
 use App\Domain\Hiring\Models\JobOpening;
 use App\Domain\Intake\Models\RequestForm;
 use App\Domain\Meetings\Models\Meeting;
@@ -228,6 +229,7 @@ function isolationFixture(Company $company, User $owner, string $key): array
         $taskField = $project->taskFields()->create(['company_id' => $company->id, 'name' => 'Field', 'kind' => 'text', 'options' => []]);
         $requestType = RequestType::query()->create(['name' => 'Type '.$key, 'approval' => 'person', 'questions' => []]);
         $staffRequest = StaffRequest::query()->create(['request_type_id' => $requestType->id, 'user_id' => $owner->id, 'name' => 'Type', 'answers' => [], 'status' => 'pending', 'stage' => 'person', 'approval' => 'person', 'decisions' => []]);
+        $companyPage = CompanyPage::query()->create(['kind' => 'handbook', 'title' => 'Page '.$key, 'body' => 'Text', 'published_at' => now()]);
         $jobOpening = JobOpening::query()->create(['title' => 'Job '.$key, 'description' => 'Work', 'kind' => 'full_time', 'place' => 'office', 'questions' => []]);
         $application = $jobOpening->applications()->create(['company_id' => $company->id, 'name' => 'Applicant', 'email' => 'applicant@example.test', 'phone' => '0100', 'answers' => [], 'stage' => 'new', 'cv_disk' => 'local', 'cv_path' => 'cv.pdf', 'cv_name' => 'cv.pdf', 'cv_size' => 1]);
         $formEntry = $requestForm->entries()->create(['company_id' => $company->id, 'name' => 'Visitor', 'message' => 'Hello', 'answers' => []]);
@@ -302,6 +304,7 @@ function isolationFixture(Company $company, User $owner, string $key): array
             'supplier' => $supplier->id,
             'requestForm' => $requestForm->id,
             'jobOpening' => $jobOpening->id,
+            'companyPage' => $companyPage->id,
             'requestType' => $requestType->id,
             'staffRequest' => $staffRequest->id,
             'taskField' => $taskField->id,

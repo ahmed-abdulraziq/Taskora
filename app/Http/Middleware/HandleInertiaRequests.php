@@ -11,6 +11,7 @@ use App\Domain\Companies\Models\Membership;
 use App\Domain\Companies\Support\CurrentCompany;
 use App\Domain\Erp\Support\Erp;
 use App\Domain\Files\Queries\AccessReviewers;
+use App\Domain\Handbook\Support\Readers;
 use App\Domain\Identity\Enums\SocialProvider;
 use App\Domain\Projects\Models\Project;
 use App\Domain\Projects\Support\ProjectAccess;
@@ -79,6 +80,8 @@ class HandleInertiaRequests extends Middleware
             'approvals' => fn () => $this->approvals($request),
             // What people asked the company for and waits for this user.
             'requestsWaiting' => fn () => $request->user() && app(CurrentCompany::class)->check() ? app(RequestAccess::class)->waitingFor($request->user())->count() : 0,
+            // Announcements and pages this user hasn't read yet.
+            'handbookUnread' => fn () => $request->user() && app(CurrentCompany::class)->check() ? app(Readers::class)->unread($request->user()) : 0,
             // Unread chat messages, for the Chat menu item (T-413).
             'chatUnread' => fn () => $this->chatUnread($request),
             // The bell (T-403): the unread count on every page, the latest

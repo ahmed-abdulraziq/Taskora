@@ -44,6 +44,7 @@ class CustomRole extends Model
         CompanyPermission::ManageClients,
         CompanyPermission::ManageHiring,
         CompanyPermission::ManageRequests,
+        CompanyPermission::ManageHandbook,
         CompanyPermission::ManageMeetings,
         CompanyPermission::ManageFiles,
         CompanyPermission::ManageChat,

@@ -290,6 +290,24 @@ for an answer, and their quotes and statements with what they owe.
 - The client never sees people's names, task titles or hours. Documents
   open on their own links, as before. An archived client's page is closed.
 
+## Handbook and announcements
+
+Two lists on one page, for everyone but Guests: what the company announces,
+and its handbook of policies and how things are done, by section.
+
+- **Writing.** `handbook.manage`: Owners and Admins, or a custom role. A
+  page can stay a draft, be for one department only, be pinned (an
+  announcement), and be emailed about when it comes out. Pages are plain
+  text with `#` headings, `-` and `1.` lists, `**bold**` and links. If its
+  department is deleted, only whoever writes sees the page until it's
+  given to someone.
+- **Who read it.** Opening a page reads it. A page can ask people to press
+  "I read it" instead, for a policy they have to know. Whoever writes sees
+  who read it, when, and who hasn't, and can email those. A change can ask
+  everyone to read it again.
+- **In the menu** there's a count of announcements not opened and pages not
+  confirmed.
+
 ## Requests
 
 People ask the company for things other than leave and money on the
@@ -1155,6 +1173,9 @@ Projects and tasks (all need a token and `X-Company`):
 | POST/DELETE           | `/api/v1/projects/{key}/archive`                                | Archive / restore                                                       |
 | PUT/DELETE            | `/api/v1/projects/{key}/members/{user}`                         | Add or change a member / remove one                                     |
 | GET                   | `/api/v1/performance`, `.../{user}`                             | Whose performance you see, and someone's (`by`, `at`)                   |
+| GET/POST/PUT/DELETE   | `/api/v1/handbook`, `.../{id}`                                  | Announcements and the handbook (`kind`, `q`); opening one reads it      |
+| POST                  | `/api/v1/handbook/{id}/confirm`, `.../remind`                   | Say you read it, or email those who haven't                             |
+| GET                   | `/api/v1/handbook/{id}/readers`                                 | Who read it (`handbook.manage`)                                         |
 | GET/POST/PUT/DELETE   | `/api/v1/request-types`, `.../{id}`                             | What people can ask for (changing needs `requests.manage`)              |
 | POST                  | `/api/v1/request-types/{id}/requests`                           | Ask for it (`answers`, `note`)                                          |
 | GET                   | `/api/v1/requests`, `.../{id}`                                  | Requests (`view`: mine, review, all; `status`), and one                 |

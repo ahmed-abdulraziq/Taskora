@@ -46,6 +46,8 @@ enum CompanyPermission: string
     case ManageHiring = 'hiring.manage';
     // What people can ask the company for, and deciding on all of it.
     case ManageRequests = 'requests.manage';
+    // Writing the handbook and announcements, and seeing who read them.
+    case ManageHandbook = 'handbook.manage';
     // The ERP section, when the company turned it on: the catalogue, rates
     // billed, quotes, statements of dues and payments.
     case ErpSales = 'erp.sales';

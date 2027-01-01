@@ -33,6 +33,7 @@ use App\Domain\Files\Models\AccessRequest;
 use App\Domain\Files\Models\File;
 use App\Domain\Files\Models\Folder;
 use App\Domain\Files\Models\StorageConnection;
+use App\Domain\Handbook\Models\CompanyPage;
 use App\Domain\Hiring\Models\JobOpening;
 use App\Domain\Intake\Models\RequestForm;
 use App\Domain\Meetings\Models\Meeting;
@@ -398,6 +399,16 @@ class Company extends Model
     public function staffRequests(): HasMany
     {
         return $this->hasMany(StaffRequest::class);
+    }
+
+    /**
+     * Named for the {companyPage} route parameter.
+     *
+     * @return HasMany<CompanyPage, $this>
+     */
+    public function companyPages(): HasMany
+    {
+        return $this->hasMany(CompanyPage::class);
     }
 
     /**

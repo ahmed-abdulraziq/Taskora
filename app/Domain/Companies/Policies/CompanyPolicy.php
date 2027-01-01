@@ -99,6 +99,14 @@ class CompanyPolicy
     }
 
     /**
+     * Writing the handbook and announcements, and seeing who read them.
+     */
+    public function manageHandbook(User $user, Company $company): bool
+    {
+        return $this->allows($user, $company, CompanyPermission::ManageHandbook);
+    }
+
+    /**
      * The ERP's catalogue, rates billed, quotes, statements and payments.
      */
     public function erpSales(User $user, Company $company): bool

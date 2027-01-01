@@ -28,6 +28,7 @@ declare module '@inertiajs/core' {
             timer: TimerState | null;
             approvals: ApprovalsBadge | null;
             requestsWaiting: number;
+            handbookUnread: number;
             chatUnread: number;
             notificationsUnread: number;
             notificationFeed?: NotificationItem[];
