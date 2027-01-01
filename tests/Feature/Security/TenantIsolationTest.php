@@ -41,6 +41,7 @@ use App\Domain\Files\Models\AccessRequest;
 use App\Domain\Files\Models\Folder;
 use App\Domain\Files\Models\StorageConnection;
 use App\Domain\GitHub\Models\ProjectRepository;
+use App\Domain\Intake\Models\RequestForm;
 use App\Domain\Meetings\Models\Meeting;
 use App\Domain\Meetings\Models\MeetingActionItem;
 use App\Domain\Projects\Models\Label;
@@ -220,6 +221,8 @@ function isolationFixture(Company $company, User $owner, string $key): array
         $payrollRate = PayrollRate::query()->create(['scheme' => 'sa_foreign', 'effective_from' => '2030-01-01', 'data' => ['employee' => '0', 'employer' => '2']]);
 
         ErpSettings::query()->where('company_id', $company->id)->update(['uses_stock' => true]);
+        $requestForm = RequestForm::query()->create(['name' => 'Form '.$key, 'token' => Str::random(20), 'target' => 'lead', 'asks' => ['email' => 'required', 'phone' => 'hidden', 'organization' => 'hidden'], 'questions' => []]);
+        $formEntry = $requestForm->entries()->create(['company_id' => $company->id, 'name' => 'Visitor', 'message' => 'Hello', 'answers' => []]);
         $supplier = Supplier::query()->create(['name' => 'Supplier '.$key]);
         $purchase = Purchase::query()->create(['supplier_id' => $supplier->id, 'status' => 'draft', 'currency' => 'SAR']);
 
@@ -289,6 +292,8 @@ function isolationFixture(Company $company, User $owner, string $key): array
             'settlement' => $settlement->id,
             'lead' => Lead::query()->create(['name' => 'Lead '.$key, 'stage' => 'new'])->id,
             'supplier' => $supplier->id,
+            'requestForm' => $requestForm->id,
+            'entry' => $formEntry->id,
             'storageConnection' => StorageConnection::query()->create(['provider' => 's3', 'credentials' => ['key' => 'k', 'secret' => 's']])->id,
             'purchase' => $purchase->id,
             'notification' => (string) $notification->getKey(),

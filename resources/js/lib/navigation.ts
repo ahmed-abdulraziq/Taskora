@@ -20,6 +20,7 @@ import {
     Handshake,
     HardDrive,
     IdCard,
+    Inbox,
     Landmark,
     LayoutGrid,
     ListChecks,
@@ -77,6 +78,7 @@ import { index as erpStatements } from '@/routes/erp/statements';
 import { index as erpStock } from '@/routes/erp/stock';
 import { index as erpSuppliers } from '@/routes/erp/suppliers';
 import { index as files } from '@/routes/files';
+import { index as forms } from '@/routes/forms';
 import { index as integrations } from '@/routes/integrations';
 import { index as meetings } from '@/routes/meetings';
 import { index as members } from '@/routes/members';
@@ -174,6 +176,12 @@ export function companyNavItems(company: CurrentCompany | null): NavItem[] {
             title: 'nav.clients',
             href: clients(),
             icon: Briefcase,
+            permission: 'clients.manage',
+        },
+        {
+            title: 'nav.forms',
+            href: forms(),
+            icon: Inbox,
             permission: 'clients.manage',
         },
         {

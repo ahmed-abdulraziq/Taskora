@@ -244,6 +244,24 @@ milestones and tasks with subtasks, none done, dates counted from the new
 project's start day (`ManageProjectTemplate`). People, comments and files
 aren't kept. Up to 50 templates of 300 tasks.
 
+## Public request forms
+
+`app/Domain/Intake`, at `/{company}/forms` for whoever manages clients.
+Anyone with a form's link (`/forms/{token}`) fills it in without an
+account, on its own page or inside the company's site with an `<iframe>`.
+
+- **What it asks.** The name and a message, the email, phone and company
+  name as required, optional or hidden, and up to 15 questions of its own.
+- **Where it goes.** Each answer becomes a possible client (with the ERP
+  on) or a task in a project, is kept as it was sent, and is emailed to
+  whoever looks after the form. The company's Owner takes over once they
+  leave.
+- **Spam.** `SpamGuard` drops what a robot sends: a hidden field and a form
+  sent within 3 seconds. The `public-forms` rate limit is per address and
+  per page, and Turnstile is asked when it's set up.
+- The public page (`components/public/public-page.tsx`), `SpamGuard` and
+  the rate limit are shared by every page for people outside a company.
+
 ## Time tracking and approvals
 
 Pages: `/acme/time-tracker` (the timer, your week and its entries;
@@ -1063,6 +1081,7 @@ Projects and tasks (all need a token and `X-Company`):
 | GET/PATCH/DELETE      | `/api/v1/projects/{key}`                        | One project                                   |
 | POST/DELETE           | `/api/v1/projects/{key}/archive`                | Archive / restore                             |
 | PUT/DELETE            | `/api/v1/projects/{key}/members/{user}`         | Add or change a member / remove one           |
+| GET/POST/PUT/DELETE   | `/api/v1/forms`, `.../{id}/entries`             | Public request forms and what came in         |
 | GET/PUT/DELETE        | `/api/v1/projects/{key}/budget`                 | Its budget (`kind`, `total`) and what's spent |
 | GET/POST/PATCH/DELETE | `/api/v1/projects/{key}/statuses`, `.../labels` | Statuses and labels                           |
 | GET/POST              | `/api/v1/projects/{key}/tasks`                  | Tasks (filters: status, assignee, label, q)   |

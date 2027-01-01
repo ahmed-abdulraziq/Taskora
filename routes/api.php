@@ -28,6 +28,7 @@ use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\ProjectController;
 use App\Http\Controllers\Api\V1\ProjectSetupController;
 use App\Http\Controllers\Api\V1\ProjectTemplateController;
+use App\Http\Controllers\Api\V1\RequestFormController;
 use App\Http\Controllers\Api\V1\SearchController;
 use App\Http\Controllers\Api\V1\TaskController;
 use App\Http\Controllers\Api\V1\TeamController;
@@ -104,6 +105,15 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
             Route::post('teams', [TeamController::class, 'store'])->name('teams.store');
             Route::patch('teams/{team}', [TeamController::class, 'update'])->name('teams.update');
             Route::delete('teams/{team}', [TeamController::class, 'destroy'])->name('teams.destroy');
+
+            // Public forms and what came in from them.
+            Route::get('forms', [RequestFormController::class, 'index'])->name('forms.index');
+            Route::post('forms', [RequestFormController::class, 'store'])->name('forms.store');
+            Route::get('forms/{requestForm}', [RequestFormController::class, 'show'])->whereNumber('requestForm')->name('forms.show');
+            Route::put('forms/{requestForm}', [RequestFormController::class, 'update'])->whereNumber('requestForm')->name('forms.update');
+            Route::delete('forms/{requestForm}', [RequestFormController::class, 'destroy'])->whereNumber('requestForm')->name('forms.destroy');
+            Route::get('forms/{requestForm}/entries', [RequestFormController::class, 'entries'])->whereNumber('requestForm')->name('forms.entries.index');
+            Route::delete('forms/{requestForm}/entries/{entry}', [RequestFormController::class, 'destroyEntry'])->scopeBindings()->whereNumber(['requestForm', 'entry'])->name('forms.entries.destroy');
 
             // Projects are addressed by key: /api/v1/projects/VTX.
             Route::get('projects', [ProjectController::class, 'index'])->name('projects.index');

@@ -35,7 +35,14 @@ class SecurityHeaders
 
         $headers->set('X-Content-Type-Options', 'nosniff');
         $headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
-        $headers->set('X-Frame-Options', 'SAMEORIGIN', false);
+
+        // A company puts its public form inside its own site.
+        $embeddable = $request->routeIs('public-forms.show');
+
+        if (! $embeddable) {
+            $headers->set('X-Frame-Options', 'SAMEORIGIN', false);
+        }
+
         $headers->set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(self), payment=(), usb=(), interest-cohort=()');
         $headers->set('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
 
@@ -44,13 +51,13 @@ class SecurityHeaders
         }
 
         if ($csp && ! $headers->has('Content-Security-Policy') && $this->isHtml($response)) {
-            $headers->set('Content-Security-Policy', $this->policy(Vite::cspNonce(), $request->is('docs/api')));
+            $headers->set('Content-Security-Policy', $this->policy(Vite::cspNonce(), $request->is('docs/api'), $embeddable));
         }
 
         return $response;
     }
 
-    private function policy(?string $nonce, bool $apiDocs = false): string
+    private function policy(?string $nonce, bool $apiDocs = false, bool $embeddable = false): string
     {
         $turnstile = 'https://challenges.cloudflare.com';
         $viewer = $apiDocs ? ' '.self::API_DOCS_VIEWER : '';
@@ -63,7 +70,7 @@ class SecurityHeaders
             "font-src 'self' data:",
             trim("connect-src 'self' ".$this->socket()),
             "frame-src 'self' {$turnstile}",
-            "frame-ancestors 'self'",
+            'frame-ancestors '.($embeddable ? '*' : "'self'"),
             "object-src 'none'",
             "base-uri 'self'",
             "form-action 'self'",

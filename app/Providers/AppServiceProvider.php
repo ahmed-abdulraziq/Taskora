@@ -231,6 +231,14 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('shared-links', fn (Request $request) => Limit::perMinute(60)->by('shared:'.$request->ip()));
 
+        // What people outside a company send from its public pages: per
+        // address, and for each page, so none floods a company.
+        RateLimiter::for('public-forms', fn (Request $request) => [
+            Limit::perMinute(5)->by('public-form:'.$request->ip()),
+            Limit::perHour(30)->by('public-form-hour:'.$request->ip()),
+            Limit::perHour(200)->by('public-form-page:'.$request->path()),
+        ]);
+
         // Mobile sign-in: per email and address, so one address can't try
         // many accounts quickly and one account can't be tried from many.
         RateLimiter::for('api-token', fn (Request $request) => [

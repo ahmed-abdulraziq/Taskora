@@ -97,7 +97,8 @@
   "erpPurchases": "Purchases",
   "erpSuppliers": "Suppliers",
   "erpJournal": "Journal",
-  "storage": "File storage"
+  "storage": "File storage",
+  "forms": "Request forms"
  },
  "auth": {
   "login": {
