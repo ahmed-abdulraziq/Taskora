@@ -27,6 +27,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int|null $project_id
  * @property int|null $source_id
  * @property int|null $lead_id the possible client a quote is for
+ * @property int|null $repeat_id the repeating statement it belongs to
  * @property string|null $title
  * @property string $language
  * @property string $currency
@@ -66,6 +67,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property-read Project|null $project
  * @property-read ErpDocument|null $source
  * @property-read User|null $creator
+ * @property-read StatementRepeat|null $repeat
  */
 class ErpDocument extends Model
 {
@@ -92,6 +94,7 @@ class ErpDocument extends Model
             'client_id' => 'integer',
             'project_id' => 'integer',
             'source_id' => 'integer',
+            'repeat_id' => 'integer',
             'issued_on' => 'immutable_date:Y-m-d',
             'due_on' => 'immutable_date:Y-m-d',
             'period_from' => 'immutable_date:Y-m-d',
@@ -158,6 +161,14 @@ class ErpDocument extends Model
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    /**
+     * @return BelongsTo<StatementRepeat, $this>
+     */
+    public function repeat(): BelongsTo
+    {
+        return $this->belongsTo(StatementRepeat::class, 'repeat_id');
     }
 
     /**

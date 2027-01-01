@@ -2,16 +2,20 @@
 
 namespace App\Http\Requests\Erp;
 
+use App\Domain\Erp\Actions\RepeatStatement;
 use App\Domain\Erp\Actions\SaveDocument;
 use App\Domain\Erp\Enums\DocumentStatus;
 use App\Domain\Erp\Enums\ExpenseCategory;
 use App\Domain\Erp\Enums\ExpenseStatus;
 use App\Domain\Erp\Enums\ItemKind;
 use App\Domain\Erp\Enums\PaymentMethod;
+use App\Domain\Erp\Enums\StatementCovers;
 use App\Domain\Erp\Queries\UnbilledWork;
 use App\Domain\Erp\Support\Accounts;
 use App\Domain\Erp\Support\Erp;
 use App\Domain\Erp\Support\ExpenseReceipts;
+use App\Domain\Tasks\Enums\RepeatFrequency;
+use App\Domain\TimeTracking\Support\CompanyCalendar;
 use Illuminate\Validation\Rule;
 
 /**
@@ -144,6 +148,22 @@ class ErpRules
             'lines.*.quantity' => ['required', 'numeric', 'decimal:0,4', 'min:0', 'max:9999999'],
             'lines.*.unit_price' => ['required', ...self::MONEY],
             'lines.*.tax_rate' => ['nullable', ...self::PERCENT],
+        ];
+    }
+
+    /**
+     * A statement that comes back: the next one's day, how often, and
+     * which months each says it covers.
+     *
+     * @return array<string, mixed>
+     */
+    public static function repeat(): array
+    {
+        return [
+            'frequency' => ['required', Rule::enum(RepeatFrequency::class)->only(RepeatStatement::FREQUENCIES)],
+            'starts_on' => ['required', ...self::DAY, 'after:'.app(CompanyCalendar::class)->today()->toDateString()],
+            'ends_on' => ['nullable', ...self::DAY, 'after_or_equal:starts_on'],
+            'covers' => ['nullable', Rule::enum(StatementCovers::class)],
         ];
     }
 

@@ -372,6 +372,8 @@ Route::prefix('{company}')
             Route::post('documents/{document}/send', [DocumentController::class, 'send'])->middleware('throttle:60,60')->name('documents.send');
             Route::post('documents/{document}/void', [DocumentController::class, 'void'])->name('documents.void');
             Route::post('documents/{document}/copy', [DocumentController::class, 'copy'])->name('documents.copy');
+            Route::put('documents/{document}/repeat', [DocumentController::class, 'repeat'])->name('documents.repeat.update');
+            Route::delete('documents/{document}/repeat', [DocumentController::class, 'stopRepeating'])->name('documents.repeat.destroy');
             Route::post('documents/{document}/payments', [DocumentController::class, 'storePayment'])->name('documents.payments.store');
             Route::delete('documents/{document}/payments/{payment}', [DocumentController::class, 'destroyPayment'])->name('documents.payments.destroy');
 

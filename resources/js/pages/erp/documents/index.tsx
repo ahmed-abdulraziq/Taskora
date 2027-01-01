@@ -14,13 +14,19 @@ import {
     useErpFormat,
 } from '@/components/erp/bits';
 import { documentCrumbs } from '@/components/erp/crumbs';
+import { StatementRepeats } from '@/components/erp/statement-repeat';
 import { NativeSelect } from '@/components/native-select';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { create, show } from '@/routes/erp/documents';
 import { index as quotes } from '@/routes/erp/quotes';
 import { builder, index as statements } from '@/routes/erp/statements';
-import type { ErpDocumentRow, ErpDocumentType, Paginated } from '@/types';
+import type {
+    ErpDocumentRow,
+    ErpDocumentType,
+    Paginated,
+    StatementRepeatRow,
+} from '@/types';
 
 type Filters = {
     status?: string | null;
@@ -32,6 +38,7 @@ type Props = {
     documents: Paginated<ErpDocumentRow>;
     filters: Filters;
     clients: { id: number; name: string }[];
+    repeats: StatementRepeatRow[];
 };
 
 const STATUSES = {
@@ -45,6 +52,7 @@ export default function Documents({
     documents,
     filters,
     clients,
+    repeats,
 }: Props) {
     const { t } = useTranslation();
     const { date } = useErpFormat();
@@ -234,6 +242,7 @@ export default function Documents({
                     </DataTable>
                 )}
                 <Pager page={documents} />
+                {repeats.length > 0 && <StatementRepeats rows={repeats} />}
             </ErpPage>
         </>
     );

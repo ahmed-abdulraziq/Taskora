@@ -60,12 +60,13 @@ class ErpPresenter
      */
     public function documentDetails(ErpDocument $document): array
     {
-        $document->load(['client', 'project:id,company_id,key,name', 'lines', 'payments', 'source:id,company_id,type,number', 'creator:id,name']);
+        $document->load(['client', 'project:id,company_id,key,name', 'lines', 'payments', 'source:id,company_id,type,number', 'creator:id,name', 'repeat']);
 
         return [
             ...$this->document($document),
             ...$this->documentBody($document),
             'source' => $document->source ? ['id' => $document->source->id, 'type' => $document->source->type->value, 'number' => $document->source->number] : null,
+            'repeat' => $document->repeat?->present(),
             'created_by' => $document->creator?->only(['id', 'name']),
             'issued_at' => $document->issued_at?->toIso8601String(),
             'viewed_at' => $document->viewed_at?->toIso8601String(),

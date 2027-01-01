@@ -39,6 +39,7 @@ import {
 } from '@/components/erp/dialogs';
 import { Paper } from '@/components/erp/paper';
 import { PaymentDialog } from '@/components/erp/payment-dialog';
+import { StatementRepeatPanel } from '@/components/erp/statement-repeat';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -295,6 +296,9 @@ export default function ShowDocument({ document }: { document: ErpDocument }) {
                                 )}
                                 <InputError message={errors.paid_on} />
                             </Panel>
+                        )}
+                        {statement && status !== 'void' && (
+                            <StatementRepeatPanel document={document} />
                         )}
                         <Panel title={t('erp.history.title')}>
                             <ol className="grid gap-3 text-sm">

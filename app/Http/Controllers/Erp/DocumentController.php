@@ -8,6 +8,7 @@ use App\Domain\Erp\Actions\BuildStatement;
 use App\Domain\Erp\Actions\CopyDocument;
 use App\Domain\Erp\Actions\IssueDocument;
 use App\Domain\Erp\Actions\RecordPayment;
+use App\Domain\Erp\Actions\RepeatStatement;
 use App\Domain\Erp\Actions\SaveDocument;
 use App\Domain\Erp\Actions\VoidDocument;
 use App\Domain\Erp\Enums\DocumentType;
@@ -198,6 +199,26 @@ class DocumentController extends Controller
         return to_route('erp.documents.edit', [$company, $draft]);
     }
 
+    public function repeat(Request $request, Company $company, ErpDocument $document, RepeatStatement $repeat): RedirectResponse
+    {
+        Gate::authorize('erpSales', $company);
+        /** @var array{frequency: string, starts_on: string, ends_on?: string|null, covers?: string|null} $data */
+        $data = $request->validate(ErpRules::repeat());
+
+        $repeat->set($document, $request->user(), $data);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('erp.repeat_saved')]);
+
+        return back();
+    }
+
+    public function stopRepeating(Company $company, ErpDocument $document, RepeatStatement $repeat): RedirectResponse
+    {
+        Gate::authorize('erpSales', $company);
+        $repeat->stop($document);
+
+        return back();
+    }
+
     public function pdf(Company $company, ErpDocument $document, DocumentPdf $pdf): HttpResponse
     {
         Gate::authorize('erpSales', $company);
@@ -245,6 +266,7 @@ class DocumentController extends Controller
             'documents' => $documents->page($type, $filters),
             'filters' => (object) $filters,
             'clients' => $this->clients(),
+            'repeats' => $type === DocumentType::Statement ? app(RepeatStatement::class)->list() : [],
         ]);
     }
 

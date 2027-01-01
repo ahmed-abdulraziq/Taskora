@@ -8,6 +8,7 @@ use App\Domain\Erp\Actions\BuildStatement;
 use App\Domain\Erp\Actions\CopyDocument;
 use App\Domain\Erp\Actions\IssueDocument;
 use App\Domain\Erp\Actions\RecordPayment;
+use App\Domain\Erp\Actions\RepeatStatement;
 use App\Domain\Erp\Actions\SaveDocument;
 use App\Domain\Erp\Actions\VoidDocument;
 use App\Domain\Erp\Enums\DocumentType;
@@ -118,6 +119,38 @@ class ErpDocumentController extends Controller
         $data = $request->validate(['reason' => ['required', 'string', 'max:500']]);
 
         return $this->answer($void->handle($document, $request->user(), $data['reason']));
+    }
+
+    /**
+     * Statements that repeat, the next one first.
+     */
+    public function repeats(RepeatStatement $repeat): JsonResponse
+    {
+        $this->company();
+
+        return response()->json(['data' => $repeat->list()]);
+    }
+
+    /**
+     * Makes a statement come back: a draft is written on each day, to be
+     * looked at and issued.
+     */
+    public function repeat(Request $request, ErpDocument $document, RepeatStatement $repeat): JsonResponse
+    {
+        $this->company();
+        /** @var array{frequency: string, starts_on: string, ends_on?: string|null, covers?: string|null} $data */
+        $data = $request->validate(ErpRules::repeat());
+        $repeat->set($document, $request->user(), $data);
+
+        return $this->answer($document->refresh());
+    }
+
+    public function stopRepeating(ErpDocument $document, RepeatStatement $repeat): Response
+    {
+        $this->company();
+        $repeat->stop($document);
+
+        return response()->noContent();
     }
 
     public function copy(Request $request, ErpDocument $document, CopyDocument $copy): JsonResponse
