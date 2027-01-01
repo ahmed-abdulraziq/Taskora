@@ -2518,6 +2518,26 @@
    "latest": "Latest {{n}} of {{of}} entries. The file has them all.",
    "day": "Date",
    "entry": "Entry"
+  },
+  "repeat": {
+   "title": "Repeats",
+   "listTitle": "Statements that repeat",
+   "none": "Doesn’t repeat. If this client pays the same every month, have the statement prepared for you.",
+   "set": "Repeat this statement",
+   "change": "Change",
+   "stop": "Stop repeating",
+   "next": "Next draft on {{date}}",
+   "until": "Ends on {{date}}",
+   "help": "On each day a draft is written with the lines of the latest statement issued, and you get an email to check it and send it. Nothing goes to the client on its own.",
+   "frequency": "How often",
+   "startsOn": "Next draft",
+   "endsOn": "Ends on (optional)",
+   "covers": "Period written on it",
+   "coversKinds": {
+    "current": "The current one (paid ahead)",
+    "previous": "The one before (paid after)",
+    "none": "No period"
+   }
   }
  },
  "mobile": {

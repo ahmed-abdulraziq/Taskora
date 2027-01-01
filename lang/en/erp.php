@@ -3,6 +3,7 @@
 return [
     'enabled' => 'The ERP section is on.',
     'disabled' => 'The ERP section is off. Everything in it is kept.',
+    'repeat_saved' => 'Saved. You’ll get an email when the next draft is ready.',
     'settings_saved' => 'Saved.',
     'item_saved' => 'Saved in the catalogue.',
     'item_deleted' => 'Removed from the catalogue. Documents that used it stay as they are.',
@@ -375,6 +376,11 @@ return [
     ],
 
     'mail' => [
+        'repeats' => [
+            'subject' => 'Statements ready to check at :company',
+            'body' => 'These repeating statements were written as drafts. Check each one, then issue it and send it:',
+            'open' => 'Open',
+        ],
         'leads' => [
             'subject' => 'Clients to follow up today at :company',
             'body' => 'You set today, or a day that has passed, to get back to:',
@@ -497,6 +503,8 @@ return [
         'cancelled_mark' => 'Cancelled',
     ],
     'errors' => [
+        'repeat_statement' => 'Only a statement of dues that isn’t cancelled can repeat.',
+        'repeat_hours' => 'This statement bills approved hours or expenses, which are billed once. Write one with a fixed amount to repeat it.',
         'nothing_late' => 'This client isn’t late on anything.',
         'client_no_email' => 'Add the client’s contact email first, from the clients page.',
         'reminded_today' => 'This client was reminded in the last 24 hours.',

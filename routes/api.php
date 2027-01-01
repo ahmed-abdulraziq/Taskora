@@ -320,6 +320,9 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
                 Route::post('documents/{document}/send', [ErpDocumentController::class, 'send'])->middleware('throttle:60,60')->name('documents.send');
                 Route::post('documents/{document}/void', [ErpDocumentController::class, 'void'])->name('documents.void');
                 Route::post('documents/{document}/copy', [ErpDocumentController::class, 'copy'])->name('documents.copy');
+                Route::get('statement-repeats', [ErpDocumentController::class, 'repeats'])->name('statement-repeats.index');
+                Route::put('documents/{document}/repeat', [ErpDocumentController::class, 'repeat'])->name('documents.repeat.update');
+                Route::delete('documents/{document}/repeat', [ErpDocumentController::class, 'stopRepeating'])->name('documents.repeat.destroy');
                 Route::post('documents/{document}/payments', [ErpDocumentController::class, 'storePayment'])->name('documents.payments.store');
                 Route::delete('documents/{document}/payments/{payment}', [ErpDocumentController::class, 'destroyPayment'])->name('documents.payments.destroy');
 

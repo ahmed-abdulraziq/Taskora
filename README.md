@@ -565,6 +565,13 @@ it and keeps its data. The code is in `app/Domain/Erp`.
 - **Quotes** are written in Arabic or English, issued, and sent as a link
   the client opens without an account to read, download, accept or
   decline. An accepted one becomes a statement in one click.
+- **A statement can repeat** every month, quarter or year, for a client on
+  a fixed amount. On its day `erp:repeat-statements` (hourly) writes a
+  **draft** copied from the latest one issued, so a new price carries on,
+  with the period it covers, and emails whoever set it up to check it.
+  Nothing is issued or sent on its own. An archived client gets none, and a
+  statement with hours or expenses can't repeat, because those are billed
+  once.
 - **Statements** come from billable hours in **approved** weeks and
   approved expenses, or are written by hand from the catalogue. An hour
   is never on two statements. The rate is the project's, else the

@@ -121,6 +121,7 @@ export type ErpDocument = ErpDocumentRow &
             type: ErpDocumentType;
             number: string | null;
         } | null;
+        repeat: StatementRepeat | null;
         created_by: { id: number; name: string } | null;
         issued_at: string | null;
         viewed_at: string | null;
@@ -135,6 +136,23 @@ export type ErpDocument = ErpDocumentRow &
             reference: string | null;
         }[];
     };
+
+/** A statement that comes back: a draft is made on its next day. */
+export type StatementRepeat = {
+    frequency: 'monthly' | 'quarterly' | 'yearly';
+    covers: 'current' | 'previous' | null;
+    next_on: string;
+    ends_on: string | null;
+};
+
+export type StatementRepeatRow = StatementRepeat & {
+    id: number;
+    document_id: number;
+    client: string | null;
+    title: string | null;
+    total: Amount;
+    currency: string;
+};
 
 export type PaymentMethod = 'transfer' | 'cash' | 'card' | 'cheque' | 'other';
 
