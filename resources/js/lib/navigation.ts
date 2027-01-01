@@ -11,6 +11,7 @@ import {
     ClipboardCheck,
     Clock,
     FileCheck,
+    FileQuestion,
     FileSignature,
     FileText,
     Fingerprint,
@@ -89,6 +90,7 @@ import { index as myTasks } from '@/routes/my-tasks';
 import { show as performance } from '@/routes/performance';
 import { edit as settings } from '@/routes/profile';
 import { index as reports } from '@/routes/reports';
+import { index as requests } from '@/routes/requests';
 import { index as teams } from '@/routes/teams';
 import { index as time } from '@/routes/time';
 import type {
@@ -110,6 +112,7 @@ export function mainNavItems(
     company: CurrentCompany | null,
     approvalsBadge: ApprovalsBadge | null = null,
     chatUnread = 0,
+    requestsWaiting = 0,
 ): NavItem[] {
     if (!company) {
         return [
@@ -148,6 +151,12 @@ export function mainNavItems(
         ...(company.role === 'guest'
             ? []
             : [
+                  {
+                      title: 'nav.requests',
+                      href: requests(),
+                      icon: FileQuestion,
+                      badge: requestsWaiting > 0 ? requestsWaiting : undefined,
+                  },
                   {
                       title: 'nav.performance',
                       href: performance(),

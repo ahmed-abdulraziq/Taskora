@@ -91,6 +91,14 @@ class CompanyPolicy
     }
 
     /**
+     * What people can ask the company for, and deciding on all of it.
+     */
+    public function manageRequests(User $user, Company $company): bool
+    {
+        return $this->allows($user, $company, CompanyPermission::ManageRequests);
+    }
+
+    /**
      * The ERP's catalogue, rates billed, quotes, statements and payments.
      */
     public function erpSales(User $user, Company $company): bool

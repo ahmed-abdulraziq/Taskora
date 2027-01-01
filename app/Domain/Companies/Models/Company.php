@@ -38,6 +38,8 @@ use App\Domain\Intake\Models\RequestForm;
 use App\Domain\Meetings\Models\Meeting;
 use App\Domain\Projects\Models\Project;
 use App\Domain\Projects\Models\ProjectTemplate;
+use App\Domain\Requests\Models\RequestType;
+use App\Domain\Requests\Models\StaffRequest;
 use App\Domain\Tasks\Models\Task;
 use App\Domain\TimeTracking\Models\TimeEntry;
 use App\Domain\TimeTracking\Models\Timesheet;
@@ -376,6 +378,26 @@ class Company extends Model
     public function settlements(): HasMany
     {
         return $this->hasMany(Settlement::class);
+    }
+
+    /**
+     * Named for the {requestType} route parameter.
+     *
+     * @return HasMany<RequestType, $this>
+     */
+    public function requestTypes(): HasMany
+    {
+        return $this->hasMany(RequestType::class);
+    }
+
+    /**
+     * Named for the {staffRequest} route parameter.
+     *
+     * @return HasMany<StaffRequest, $this>
+     */
+    public function staffRequests(): HasMany
+    {
+        return $this->hasMany(StaffRequest::class);
     }
 
     /**

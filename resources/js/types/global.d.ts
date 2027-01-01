@@ -27,6 +27,7 @@ declare module '@inertiajs/core' {
             turnstileSiteKey: string | null;
             timer: TimerState | null;
             approvals: ApprovalsBadge | null;
+            requestsWaiting: number;
             chatUnread: number;
             notificationsUnread: number;
             notificationFeed?: NotificationItem[];

@@ -290,6 +290,24 @@ for an answer, and their quotes and statements with what they owe.
 - The client never sees people's names, task titles or hours. Documents
   open on their own links, as before. An archived client's page is closed.
 
+## Requests
+
+People ask the company for things other than leave and money on the
+Requests page: a device, a letter, a course. The company sets the kinds,
+each with its questions and who approves it.
+
+- **Who approves.** The person's manager (or the head of their
+  department), one named person, or the manager and then that person. With
+  nobody to decide it, because there's no manager or the named person left
+  or is the one asking, it waits for whoever has `requests.manage`: Owners
+  and Admins, or a custom role. They also see every request and can decide
+  any but their own; an Owner can decide their own.
+- **What's kept.** Each request keeps the kind's name, its answers, its
+  approvers and who decided what, whatever happens to the kind later. A
+  rejection says why.
+- **Email.** Whoever it waits for hears about it, and the person hears the
+  decision. What they wrote stays in the app.
+
 ## Custom task fields
 
 A project can add up to 20 fields of its own to its tasks, from its
@@ -1137,6 +1155,10 @@ Projects and tasks (all need a token and `X-Company`):
 | POST/DELETE           | `/api/v1/projects/{key}/archive`                                | Archive / restore                                                       |
 | PUT/DELETE            | `/api/v1/projects/{key}/members/{user}`                         | Add or change a member / remove one                                     |
 | GET                   | `/api/v1/performance`, `.../{user}`                             | Whose performance you see, and someone's (`by`, `at`)                   |
+| GET/POST/PUT/DELETE   | `/api/v1/request-types`, `.../{id}`                             | What people can ask for (changing needs `requests.manage`)              |
+| POST                  | `/api/v1/request-types/{id}/requests`                           | Ask for it (`answers`, `note`)                                          |
+| GET                   | `/api/v1/requests`, `.../{id}`                                  | Requests (`view`: mine, review, all; `status`), and one                 |
+| POST                  | `/api/v1/requests/{id}/approve`, `.../reject`, `.../cancel`     | Decide, with a `note`, or cancel yours                                  |
 | GET/POST/PUT/DELETE   | `/api/v1/jobs`, `.../{job}`                                     | Jobs the company is hiring for (`hiring.manage`)                        |
 | GET                   | `/api/v1/jobs/{job}/applications`                               | Who applied (`stage`)                                                   |
 | GET/DELETE            | `/api/v1/jobs/{job}/applications/{id}`, `.../cv`                | One application, and its CV                                             |

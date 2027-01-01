@@ -16,4 +16,5 @@ export type * from './sprints';
 export type * from './reports';
 export * from './forms';
 export * from './hiring';
+export * from './requests';
 export * from './performance';

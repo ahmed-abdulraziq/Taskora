@@ -100,7 +100,8 @@
   "storage": "File storage",
   "forms": "Request forms",
   "performance": "Performance",
-  "hiring": "Jobs"
+  "hiring": "Jobs",
+  "requests": "Requests"
  },
  "auth": {
   "login": {
