@@ -55,7 +55,7 @@ class Hiring
 
     public function takesApplications(JobOpening $job): bool
     {
-        return $job->open && ($job->closes_on === null || $job->closes_on->toDateString() >= $this->calendar->today());
+        return $job->open && ($job->closes_on === null || $job->closes_on->toDateString() >= $this->calendar->today()->toDateString());
     }
 
     /**

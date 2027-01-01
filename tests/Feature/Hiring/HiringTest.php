@@ -61,6 +61,11 @@ it('shows the open jobs of a company to anyone', function () {
 
     applyTo($this->company, $late)->assertStatus(410);
 
+    // Through the whole of its last day.
+    $today = now()->setTimezone($this->company->timezone ?? 'UTC')->toDateString();
+    $last = openJob($this->company, $this->owner, ['closes_on' => $today]);
+    applyTo($this->company, $last)->assertCreated();
+
     [, $other] = memberOf();
     inCompany($other, fn () => JobOpening::query()->create([...jobData($this->owner), 'company_id' => $other->id]));
     $this->get(route('public-jobs.show', ['slug' => $other->slug, 'job' => $open->id]))->assertNotFound();
