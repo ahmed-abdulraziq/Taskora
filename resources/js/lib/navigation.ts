@@ -23,6 +23,7 @@ import {
     IdCard,
     Inbox,
     Landmark,
+    Laptop,
     LayoutGrid,
     ListChecks,
     Megaphone,
@@ -46,6 +47,7 @@ import {
 } from 'lucide-react';
 import { dashboard } from '@/routes';
 import { index as approvals } from '@/routes/approvals';
+import { index as assets } from '@/routes/assets';
 import { index as audit } from '@/routes/audit';
 import { index as calendar } from '@/routes/calendar';
 import { index as chat } from '@/routes/chat';
@@ -165,6 +167,11 @@ export function mainNavItems(
                       href: requests(),
                       icon: FileQuestion,
                       badge: requestsWaiting > 0 ? requestsWaiting : undefined,
+                  },
+                  {
+                      title: 'nav.assets',
+                      href: assets(),
+                      icon: Laptop,
                   },
                   {
                       title: 'nav.performance',

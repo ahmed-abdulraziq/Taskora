@@ -3,6 +3,7 @@
 use App\Domain\Companies\Support\CompanySlug;
 use App\Domain\Files\Enums\StorageProvider;
 use App\Domain\Meetings\Enums\MeetingProvider;
+use App\Http\Controllers\Assets\AssetController;
 use App\Http\Controllers\Auth\AppSignInController;
 use App\Http\Controllers\Auth\SocialAuthController;
 use App\Http\Controllers\Calendar\CalendarController;
@@ -331,6 +332,18 @@ Route::prefix('{company}')
         Route::delete('teams/{team}', [TeamController::class, 'destroy'])->name('teams.destroy');
 
         // Clients (T-508).
+        // What the company lends its people.
+        Route::get('assets', [AssetController::class, 'index'])->name('assets.index');
+        Route::post('assets', [AssetController::class, 'store'])->name('assets.store');
+        Route::get('assets/{companyAsset}', [AssetController::class, 'show'])->whereNumber('companyAsset')->name('assets.show');
+        Route::put('assets/{companyAsset}', [AssetController::class, 'update'])->whereNumber('companyAsset')->name('assets.update');
+        Route::delete('assets/{companyAsset}', [AssetController::class, 'destroy'])->whereNumber('companyAsset')->name('assets.destroy');
+        Route::put('assets/{companyAsset}/retired', [AssetController::class, 'retire'])->whereNumber('companyAsset')->name('assets.retire');
+        Route::post('assets/{companyAsset}/give', [AssetController::class, 'give'])->whereNumber('companyAsset')->name('assets.give');
+        Route::put('assets/{companyAsset}/due', [AssetController::class, 'due'])->whereNumber('companyAsset')->name('assets.due');
+        Route::post('assets/{companyAsset}/take-back', [AssetController::class, 'takeBack'])->whereNumber('companyAsset')->name('assets.take-back');
+        Route::post('assets/{companyAsset}/confirm', [AssetController::class, 'confirm'])->whereNumber('companyAsset')->name('assets.confirm');
+
         // The handbook and announcements, and who read them.
         Route::get('handbook', [HandbookController::class, 'index'])->name('handbook.index');
         Route::post('handbook', [HandbookController::class, 'store'])->name('handbook.store');

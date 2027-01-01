@@ -107,6 +107,14 @@ class CompanyPolicy
     }
 
     /**
+     * What the company lends its people, and who has each.
+     */
+    public function manageAssets(User $user, Company $company): bool
+    {
+        return $this->allows($user, $company, CompanyPermission::ManageAssets);
+    }
+
+    /**
      * The ERP's catalogue, rates billed, quotes, statements and payments.
      */
     public function erpSales(User $user, Company $company): bool

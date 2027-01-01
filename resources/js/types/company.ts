@@ -25,6 +25,7 @@ export type CompanyPermission =
     | 'hiring.manage'
     | 'requests.manage'
     | 'handbook.manage'
+    | 'assets.manage'
     | 'erp.sales'
     | 'erp.expenses'
     | 'erp.finance'

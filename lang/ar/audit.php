@@ -2,6 +2,10 @@
 
 return [
     'actions' => [
+        'asset' => [
+            'given' => 'تسليم عهدة لموظف',
+            'returned' => 'استلام عهدة من موظف',
+        ],
         'import' => [
             'clients' => 'استيراد عملاء',
             'items' => 'استيراد أصناف',
@@ -140,6 +144,10 @@ return [
     ],
 
     'details' => [
+        'asset' => [
+            'given' => ':asset: :member',
+            'returned' => ':asset: :member',
+        ],
         'import' => [
             'clients' => 'العدد: :count',
             'items' => 'العدد: :count',

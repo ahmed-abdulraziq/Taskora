@@ -2,6 +2,10 @@
 
 return [
     'actions' => [
+        'asset' => [
+            'given' => 'Gave someone equipment',
+            'returned' => 'Took equipment back',
+        ],
         'import' => [
             'clients' => 'Imported clients',
             'items' => 'Imported catalogue items',
@@ -140,6 +144,10 @@ return [
     ],
 
     'details' => [
+        'asset' => [
+            'given' => ':asset: :member',
+            'returned' => ':asset: :member',
+        ],
         'import' => [
             'clients' => 'Added: :count',
             'items' => 'Added: :count',

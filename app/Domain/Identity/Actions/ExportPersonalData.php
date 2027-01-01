@@ -146,6 +146,13 @@ class ExportPersonalData
                     'x.reason', 'x.status', 'x.reviewed_at', 'x.review_note', 'x.created_at',
                 ]),
 
+            'assets' => DB::table('asset_custodies as x')
+                ->join('companies', 'companies.id', '=', 'x.company_id')
+                ->join('company_assets', 'company_assets.id', '=', 'x.company_asset_id')
+                ->where('x.user_id', $user->id)
+                ->orderBy('x.id')
+                ->select(['companies.name as company', 'company_assets.name', 'company_assets.serial', 'x.given_on', 'x.due_on', 'x.given_note', 'x.confirmed_at', 'x.returned_on', 'x.returned_note']),
+
             'requests' => DB::table('staff_requests as x')
                 ->join('companies', 'companies.id', '=', 'x.company_id')
                 ->where('x.user_id', $user->id)
