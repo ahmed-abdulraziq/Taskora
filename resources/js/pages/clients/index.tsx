@@ -5,6 +5,7 @@ import {
     Briefcase,
     ChartColumn,
     Mail,
+    PanelTop,
     Pencil,
     Plus,
     Trash2,
@@ -12,6 +13,8 @@ import {
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ClientPageDialog } from '@/components/clients/page-dialog';
+import type { ClientPageSettings } from '@/components/clients/page-dialog';
 import Heading from '@/components/heading';
 import { SheetImportButton } from '@/components/imports/sheet-import';
 import InputError from '@/components/input-error';
@@ -49,6 +52,7 @@ type Client = {
     contact_email: string | null;
     notes: string | null;
     archived: boolean;
+    page: ClientPageSettings | null;
     projects: {
         id: number;
         key: string;
@@ -61,6 +65,7 @@ type Client = {
 type Props = {
     clients: Client[];
     canViewReports: boolean;
+    canShowDocuments: boolean;
 };
 
 const KEEP = { preserveScroll: true } as const;
@@ -69,9 +74,15 @@ const KEEP = { preserveScroll: true } as const;
  * The company's clients (T-508): who the company works for and which
  * projects are theirs. Their hours are on the Reports page.
  */
-export default function Clients({ clients, canViewReports }: Props) {
+export default function Clients({
+    clients,
+    canViewReports,
+    canShowDocuments,
+}: Props) {
     const { t } = useTranslation();
     const [editing, setEditing] = useState<Client | 'new' | null>(null);
+    const [pageOf, setPageOf] = useState<number | null>(null);
+    const paged = clients.find((client) => client.id === pageOf);
     const current = clients.filter((client) => !client.archived);
     const archived = clients.filter((client) => client.archived);
 
@@ -121,6 +132,7 @@ export default function Clients({ clients, canViewReports }: Props) {
                                 key={client.id}
                                 client={client}
                                 onEdit={() => setEditing(client)}
+                                onPage={() => setPageOf(client.id)}
                             />
                         ))}
                     </div>
@@ -146,6 +158,15 @@ export default function Clients({ clients, canViewReports }: Props) {
                 )}
             </div>
 
+            {paged && (
+                <ClientPageDialog
+                    // Starts over when it's turned on or off.
+                    key={paged.page ? 'on' : 'off'}
+                    client={paged}
+                    canShowDocuments={canShowDocuments}
+                    onClose={() => setPageOf(null)}
+                />
+            )}
             <ClientDialog
                 client={editing === 'new' ? null : editing}
                 open={editing !== null}
@@ -158,9 +179,12 @@ export default function Clients({ clients, canViewReports }: Props) {
 function ClientCard({
     client,
     onEdit,
+    onPage,
 }: {
     client: Client;
     onEdit: () => void;
+    /** Opens its page's settings; an archived client has none. */
+    onPage?: () => void;
 }) {
     const { t } = useTranslation();
 
@@ -279,6 +303,21 @@ function ClientCard({
                 <p className="text-xs text-muted-foreground">
                     {t('clients.noProjects')}
                 </p>
+            )}
+            {onPage && (
+                <Button
+                    size="sm"
+                    variant="outline"
+                    className="mt-auto w-fit"
+                    onClick={onPage}
+                >
+                    <PanelTop />
+                    {t(
+                        client.page
+                            ? 'clients.page.button'
+                            : 'clients.page.make',
+                    )}
+                </Button>
             )}
         </article>
     );

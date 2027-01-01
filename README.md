@@ -278,6 +278,18 @@ at `/jobs/{company}`, where anyone applies with a CV and no account.
   email that it arrived.
 - Deleting a job or an application deletes its CVs too.
 
+## Client pages
+
+One link for each client, without an account, from the Clients page:
+how their projects are going (progress and milestones), quotes waiting
+for an answer, and their quotes and statements with what they owe.
+
+- `clients.manage` turns a page on, chooses the projects on it, renews its
+  link or turns it off. Showing documents and amounts also needs
+  `erp.sales`.
+- The client never sees people's names, task titles or hours. Documents
+  open on their own links, as before. An archived client's page is closed.
+
 ## Public request forms
 
 `app/Domain/Intake`, at `/{company}/forms` for whoever manages clients.
@@ -1109,26 +1121,27 @@ test fails if an endpoint is missing from it. It is open to everyone;
 
 Projects and tasks (all need a token and `X-Company`):
 
-| Method                | Path                                                            | What it does                                          |
-| --------------------- | --------------------------------------------------------------- | ----------------------------------------------------- |
-| GET/POST              | `/api/v1/projects`                                              | Projects you can see / create one                     |
-| GET/PATCH/DELETE      | `/api/v1/projects/{key}`                                        | One project                                           |
-| POST/DELETE           | `/api/v1/projects/{key}/archive`                                | Archive / restore                                     |
-| PUT/DELETE            | `/api/v1/projects/{key}/members/{user}`                         | Add or change a member / remove one                   |
-| GET                   | `/api/v1/performance`, `.../{user}`                             | Whose performance you see, and someone's (`by`, `at`) |
-| GET/POST/PUT/DELETE   | `/api/v1/jobs`, `.../{job}`                                     | Jobs the company is hiring for (`hiring.manage`)      |
-| GET                   | `/api/v1/jobs/{job}/applications`                               | Who applied (`stage`)                                 |
-| GET/DELETE            | `/api/v1/jobs/{job}/applications/{id}`, `.../cv`                | One application, and its CV                           |
-| POST                  | `/api/v1/jobs/{job}/applications/{id}/stage`, `/hire`, `/notes` | Move it, hire them, add a note                        |
-| GET/POST/PUT/DELETE   | `/api/v1/forms`, `.../{id}/entries`                             | Public request forms and what came in                 |
-| GET/PUT/DELETE        | `/api/v1/projects/{key}/budget`                                 | Its budget (`kind`, `total`) and what's spent         |
-| GET/POST/PATCH/DELETE | `/api/v1/projects/{key}/statuses`, `.../labels`                 | Statuses and labels                                   |
-| GET/POST              | `/api/v1/projects/{key}/tasks`                                  | Tasks (filters: status, assignee, label, q)           |
-| GET/PATCH/DELETE      | `/api/v1/tasks/{id or VTX-12}`                                  | One task                                              |
-| POST                  | `/api/v1/tasks/{task}/move`, `.../complete`                     | Move on the board / mark done                         |
-| POST/DELETE           | `/api/v1/tasks/{task}/dependencies`                             | Add or remove a blocker                               |
-| GET                   | `/api/v1/my-tasks`                                              | Your tasks: overdue, today, upcoming, done            |
-| GET/POST/PATCH/DELETE | `/api/v1/teams`                                                 | Teams                                                 |
+| Method                | Path                                                            | What it does                                                  |
+| --------------------- | --------------------------------------------------------------- | ------------------------------------------------------------- |
+| GET/POST              | `/api/v1/projects`                                              | Projects you can see / create one                             |
+| GET/PATCH/DELETE      | `/api/v1/projects/{key}`                                        | One project                                                   |
+| POST/DELETE           | `/api/v1/projects/{key}/archive`                                | Archive / restore                                             |
+| PUT/DELETE            | `/api/v1/projects/{key}/members/{user}`                         | Add or change a member / remove one                           |
+| GET                   | `/api/v1/performance`, `.../{user}`                             | Whose performance you see, and someone's (`by`, `at`)         |
+| GET/POST/PUT/DELETE   | `/api/v1/jobs`, `.../{job}`                                     | Jobs the company is hiring for (`hiring.manage`)              |
+| GET                   | `/api/v1/jobs/{job}/applications`                               | Who applied (`stage`)                                         |
+| GET/DELETE            | `/api/v1/jobs/{job}/applications/{id}`, `.../cv`                | One application, and its CV                                   |
+| POST                  | `/api/v1/jobs/{job}/applications/{id}/stage`, `/hire`, `/notes` | Move it, hire them, add a note                                |
+| GET/PUT/DELETE        | `/api/v1/clients/{client}/page`, POST `.../renew`               | A client's own page, and a new link for it (`clients.manage`) |
+| GET/POST/PUT/DELETE   | `/api/v1/forms`, `.../{id}/entries`                             | Public request forms and what came in                         |
+| GET/PUT/DELETE        | `/api/v1/projects/{key}/budget`                                 | Its budget (`kind`, `total`) and what's spent                 |
+| GET/POST/PATCH/DELETE | `/api/v1/projects/{key}/statuses`, `.../labels`                 | Statuses and labels                                           |
+| GET/POST              | `/api/v1/projects/{key}/tasks`                                  | Tasks (filters: status, assignee, label, q)                   |
+| GET/PATCH/DELETE      | `/api/v1/tasks/{id or VTX-12}`                                  | One task                                                      |
+| POST                  | `/api/v1/tasks/{task}/move`, `.../complete`                     | Move on the board / mark done                                 |
+| POST/DELETE           | `/api/v1/tasks/{task}/dependencies`                             | Add or remove a blocker                                       |
+| GET                   | `/api/v1/my-tasks`                                              | Your tasks: overdue, today, upcoming, done                    |
+| GET/POST/PATCH/DELETE | `/api/v1/teams`                                                 | Teams                                                         |
 
 Time tracking (all need a token and `X-Company`):
 

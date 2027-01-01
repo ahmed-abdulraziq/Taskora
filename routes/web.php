@@ -9,6 +9,8 @@ use App\Http\Controllers\Calendar\CalendarController;
 use App\Http\Controllers\Chat\ChatController;
 use App\Http\Controllers\Chat\MessageController;
 use App\Http\Controllers\Clients\ClientController;
+use App\Http\Controllers\Clients\ClientPageController;
+use App\Http\Controllers\Clients\SharedClientPageController;
 use App\Http\Controllers\Collaboration\CommentController;
 use App\Http\Controllers\Collaboration\NotificationController;
 use App\Http\Controllers\Companies\AdminPanelController;
@@ -205,6 +207,7 @@ Route::middleware('throttle:shared-links')->group(function () {
         ->name('files.shared.download');
 
     // A quote or a statement of dues, for the company's client (ERP).
+    Route::get('shared/clients/{token}', [SharedClientPageController::class, 'show'])->name('client-pages.show');
     Route::get('shared/documents/{token}', [SharedDocumentController::class, 'show'])->name('erp.shared.show');
     Route::get('shared/documents/{token}/pdf', [SharedDocumentController::class, 'pdf'])->name('erp.shared.pdf');
     Route::post('shared/documents/{token}/answer', [SharedDocumentController::class, 'respond'])
@@ -353,6 +356,9 @@ Route::prefix('{company}')
         Route::patch('clients/{client}', [ClientController::class, 'update'])->name('clients.update');
         Route::post('clients/{client}/archive', [ClientController::class, 'archive'])->name('clients.archive');
         Route::delete('clients/{client}', [ClientController::class, 'destroy'])->name('clients.destroy');
+        Route::put('clients/{client}/page', [ClientPageController::class, 'update'])->name('clients.page.update');
+        Route::post('clients/{client}/page/renew', [ClientPageController::class, 'renew'])->name('clients.page.renew');
+        Route::delete('clients/{client}/page', [ClientPageController::class, 'destroy'])->name('clients.page.destroy');
 
         // Clients, catalogue items and a project's tasks from an Excel file
         // or a CSV: check the file, then add its rows.

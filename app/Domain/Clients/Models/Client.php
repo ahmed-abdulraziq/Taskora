@@ -7,6 +7,7 @@ use App\Domain\Projects\Models\Project;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * A company the company works for (T-508). Projects are done for a
@@ -46,6 +47,16 @@ class Client extends Model
     public function projects(): HasMany
     {
         return $this->hasMany(Project::class);
+    }
+
+    /**
+     * Its own page, once turned on.
+     *
+     * @return HasOne<ClientPage, $this>
+     */
+    public function page(): HasOne
+    {
+        return $this->hasOne(ClientPage::class);
     }
 
     public function isArchived(): bool
