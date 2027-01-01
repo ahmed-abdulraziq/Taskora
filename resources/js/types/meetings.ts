@@ -69,6 +69,8 @@ export type MeetingDetail = MeetingSummary & {
     series_id: number | null;
     duration_minutes: number;
     online: MeetingOnline;
+    /** Null for who doesn't write the minutes, or when they're sent. */
+    summary: MeetingSummaryDraft | null;
     can: { edit: boolean; attend: boolean };
     me: {
         attendee_id: number;
@@ -77,6 +79,24 @@ export type MeetingDetail = MeetingSummary & {
         time_suggestion: number | null;
     } | null;
     tasks: { id: number; ref: string; title: string }[];
+};
+
+/** A draft of the minutes, written from the meeting's text. */
+export type MeetingSummaryDraft = {
+    on: boolean;
+    can_turn_on: boolean;
+    left: number;
+    status: 'pending' | 'ready' | 'failed' | null;
+    error: 'unavailable' | 'refused' | 'unusable' | null;
+    draft: {
+        minutes: string;
+        decisions: string;
+        items: {
+            title: string;
+            assignee_id: number | null;
+            due_on: string | null;
+        }[];
+    } | null;
 };
 
 /**

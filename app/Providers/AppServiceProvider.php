@@ -30,6 +30,8 @@ use App\Domain\Meetings\Policies\MeetingPolicy;
 use App\Domain\Meetings\Providers\FakeMeetingProvider;
 use App\Domain\Meetings\Providers\Google\GoogleMeetProvider;
 use App\Domain\Meetings\Providers\Teams\TeamsProvider;
+use App\Domain\Meetings\Summaries\ClaudeSummarizer;
+use App\Domain\Meetings\Summaries\MeetingSummarizer;
 use App\Domain\Projects\Models\Project;
 use App\Domain\Projects\Models\ProjectTemplate;
 use App\Domain\Projects\Policies\ProjectPolicy;
@@ -99,6 +101,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(BulkTasks::class);
         // Online meeting services, each on the company's own account. The
         // fake keeps what it was asked for while the process runs.
+        $this->app->bind(MeetingSummarizer::class, ClaudeSummarizer::class);
         $this->app->bind('meetings.providers.teams', TeamsProvider::class);
         $this->app->bind('meetings.providers.google_meet', GoogleMeetProvider::class);
         $this->app->singleton(FakeMeetingProvider::class);

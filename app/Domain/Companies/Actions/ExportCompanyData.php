@@ -30,7 +30,7 @@ class ExportCompanyData
     private const TABLES = [
         'company_user', 'departments', 'teams', 'invitations', 'projects', 'task_statuses', 'labels', 'task_fields', 'milestones', 'sprints', 'tasks', 'task_repeats', 'project_budgets', 'project_templates', 'sprint_snapshots',
         'time_entries', 'timesheets', 'meeting_series', 'meetings', 'meeting_attendees', 'meeting_agenda_items',
-        'meeting_action_items', 'comments', 'activities', 'audit_logs',
+        'meeting_action_items', 'meeting_summaries', 'comments', 'activities', 'audit_logs',
         'clients', 'client_pages', 'erp_settings', 'erp_items', 'erp_bill_rates', 'erp_cost_rates', 'erp_leads', 'erp_lead_notes', 'request_forms', 'form_entries', 'job_openings', 'job_applications', 'job_application_notes', 'request_types', 'staff_requests', 'company_pages', 'company_page_reads', 'company_assets', 'asset_custodies', 'performance_reviews', 'erp_statement_repeats', 'erp_documents', 'erp_document_lines',
         'erp_billed_entries', 'erp_payments', 'erp_expenses',
         'erp_leave_types', 'erp_leave_allowances', 'erp_leave_requests', 'erp_leave_days', 'erp_attendance', 'erp_work_places', 'erp_attendance_devices', 'erp_home_requests', 'erp_advances', 'erp_advance_repayments',
@@ -51,7 +51,7 @@ class ExportCompanyData
     ];
 
     /** Columns never exported. */
-    private const SECRET = ['token', 'token_hash', 'password', 'remember_token'];
+    private const SECRET = ['transcript', 'token', 'token_hash', 'password', 'remember_token'];
 
     /** Columns kept encrypted, written so the Owner can read them. */
     private const ENCRYPTED = ['erp_employee_files' => ['id_number', 'iban']];

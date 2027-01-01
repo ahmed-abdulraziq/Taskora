@@ -10,11 +10,13 @@
     "license": "MIT",
     "require": {
         "php": "^8.3",
+        "anthropic-ai/sdk": "^1.25",
         "aws/aws-sdk-php": "^3.415",
         "brick/math": "^1.0",
         "dedoc/scramble": "^0.13.55",
         "fakerphp/faker": "^1.24",
         "firebase/php-jwt": "^7.0",
+        "guzzlehttp/guzzle": "^8.8",
         "inertiajs/inertia-laravel": "^3.0",
         "laravel/chisel": "^0.1.0",
         "laravel/fortify": "^1.45.0",

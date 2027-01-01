@@ -68,6 +68,7 @@ use App\Http\Controllers\Intake\PublicFormController;
 use App\Http\Controllers\Intake\RequestFormController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\Meetings\MeetingController;
+use App\Http\Controllers\Meetings\MeetingSummaryController;
 use App\Http\Controllers\Meetings\MeetingWorkController;
 use App\Http\Controllers\Meetings\OnlineMeetingController;
 use App\Http\Controllers\Meetings\RsvpController;
@@ -753,6 +754,10 @@ Route::prefix('{company}')
         Route::put('meetings/{meeting}/agenda', [MeetingWorkController::class, 'agenda'])->name('meetings.agenda.update');
         Route::put('meetings/{meeting}/minutes', [MeetingWorkController::class, 'minutes'])->name('meetings.minutes.update');
         Route::post('meetings/{meeting}/minutes/close', [MeetingWorkController::class, 'closeMinutes'])->name('meetings.minutes.close');
+        Route::post('meetings/summaries', [MeetingSummaryController::class, 'turn'])->name('meetings.summaries');
+        Route::post('meetings/{meeting}/summary', [MeetingSummaryController::class, 'store'])->middleware('throttle:10,1')->name('meetings.summary.store');
+        Route::put('meetings/{meeting}/summary', [MeetingSummaryController::class, 'update'])->name('meetings.summary.update');
+        Route::delete('meetings/{meeting}/summary', [MeetingSummaryController::class, 'destroy'])->name('meetings.summary.destroy');
         Route::put('meetings/{meeting}/attendance', [MeetingWorkController::class, 'attendance'])->name('meetings.attendance.update');
         Route::post('meetings/{meeting}/attendance/confirm', [MeetingWorkController::class, 'confirmAttendance'])->name('meetings.attendance.confirm');
         Route::post('meetings/{meeting}/action-items', [MeetingWorkController::class, 'storeActionItem'])->name('meetings.action-items.store');

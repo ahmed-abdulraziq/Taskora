@@ -12,6 +12,7 @@ use App\Domain\Meetings\Enums\MeetingProvider;
 use App\Domain\Meetings\Models\Meeting;
 use App\Domain\Meetings\Queries\MeetingFormOptions;
 use App\Domain\Meetings\Queries\MeetingPresenter;
+use App\Domain\Meetings\Summaries\SummaryAccess;
 use App\Domain\Meetings\Support\IcsCalendar;
 use App\Domain\Meetings\Support\MeetingAccess;
 use App\Domain\Meetings\Support\MeetingFiles;
@@ -34,7 +35,7 @@ use Inertia\Response;
  */
 class MeetingController extends Controller
 {
-    public function index(Request $request, Company $company, MeetingPresenter $presenter, MeetingAccess $access, MeetingFormOptions $options): Response
+    public function index(Request $request, Company $company, MeetingPresenter $presenter, MeetingAccess $access, MeetingFormOptions $options, SummaryAccess $summaries): Response
     {
         $user = $request->user();
         $filters = $request->validate(['project' => ['nullable', 'integer'], 'view' => ['nullable', Rule::in(['upcoming', 'past'])]]);
@@ -47,6 +48,7 @@ class MeetingController extends Controller
             'projectFilter' => isset($filters['project']) ? (int) $filters['project'] : null,
             'canOrganize' => $form['canOrganize'],
             'canManage' => $access->managesAll(),
+            'summaries' => $summaries->available() ? $summaries->on($company) : null,
             'providers' => $form['providers'],
             'defaultProvider' => $form['defaultProvider'],
             'timezone' => $form['timezone'],

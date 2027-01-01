@@ -11,6 +11,7 @@ use App\Domain\Meetings\Actions\RecordMinutes;
 use App\Domain\Meetings\Actions\RespondToMeeting;
 use App\Domain\Meetings\Actions\SaveAgenda;
 use App\Domain\Meetings\Actions\ScheduleMeeting;
+use App\Domain\Meetings\Actions\SummarizeMeeting;
 use App\Domain\Meetings\Actions\UpdateMeeting;
 use App\Domain\Meetings\Enums\AttendeeResponse;
 use App\Domain\Meetings\Models\Meeting;
@@ -114,6 +115,39 @@ class MeetingController extends Controller
         if ($request->boolean('close')) {
             $minutes->close($meeting, $request->user());
         }
+
+        return $this->show($request, $meeting->refresh());
+    }
+
+    /**
+     * Starts a draft of the minutes from the meeting's text. It's ready in
+     * `summary` of the meeting within a few minutes.
+     */
+    public function summarize(Request $request, Meeting $meeting, SummarizeMeeting $summarize): JsonResponse
+    {
+        Gate::authorize('update', $meeting);
+        $summarize->start($meeting, $request->user(), (string) $request->validate(MeetingRules::summaryText())['text']);
+
+        return $this->show($request, $meeting->refresh());
+    }
+
+    /**
+     * Adds what you kept of the draft to the minutes.
+     */
+    public function useSummary(Request $request, Meeting $meeting, SummarizeMeeting $summarize): JsonResponse
+    {
+        Gate::authorize('update', $meeting);
+        /** @var array{minutes?: string|null, decisions?: string|null, items?: list<array{title: string, assignee_id?: int|null, due_on?: string|null}>} $data */
+        $data = $request->validate(MeetingRules::summary());
+        $summarize->use($meeting, $request->user(), $data);
+
+        return $this->show($request, $meeting->refresh());
+    }
+
+    public function dismissSummary(Request $request, Meeting $meeting, SummarizeMeeting $summarize): JsonResponse
+    {
+        Gate::authorize('update', $meeting);
+        $summarize->dismiss($meeting);
 
         return $this->show($request, $meeting->refresh());
     }
